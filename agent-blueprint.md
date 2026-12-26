@@ -1,10 +1,10 @@
 # Agent blueprint
 
-**Version 2.8 (2026-12-27)**
+**Version 2.9 (2026-12-27)**
 
 **Newest version:** <https://github.com/jannelaiho/agent-blueprint>. MIT licence, at the end of this file.
 
-Version 2.8 mends faults found in a first run on real GitHub and in a read-through. `setup-github.sh` waits for the project's own first commit, `ship-pr.sh` follows a newer `main` when its own check there was replaced, checks count by their newest run, `claim.sh` reads every comment, and `go-back.sh` explains what it refuses. The prompts now also ask for security and contributing notes and for the shared memory. A running project takes it in with part 3.9, and `doctor.sh` then says if the two notes are missing. Version 2.7 keeps the texts that are handed to the scripts out of the checkout. The example in part 4.1 had `spec.md` and `body.md` in the top folder, where `open-pr.sh` and `test-pr.sh` stop at them with "commit your work first". No script changes, so a running project only takes in the new text with part 3.9. Version 2.6 makes the check for AI credits also refuse links to a project thread or a chat, and the hidden attribution line that some tools put first in a pull request. It knew only one form of session link, so the others reached public pull requests. A running project takes it in with part 3.9. Version 2.5 lets only Markdown under `docs/` or in the top folder merge without a review. A site or a script under `docs/` and Markdown elsewhere, such as a prompt, counted as documents too, and merged unreviewed and unreleased. A running project takes it in with part 3.9. If its product is itself Markdown in those places, it narrows `docs` in `tools/lib.sh`. Version 2.4 makes the scripts fetch missing history themselves: in a shallow copy every change got the same id, slow tests were skipped without a word and a release could be called "nothing to do". The prompts and the rules file now also say what goes on after the first release. A running project takes it in with part 3.9. Version 2.3 lets the setup script switch on the blocking of secrets. A running project takes it in with part 3.9 and then runs `sh tools/setup-github.sh` once more. Version 2.2 works from that link, and part 3.9 updates a running project. Version 2.1 added that the owner is notified the moment an agent needs them. Older versions asked questions in running text, had no steps for releases, and only described the scripts. The first ones also lacked public repositories, a protected `main`, a safe commit author and saved decisions. Part 3.3 repairs projects started with them.
+Version 2.9 mends faults found in a first run on real GitHub and in a read-through. `setup-github.sh` waits for the project's own first commit, `ship-pr.sh` follows a newer `main` when its own check there was replaced, checks count by their newest run, `claim.sh` reads every comment, and `go-back.sh` explains what it refuses. The prompts now also ask for security and contributing notes and for the shared memory. A running project takes it in with part 3.9, and `doctor.sh` then says if the two notes are missing. Version 2.8 closes a hole in the merge gate: code moved to a similar place after the review still counted as reviewed. A running project takes it in with part 3.9. Its open branches then merge the newest `main` before anything else, and get one more review and test record, because those now name a commit. The scripts need git 2.38 or newer. Version 2.7 keeps the texts that are handed to the scripts out of the checkout. The example in part 4.1 had `spec.md` and `body.md` in the top folder, where `open-pr.sh` and `test-pr.sh` stop at them with "commit your work first". No script changes, so a running project only takes in the new text with part 3.9. Version 2.6 makes the check for AI credits also refuse links to a project thread or a chat, and the hidden attribution line that some tools put first in a pull request. It knew only one form of session link, so the others reached public pull requests. A running project takes it in with part 3.9. Version 2.5 lets only Markdown under `docs/` or in the top folder merge without a review. A site or a script under `docs/` and Markdown elsewhere, such as a prompt, counted as documents too, and merged unreviewed and unreleased. A running project takes it in with part 3.9. If its product is itself Markdown in those places, it narrows `docs` in `tools/lib.sh`. Version 2.4 makes the scripts fetch missing history themselves: in a shallow copy every change got the same id, slow tests were skipped without a word and a release could be called "nothing to do". The prompts and the rules file now also say what goes on after the first release. A running project takes it in with part 3.9. Version 2.3 lets the setup script switch on the blocking of secrets. A running project takes it in with part 3.9 and then runs `sh tools/setup-github.sh` once more. Version 2.2 works from that link, and part 3.9 updates a running project. Version 2.1 added that the owner is notified the moment an agent needs them. Older versions asked questions in running text, had no steps for releases, and only described the scripts. The first ones also lacked public repositories, a protected `main`, a safe commit author and saved decisions. Part 3.3 repairs projects started with them.
 
 How to run a software project where one person sets the direction and AI agents do the building, testing, reviewing and shipping. It fits any codebase. Replace everything in `<angle brackets>` and drop what you don't need.
 
@@ -349,7 +349,8 @@ new=$(mktemp -d) && git clone -q --depth 1 https://github.com/jannelaiho/agent-b
 2. Merge each `.new` file it names into the project's own one, then delete it. Look at `git diff`: a merge without a conflict can still be wrong. The project's decisions win over the blueprint.
 3. If `tools/setup-github.sh` changed, run it again on `main` after the merge. If the check names or protection rules changed, `setup-github.sh` won't change a ruleset that already exists. Compare it with `tools/protect-main.json`, and ask the owner before loosening anything.
 4. Run `sh tools/doctor.sh` and `sh tools/project.sh check`, and send the update through the normal flow in a pull request of its own. If it changes `tools/`, `.claude/` or `.github/`, the owner gives a yes, as always.
-5. Tell the owner in a few lines what is new for them.
+5. After the merge, every open branch merges the newest `main` before its next step. Until then it runs the old scripts, and their records may not count.
+6. Tell the owner in a few lines what is new for them.
 
 To change the blueprint itself, open a pull request in its repository, not in the project's copy. The update compares with that copy, so an edit there can hide a change of yours and lose it.
 
@@ -463,7 +464,7 @@ sh tools/ship-pr.sh 13
 6. `main` itself is not broken, unless this change mends it.
 7. Changes to `.github/`, `.claude/` and `tools/` (apart from the test map), and all outside pull requests, have the owner's yes. During the first setup the owner's first message is that yes, so use the printed command. Ask for it as soon as the pull request is reviewed and green, with a link. After a yes, the thread runs the command that the script printed, with `--owner-ok`, and notes the yes in the pull request. A later edit needs a new yes. Put such changes in a pull request of their own, so that code can go on.
 
-**It compares the change, not the commit.** `review-pr.sh show` prints an id made from the content of the change. Taking in a newer `main` without conflicts keeps the id, so the review and the test record stay valid. In our early days 60% of 40 pull requests were reviewed again and 35% were refused at the gate, mostly because this was missing.
+**It compares the change, not the commit.** A review, a test record and the owner's yes each name a commit. The gate merges the pull request's `main` into that commit again and compares all files. If they are the same as in the newest commit, only a newer `main` came in, and the record stays valid. Don't compare the text of the change without its line numbers: that misses code moved to a similar place. In our early days 60% of 40 pull requests were reviewed again and 35% were refused at the gate, mostly because this was missing.
 
 **If `main` breaks anyway,** the CI workflow files one urgent issue and the gate stops other merges. The thread that merged last takes the issue. If a download failed, run the job again. Otherwise undo the change with `git revert <commit>` on a new branch and send it through the normal flow with `Related to #<urgent issue>`. That issue closes itself when `main` is green. Never push a fix directly, and never switch the protection off.
 
@@ -844,7 +845,7 @@ Message me only with a result, a blocker or a question. Send a blocker or a ques
 
 ```markdown
 Review pull request <number> in <repository>. You had no part in writing it.
-Run `sh tools/review-pr.sh show <number>`: it prints the commit, the change id and how to read the change.
+Run `sh tools/review-pr.sh show <number>`: it prints the commit and how to read the change.
 Find what is wrong; don't confirm that it is fine. Read the code before the description.
 Judge it against CLAUDE.md. Look for wrong conditions, missed cases, state that is never reset, silent
 failures, broken compatibility, personal data in logs, and tests that can't fail.
@@ -855,14 +856,14 @@ remarks. Write the review in a file outside the checkout, and post it yourself w
 
 ## Independent review
 Verdict: no blocking findings
-Change: <the change id>
+Commit: <the full commit id>
 Reviewer: <who>, with no part in writing this change.
 Findings: <each with file and line, or "none">
 Checked: <one sentence>
 Not checked: <one sentence>
 ```
 
-The other verdict is `Verdict: blocking findings`. The script refuses a review that names an older change.
+The other verdict is `Verdict: blocking findings`. The script refuses a review of an older commit, unless only a newer `main` came in since.
 
 ### 7.7 Question to the owner
 
@@ -933,7 +934,7 @@ Use `stage=2` or `stage=3` later. For a single file, name it: `one=.github/workf
 
 **What was tested:** nearly every script was run against a stand-in for GitHub on one machine, from the first issue to a broken release, going back and a fixed release. The tests in the blueprint's repository repeat most of that on every change. The preview workflow was only checked for valid form. **What only GitHub and a real host can prove:** that your login has the rights these scripts need, the rulesets, the workflows as GitHub runs them, the environments with their secrets, and your own commands in `tools/project.sh`. So watch each of them work once, and see the first failures as part of the setup.
 
-The scripts need `git`, a POSIX shell and GitHub's `gh`, logged in. They use only `gh api`, which also works on agent machines that refuse other `gh` commands.
+The scripts need `git` 2.38 or newer, a POSIX shell and GitHub's `gh`, logged in. They use only `gh api`, which also works on agent machines that refuse other `gh` commands.
 
 ### 8.1 Stage 1
 
@@ -1221,14 +1222,17 @@ state_of() { # the required checks of commit $1, each by its newest run: "gone <
     esac
   done | sort | head -n 1 | grep . || echo green
 }
-# Names the content of a change, so that taking in a newer main keeps its review and test record.
-change_id() {
-  from=$(git merge-base origin/main "$1") || fail "main and $1 share no history here. In a shallow copy run git fetch --unshallow origin, otherwise look at where the branch began"
-  git diff --binary --full-index --no-renames --no-color --no-ext-diff --no-textconv -U3 --diff-algorithm=myers \
-    --src-prefix=a/ --dst-prefix=b/ "$from" "$1" |
-    sed '/^index /d; s/^@@ .*/@@/' | git hash-object --stdin
+# Is commit $2 the same as commit $1 with a newer main merged in? Then what was recorded for $1 still holds.
+covers() {
+  printf '%s\n' "$1" | grep -qxE '[0-9a-f]{40}' || return 1
+  [ "$1" != "$2" ] || return 0
+  git cat-file -e "$1^{commit}" 2> /dev/null || git fetch -q origin "$1" 2> /dev/null || return 1
+  base=$(git merge-base origin/main "$2") || fail "main and $2 share no history here. In a shallow copy run git fetch --unshallow origin, otherwise look at where the branch began"
+  code=0; tree=$(git merge-tree --write-tree --no-messages "$base" "$1") || code=$?
+  case $code in 0) [ "$tree" = "$(git rev-parse "$2^{tree}")" ] ;; 1) return 1 ;; # 1 is a conflict
+    *) fail "could not compare the commits: this needs git 2.38 or newer and the whole history" ;; esac
 }
-# A shallow copy can't compare a branch with main: every change would get the same id.
+# A shallow copy can't compare a branch with main.
 whole() {
   [ "$(git rev-parse --is-shallow-repository)" = false ] || git fetch -q --unshallow origin ||
     fail "this copy lacks old history and could not fetch it: run git fetch --unshallow origin"
@@ -1316,16 +1320,17 @@ fi
 #!/bin/sh
 # review-pr.sh show <pr>: what to review. review-pr.sh post <pr> review.md: post the verdict (the reviewer does this).
 set -eu; . tools/lib.sh
-fetch_pull "$2"; head=$(git rev-parse "refs/ship/$2"); id=$(change_id "$head")
+fetch_pull "$2"; head=$(git rev-parse "refs/ship/$2")
 case $1 in
   show)
-    echo "Commit: $head"; echo "Change: $id"
-    echo "Read:   git diff $(git merge-base origin/main "$head") $head"
-    gh api "$api/pulls/$2/reviews?per_page=100" --jq ".[]|$trusted" | tr -d '\r' | sed -n 's/^Change: /Reviewed before: /p' ;;
+    from=$(git merge-base origin/main "$head") || fail "main and this pull request share no history here: run git fetch --unshallow origin"
+    echo "Commit: $head"
+    echo "Read:   git diff $from $head"
+    gh api "$api/pulls/$2/reviews?per_page=100" --jq ".[]|$trusted" | tr -d '\r' | sed -n 's/^Commit: /Reviewed before: /p' ;;
   post)
     [ "$(head -n 1 "$3")" = "## Independent review" ] || fail "the first line must be '## Independent review'"
     grep -qxE 'Verdict: (no )?blocking findings' "$3" || fail "add 'Verdict: no blocking findings' or 'Verdict: blocking findings'"
-    grep -qxF "Change: $id" "$3" || fail "the change is now $id: review what is new, then name it as 'Change: $id'"
+    covers "$(sed -n 's/^Commit: //p' "$3" | head -n 1)" "$head" || fail "the change is now at $head: review what is new, then name it as 'Commit: $head'"
     gh api -X POST "$api/pulls/$2/reviews" -f event=COMMENT -f commit_id="$head" -F body=@"$3" --jq .html_url ;;
   *) fail "usage: review-pr.sh show|post <pr> [review.md]" ;;
 esac
@@ -1369,11 +1374,11 @@ set -eu; . tools/lib.sh
 [ -z "$(git status --porcelain)" ] || fail "commit your work first"
 fetch_pull "$1"; head=$(git rev-parse HEAD)
 [ "$head" = "$(git rev-parse "refs/ship/$1")" ] || fail "check out the newest commit of pull request $1, and push yours"
-id=$(change_id HEAD); tests=$(sh tools/affected-tests.sh HEAD)
+tests=$(sh tools/affected-tests.sh HEAD)
 for t in $tests; do
   echo "== $t"; sh tools/project.sh slow "$t" || fail "slow test '$t' failed"
 done
-gh api -X POST "$api/issues/$1/comments" --jq .html_url -f body="Slow tests passed: $id
+gh api -X POST "$api/issues/$1/comments" --jq .html_url -f body="Slow tests passed: $head
 Ran: $(echo ${tests:-none needed})"
 ```
 
@@ -1381,7 +1386,7 @@ Ran: $(echo ${tests:-none needed})"
 
 ```sh
 #!/bin/sh
-# ship-pr.sh <pr> [--owner-ok <change id>]: merge when every rule holds, or say what is missing.
+# ship-pr.sh <pr> [--owner-ok <commit>]: merge when every rule holds, or say what is missing.
 set -eu; . tools/lib.sh
 pr=$1; ok=; [ "${2:-}" != --owner-ok ] || ok=$3
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
@@ -1398,20 +1403,22 @@ done
 i=0; refused=0
 while [ $((i += 1)) -le 90 ]; do
   [ $i = 1 ] || sleep "${WAIT:-20}"
-  fetch_pull "$pr"; sha=$(git rev-parse "refs/ship/$pr"); id=$(change_id "$sha")
+  fetch_pull "$pr"; sha=$(git rev-parse "refs/ship/$pr")
   git diff --name-only --no-renames "origin/main...$sha" > "$tmp/files"
   [ -s "$tmp/files" ] || no "it changes nothing"
   [ "$bot" = true ] || { authors_ok "$sha"; pull "$pr" '.body // ""' | no_ai_credit "the description"; }
   if grep -vx tools/affected-tests.map "$tmp/files" | grep -qE '^(\.github|\.claude|tools)/' || [ "$(pull "$pr" '.head.repo.full_name == .base.repo.full_name')" != true ]; then
-    [ "$ok" = "$id" ] || no "the owner decides this one. After a yes: ship-pr.sh $pr --owner-ok $id"
+    covers "$ok" "$sha" || no "the owner decides this one. After a yes: ship-pr.sh $pr --owner-ok $sha"
   fi
   # Documents need no review or slow tests, but the agents' own rules do. lib.sh says what a document is.
   if grep -qvE "$docs" "$tmp/files" || grep -qE '(CLAUDE|AGENTS|blueprint)\.md$|^\.claude/|^docs/project\.md$' "$tmp/files"; then
     gh api "$api/pulls/$pr/reviews?per_page=100" --jq "[.[]|$trusted|select(startswith(\"## Independent review\"))]|last // \"\"" | tr -d '\r' > "$tmp/review"
-    grep -qxF "Change: $id" "$tmp/review" || no "it needs an independent review of change $id"
+    covers "$(sed -n 's/^Commit: //p' "$tmp/review" | head -n 1)" "$sha" || no "it needs an independent review of commit $sha"
     grep -qx 'Verdict: no blocking findings' "$tmp/review" || no "fix the findings, then get a new verdict"
-    comments "$pr" > "$tmp/comments"
-    grep -qxF "Slow tests passed: $id" "$tmp/comments" || no "run test-pr.sh $pr"
+    comments "$pr" > "$tmp/comments"; sed -n 's/^Slow tests passed: //p' "$tmp/comments" > "$tmp/tested"
+    tested=; ! grep -qxF "$sha" "$tmp/tested" || tested=1
+    [ -n "$tested" ] || while IFS= read -r c; do ! covers "$c" "$sha" || tested=1; done < "$tmp/tested"
+    [ -n "$tested" ] || no "run test-pr.sh $pr"
   fi
   if ! git merge-base --is-ancestor origin/main "$sha"; then
     gh api -X PUT "$api/pulls/$pr/update-branch" -f expected_head_sha="$sha" > /dev/null ||
@@ -1547,6 +1554,7 @@ set -eu; . tools/lib.sh
 note() { echo "- $*"; }
 git fetch -q --tags origin 2> /dev/null || note "could not reach the repository's origin"
 [ "$(git rev-parse --is-shallow-repository)" = false ] && all=1 || { all=; note "this copy lacks old history: run git fetch --unshallow, then this again"; }
+! git rev-parse -q --verify HEAD > /dev/null || git merge-tree --write-tree HEAD HEAD > /dev/null 2>&1 || note "RISK: this git is too old to compare commits: install 2.38 or newer"
 echo "## Repository"
 gh api "$api" --jq '"- \(.full_name) is \(if .private then "PRIVATE" else "public" end), main branch \(.default_branch)"' 2> /dev/null || note "GitHub did not answer"
 active=$(gh api "$api/rules/branches/main" --jq '.[].type' 2> /dev/null || true)
