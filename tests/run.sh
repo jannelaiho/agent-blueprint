@@ -89,6 +89,8 @@ sed -i.bak 's/todo [a-z-]* ;;/true ;;/' tools/project.sh; rm tools/project.sh.ba
 echo o@users.noreply.github.com > tools/allowed-authors
 save "chore: first version"; git push -q origin main
 sh tools/doctor.sh > "$t/doctor" 2> /dev/null || true; grep -q "whether GitHub blocks pushes" "$t/doctor" || bad "doctor.sh does not mention secret blocking"
+jq '.repo.security_and_analysis.secret_scanning_push_protection.status = "disabled"' "$t/gh/state.json" > "$t/state"; cp "$t/state" "$t/gh/state.json"
+sh tools/doctor.sh > "$t/doctor" 2> /dev/null || true; grep -q "RISK: GitHub does not block pushes" "$t/doctor" || bad "doctor.sh does not see that secrets are not blocked"
 sh tools/setup-github.sh > "$t/log" || { cat "$t/log"; bad setup-github.sh; }
 jq -e '.repo.security_and_analysis | [.secret_scanning.status, .secret_scanning_push_protection.status] == ["enabled", "enabled"]' "$t/gh/state.json" > /dev/null || bad "secrets are not blocked"
 sh tools/doctor.sh > "$t/doctor" 2> /dev/null || true; ! grep -q "blocks\{0,1\} pushes" "$t/doctor" || bad "doctor.sh does not see that secrets are blocked"

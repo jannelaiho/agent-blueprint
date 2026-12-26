@@ -1505,7 +1505,7 @@ for r in pull_request required_status_checks non_fast_forward deletion; do
   printf '%s\n' "$active" | grep -qx "$r" || note "RISK: main is not protected by the rule $r"
 done
 case $(gh api "$api" --jq '.security_and_analysis.secret_scanning_push_protection.status // "unknown"' 2> /dev/null || echo unknown) in
-  enabled) ;; disabled) note "RISK: GitHub does not block pushes that contain secrets: run tools/setup-github.sh" ;;
+  enabled) ;; disabled) note "RISK: GitHub does not block pushes that contain secrets: run sh tools/setup-github.sh (a private repository may need a paid plan)" ;;
   *) note "CHECK: this login can't see whether GitHub blocks pushes that contain secrets" ;;
 esac
 echo "## Commit authors in the whole history (address, number of commits)"
