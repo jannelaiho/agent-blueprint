@@ -104,6 +104,8 @@ review() { # pull request, verdict, commit
   printf '## Independent review\nVerdict: %s\nCommit: %s\n' "$2" "$3" > "$t/review.md"; sh tools/review-pr.sh post "$1" "$t/review.md"
 }
 seen=$(sh tools/review-pr.sh show 2 | sed -n 's/^Commit: //p')
+git clone -q --depth 1 --branch feat/hello "file://$(git remote get-url origin | sed 's|^file://||')" "$t/thin-pr"
+[ "$(cd "$t/thin-pr" && sh tools/review-pr.sh show 2 | sed -n 's/^Commit: //p')" = "$seen" ] || bad "review-pr.sh does not work in a shallow copy"
 for v in 'blocking findings' 'no blocking findings'; do
   review 2 "$v" "$seen" > /dev/null
   case $v in no*) refuses "run test-pr.sh" sh tools/ship-pr.sh 2 ;; *) refuses "fix the findings" sh tools/ship-pr.sh 2 ;; esac
@@ -142,3 +144,15 @@ git switch -qc mine; echo mine > both.txt; save mine; mine=$(git rev-parse HEAD)
 git switch -q --detach origin/main; echo theirs > both.txt; save theirs; git update-ref refs/remotes/origin/main HEAD
 ! covers "$mine" "$(git rev-parse HEAD)" || bad "a conflict needs a new review"
 ok "odd commits and conflicts do not count as reviewed"
+
+# A shallow copy stops instead of guessing, and works once it has the history.
+repo deep; echo 1 > a; save "feat: a"; git switch -qc feat/x; echo x > x; save "feat: x"; git switch -q main; echo 2 > b; save "feat: b"
+git switch -qc newer feat/x; git merge -q --no-edit main; git switch -q main
+git update-ref refs/remotes/origin/main main; mkdir tools; cp "$t/apply/tools/lib.sh" tools/; seen=$(git rev-parse feat/x); head=$(git rev-parse newer)
+git clone -q --depth 1 "file://$t/deep" "$t/thin"; cd "$t/thin"; git fetch -q --depth 1 origin +refs/heads/newer:refs/ship/1
+mkdir tools; cp "$t/apply/tools/lib.sh" "$t/apply/tools/affected-tests.sh" "$t/apply/tools/affected-tests.map" tools/
+refuses "share no history" sh -c ". tools/lib.sh; covers $seen $head"
+refuses "share no history" sh tools/affected-tests.sh refs/ship/1
+(. tools/lib.sh; whole; covers "$seen" "$head") || bad "a copy that got its history does not recognise a reviewed change"
+[ "$(sh tools/affected-tests.sh refs/ship/1)" = smoke ] || bad "the slow tests of a change are not found"
+ok "a shallow copy stops, and compares rightly once it has its history"

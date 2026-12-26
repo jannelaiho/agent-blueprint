@@ -1,10 +1,10 @@
 # Agent blueprint
 
-**Version 2.4 (2026-12-27)**
+**Version 2.5 (2026-12-27)**
 
 **Newest version:** <https://github.com/jannelaiho/agent-blueprint>. MIT licence, at the end of this file.
 
-Version 2.4 closes a hole in the merge gate: code moved to a similar place after the review still counted as reviewed. A running project takes it in with part 3.9. Its open branches then merge the newest `main` before anything else, and get one more review and test record, because those now name a commit. The scripts need git 2.38 or newer. Version 2.3 lets the setup script switch on the blocking of secrets. A running project takes it in with part 3.9 and then runs `sh tools/setup-github.sh` once more. Version 2.2 works from that link, and part 3.9 updates a running project. Version 2.1 added that the owner is notified the moment an agent needs them. Older versions asked questions in running text, had no steps for releases, and only described the scripts. The first ones also lacked public repositories, a protected `main`, a safe commit author and saved decisions. Part 3.3 repairs projects started with them.
+Version 2.5 closes a hole in the merge gate: code moved to a similar place after the review still counted as reviewed. A running project takes it in with part 3.9. Its open branches then merge the newest `main` before anything else, and get one more review and test record, because those now name a commit. The scripts need git 2.38 or newer. Version 2.4 makes the scripts fetch missing history themselves: in a shallow copy every change got the same id, slow tests were skipped without a word and a release could be called "nothing to do". The prompts and the rules file now also say what goes on after the first release. A running project takes it in with part 3.9. Version 2.3 lets the setup script switch on the blocking of secrets. A running project takes it in with part 3.9 and then runs `sh tools/setup-github.sh` once more. Version 2.2 works from that link, and part 3.9 updates a running project. Version 2.1 added that the owner is notified the moment an agent needs them. Older versions asked questions in running text, had no steps for releases, and only described the scripts. The first ones also lacked public repositories, a protected `main`, a safe commit author and saved decisions. Part 3.3 repairs projects started with them.
 
 How to run a software project where one person sets the direction and AI agents do the building, testing, reviewing and shipping. It fits any codebase. Replace everything in `<angle brackets>` and drop what you don't need.
 
@@ -145,6 +145,10 @@ Set up the project in this order:
 6. Turn the first version into issues. Take the smallest one through the whole flow in part 4.1.
    That ends the first setup. Tell me what was awkward.
 7. Build the first version issue by issue, then prepare the first release as in part 4.7.
+8. Go on without a new prompt. From the first usable version, try the real product each working
+   day with changes (template 7.10) and tell me the state as in part 4.12. After the first release,
+   turn feedback into issues, add a stage of part 3.7 when you feel the problem it solves, and
+   follow part 3.8 when little is built.
 ```
 
 ### 3.3 Prompt for a project that already started
@@ -218,7 +222,8 @@ Go in this order:
    "sh tools/setup-github.sh". This one merge belongs to the setup and needs no question. If main is
    protected already, use the flow it has. Prove the protection as in part 3.6.
 7. Run doctor.sh again. Then tell me in a short table: what was wrong, what you fixed, what you kept
-   as it was and why, and what waits for me.
+   as it was and why, and what waits for me. From then on the routines in parts 3.7, 3.8 and 4.8
+   apply here too.
 ```
 
 ### 3.4 From idea to plan
@@ -708,6 +713,8 @@ This file loads on every call, so it is short. Read a part of the blueprint when
 | release, go back a version or change stored data | blueprint 4.7 |
 | write to the owner | blueprint 4.12 and 7.7 |
 | save something for later agents | blueprint 4.13 and 7.8 |
+| plan a day or a week, or little is being built | blueprint 3.7, 3.8, 4.8 and 7.10 |
+| update the blueprint | blueprint 3.9 |
 
 ## Map
 `<folder>`: <what lives there>. Never edit <generated files> by hand: change <the tool that writes them>.
@@ -917,7 +924,7 @@ Use `stage=2` or `stage=3` later. For a single file, name it: `one=.github/workf
 
 **What was tested:** nearly every script was run against a stand-in for GitHub on one machine, from the first issue to a broken release, going back and a fixed release. The preview workflow was only checked for valid form. **What only GitHub and a real host can prove:** that your login has the rights these scripts need, the rulesets, the workflows as GitHub runs them, the environments with their secrets, and your own commands in `tools/project.sh`. So watch each of them work once, and see the first failures as part of the setup.
 
-The scripts need `git`, a POSIX shell and GitHub's `gh`, logged in. They use only `gh api`, which also works on agent machines that refuse other `gh` commands.
+The scripts need `git` 2.38 or newer, a POSIX shell and GitHub's `gh`, logged in. They use only `gh api`, which also works on agent machines that refuse other `gh` commands.
 
 ### 8.1 Stage 1
 
@@ -1188,12 +1195,18 @@ covers() {
   printf '%s\n' "$1" | grep -qxE '[0-9a-f]{40}' || return 1
   [ "$1" != "$2" ] || return 0
   git cat-file -e "$1^{commit}" 2> /dev/null || git fetch -q origin "$1" 2> /dev/null || return 1
-  base=$(git merge-base origin/main "$2") || fail "no common commit with main: run git fetch --unshallow"
+  base=$(git merge-base origin/main "$2") || fail "main and $2 share no history here. In a shallow copy run git fetch --unshallow origin, otherwise look at where the branch began"
   code=0; tree=$(git merge-tree --write-tree --no-messages "$base" "$1") || code=$?
   case $code in 0) [ "$tree" = "$(git rev-parse "$2^{tree}")" ] ;; 1) return 1 ;; # 1 is a conflict
     *) fail "could not compare the commits: this needs git 2.38 or newer and the whole history" ;; esac
 }
+# A shallow copy can't compare a branch with main.
+whole() {
+  [ "$(git rev-parse --is-shallow-repository)" = false ] || git fetch -q --unshallow origin ||
+    fail "this copy lacks old history and could not fetch it: run git fetch --unshallow origin"
+}
 fetch_pull() {
+  whole
   git fetch -q origin +refs/heads/main:refs/remotes/origin/main
   if [ "$(pull "$1" '.head.repo.full_name == .base.repo.full_name')" = true ]; then
     git fetch -q origin "+refs/heads/$(pull "$1" .head.ref):refs/ship/$1"
@@ -1297,7 +1310,9 @@ esac
 #   src/booking/* booking calendar      docs/* none
 # "*" also matches subfolders. A file that no line covers gets "smoke".
 set -eu
-git diff --name-only --no-renames "origin/main...${1:-HEAD}" | while IFS= read -r file; do
+from=$(git merge-base origin/main "${1:-HEAD}") ||
+  { echo "STOPPED: main and ${1:-HEAD} share no history here. In a shallow copy run git fetch --unshallow origin" >&2; exit 1; }
+git diff --name-only --no-renames "$from" "${1:-HEAD}" | while IFS= read -r file; do
   hit=
   while read -r pattern tests; do
     case $pattern in ''|'#'*) continue ;; esac
@@ -1346,7 +1361,7 @@ state_of() { # the required checks of commit $1: "gone <name>" (cancelled), "red
   gh api "$api/commits/$1/check-runs?per_page=100" --jq '.check_runs[]|"\(.name)=\(.conclusion)"' > "$tmp/runs"
   checks | while IFS= read -r c; do
     if grep -qxF "$c=success" "$tmp/runs"; then continue; fi
-    case $(grep -F "$c=" "$tmp/runs" | sed 's/.*=//' | sort | head -n 1) in
+    case $(awk -v p="$c=" 'index($0, p) == 1 { print substr($0, length(p) + 1) }' "$tmp/runs" | sort | head -n 1) in
       cancelled) echo "gone $c" ;; failure|timed_out|action_required|skipped) echo "red $c" ;; *) echo "wait $c" ;;
     esac
   done > "$tmp/state"
@@ -1361,7 +1376,7 @@ issues=$(pull "$pr" '.body // ""' | issues_of)
 for u in $(gh api "$api/issues?state=open&labels=priority:%20urgent&per_page=100" --jq '.[]|select(.title=="Urgent: CI failed").number'); do
   echo "$issues" | grep -qx "$u" || no "main is broken: help with issue $u, or wait for it"
 done
-i=0
+i=0; refused=0
 while [ $((i += 1)) -le 90 ]; do
   [ $i = 1 ] || sleep "${WAIT:-20}"
   fetch_pull "$pr"; sha=$(git rev-parse "refs/ship/$pr")
@@ -1384,12 +1399,13 @@ while [ $((i += 1)) -le 90 ]; do
   if ! git merge-base --is-ancestor origin/main "$sha"; then
     gh api -X PUT "$api/pulls/$pr/update-branch" -f expected_head_sha="$sha" > /dev/null ||
       no "it conflicts with main: merge main into the branch by hand, look at what the solution kept, and push"
-    echo "took in the newest main, waiting for the checks"; continue
+    echo "took in the newest main, waiting for the checks"; refused=0; continue
   fi
   state=$(state_of "$sha")
   case $state in red*) no "check '${state#red }' failed" ;; gone*) no "check '${state#gone }' was cancelled: start it again" ;; wait*) continue ;; esac
   gh api -X POST "$api/statuses/$sha" -f state=success -f context=gate -f description="review, tests and rules hold" > /dev/null
-  merged=$(gh api -X PUT "$api/pulls/$pr/merge" -f merge_method="$merge_as" -f sha="$sha" -f commit_title="$title (#$pr)" -f commit_message= --jq .sha) || continue
+  merged=$(gh api -X PUT "$api/pulls/$pr/merge" -f merge_method="$merge_as" -f sha="$sha" -f commit_title="$title (#$pr)" -f commit_message= --jq .sha) ||
+    { [ $((refused += 1)) -lt 3 ] || no "GitHub refused the merge three times: its answer is above"; continue; }
   echo "MERGED: pull request $pr as $merged. Waiting for the checks on main"
   while [ $((i += 1)) -le 180 ]; do
     state=$(state_of "$merged")
@@ -1436,7 +1452,7 @@ esac
 set -eu; . tools/lib.sh
 draft=; commit=
 for a in "$@"; do case $a in --draft) draft=1 ;; *) commit=$a ;; esac; done
-git fetch -q --tags origin +refs/heads/main:refs/remotes/origin/main
+whole; git fetch -q --tags origin +refs/heads/main:refs/remotes/origin/main
 commit=$(git rev-parse "${commit:-origin/main}")
 git merge-base --is-ancestor "$commit" origin/main || fail "$commit is not on main"
 checks | while IFS= read -r c; do
@@ -1505,7 +1521,7 @@ set -eu; . tools/lib.sh
 note() { echo "- $*"; }
 git fetch -q --tags origin 2> /dev/null || note "could not reach the repository's origin"
 [ "$(git rev-parse --is-shallow-repository)" = false ] && all=1 || { all=; note "this copy lacks old history: run git fetch --unshallow, then this again"; }
-git merge-tree --write-tree HEAD HEAD > /dev/null 2>&1 || note "RISK: this git is too old to compare commits: install 2.38 or newer"
+! git rev-parse -q --verify HEAD > /dev/null || git merge-tree --write-tree HEAD HEAD > /dev/null 2>&1 || note "RISK: this git is too old to compare commits: install 2.38 or newer"
 echo "## Repository"
 gh api "$api" --jq '"- \(.full_name) is \(if .private then "PRIVATE" else "public" end), main branch \(.default_branch)"' 2> /dev/null || note "GitHub did not answer"
 active=$(gh api "$api/rules/branches/main" --jq '.[].type' 2> /dev/null || true)
