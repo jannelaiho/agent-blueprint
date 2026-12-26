@@ -1,0 +1,24 @@
+# Agent blueprint: rules for agents
+
+**Is `origin` another repository than `jannelaiho/agent-blueprint`?** Then this is a new project made from the template,
+and the rules below are not for you. Follow part 3.2 of `agent-blueprint.md`. Its step 3 is `sh apply.sh here`, which
+replaces this file.
+
+One Markdown file that tells agents how to run a project, with the scripts inside it. This repository is the only
+place where it is edited. Projects hold copies as `docs/blueprint.md` and update them with `apply.sh`.
+
+- **Public.** Nothing from the projects it came from: no names, products, private notes, addresses or session links.
+  Write learnings so that they fit any project. Check commits, issues and pull requests too.
+- **Commits:** `type: what changed`. Use the author of the existing commits. No mention of AI, no co-author lines.
+- **Never push to `main`.** One branch and one pull request per change. An agent that didn't write the change reviews
+  it. Then squash merge when the `check` job is green.
+- **Every change raises the version** at the top of `agent-blueprint.md`, with a line on what is new for a project
+  that updates.
+- **Scripts live only inside `agent-blueprint.md`,** under `<!-- file: PATH stage: N -->`. No line in them may start
+  with three backticks.
+- **Rules that must work from the first message** belong in the prompts (3.2 and 3.3), in the box at the top and in the
+  prompts of `README.md`. The prompts in 3.2 and 3.3 hold the same rules: change both.
+- `tools/doctor.sh` searches a project's `CLAUDE.md` for exact phrases. If you reword one in template 7.2, change both.
+- **Test:** `sh tests/run.sh`. After a change to a prompt, let a fresh agent act it out in an empty folder: that finds
+  more than reading.
+- Ask the owner every question as a choice, with a recommendation and room for their own answer, and notify them at once.

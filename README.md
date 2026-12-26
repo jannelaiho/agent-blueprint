@@ -1,0 +1,51 @@
+# Agent blueprint
+
+How to run a software project where one person sets the direction and AI agents build, test, review and ship. It covers the whole way from an idea to a maintained product, and contains working scripts for GitHub.
+
+Everything is in one file: [agent-blueprint.md](agent-blueprint.md). Tool names assume Claude and GitHub.
+
+## Start a new project
+
+Paste this to your agent and say what you want to build:
+
+```text
+I want to build: <one or two sentences>.
+
+Run "git clone --depth 1 https://github.com/jannelaiho/agent-blueprint" in a temporary folder, read
+agent-blueprint.md there in full, and follow the prompt in its part 3.2 as if I had written it here.
+Ask me every question as a choice I can pick, with room for my own answer, and notify me at once
+when you need me.
+```
+
+You can also press **Use this template** on GitHub first. Then paste the same prompt with a link to your new repository. The agent runs `sh apply.sh here`, which puts the scripts in place and removes the files that belong only to this one.
+
+## Bring in a project that has already started
+
+```text
+Run "git clone --depth 1 https://github.com/jannelaiho/agent-blueprint" in a temporary folder, read
+agent-blueprint.md there in full, and follow the prompt in its part 3.3 as if I had written it here.
+Ask me every question as a choice I can pick, with room for my own answer, and notify me at once
+when you need me.
+```
+
+## Update a project that already uses version 2 or later
+
+```text
+Update this project to the newest agent blueprint: run
+"git clone --depth 1 https://github.com/jannelaiho/agent-blueprint" in a temporary folder
+and follow part 3.9 of agent-blueprint.md there.
+```
+
+The project's own changes to the scripts and rules are kept.
+
+## If you are an agent
+
+Read the file itself, from a clone or the raw file. Web tools often return a summary, and the details matter. Part 3.2 is for a new project, 3.3 for one that began without the blueprint or with a version before 2, and 3.9 for an update.
+
+## Change the blueprint
+
+Edit `agent-blueprint.md`. The scripts live inside it, each under a line that names its path, so there is no second copy to keep in step. Raise the version, run `sh tests/run.sh` (needs git, jq, Python with PyYAML) and open a pull request. [CLAUDE.md](CLAUDE.md) has the rules.
+
+## Licence
+
+[MIT](LICENSE)

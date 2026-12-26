@@ -1,0 +1,104 @@
+#!/bin/sh
+# Checks the blueprint, its scripts and apply.sh on this machine, with a stand-in for GitHub (tests/fakegh).
+set -eu
+root=$(cd "$(dirname "$0")/.." && pwd); t=$(cd "$(mktemp -d)" && pwd -P); trap 'rm -rf "$t"' EXIT
+unset GH_TOKEN GITHUB_TOKEN 2> /dev/null || true
+export GIT_CONFIG_GLOBAL="$t/gitconfig" GIT_CONFIG_NOSYSTEM=1
+git config --global user.name Owner; git config --global user.email o@users.noreply.github.com
+git config --global init.defaultBranch main
+bad() { echo "FAILED: $*" >&2; exit 1; }
+ok() { echo "ok  $*"; }
+save() { git add -A; git commit -qm "$1"; }
+refuses() { # expected words, command
+  words=$1; shift; if "$@" > "$t/log" 2>&1; then bad "not refused: $*"; fi
+  grep -q "$words" "$t/log" || { cat "$t/log"; bad "refused for another reason than '$words'"; }
+}
+repo() { mkdir -p "$t/$1"; cd "$t/$1"; git init -q; git commit -q --allow-empty -m start; }
+
+# The command in part 8 and apply.sh give the same files, and each file is well formed.
+mkdir -p "$t/awk/docs"; cd "$t/awk"; cp "$root/agent-blueprint.md" docs/blueprint.md
+sed -n "/^awk -v stage=1/,/docs\/blueprint.md\$/p" docs/blueprint.md > "$t/part8.sh"
+for s in 1 2 3; do sed "1s/stage=1/stage=$s/" "$t/part8.sh" | sh > /dev/null; done
+repo apply; for s in 1 2 3; do sh "$root/apply.sh" $s > /dev/null; save "stage $s"; done
+diff -r -x .git "$t/awk" "$t/apply" || bad "part 8 and apply.sh differ"
+n=$(grep -c '^<!-- file: ' docs/blueprint.md); [ "$(git ls-files | wc -l)" -eq $((n + 1)) ] || bad "expected $n files"
+for f in $(git ls-files '*.sh') "$root/apply.sh" "$root/tests/fakegh/new.sh"; do sh -n "$f" || bad "$f"; done
+for f in $(git ls-files '*.json') "$root/.github/protect-main.json"; do jq . "$f" > /dev/null || bad "$f"; done
+python3 -c 'import sys, yaml; [yaml.safe_load(open(f)) for f in sys.argv[1:]]' $(git ls-files '*.yml')
+ok "$n files come out whole"
+
+# The two prompts hold the same rules, and doctor.sh finds its phrases in the rules template.
+rules() { sed -n "/^### $1 /,/^### $2 /p" docs/blueprint.md | sed -n '/^These rules apply/,/^$/p'; }
+[ -n "$(rules 3.2 3.3)" ] && [ "$(rules 3.2 3.3)" = "$(rules 3.3 3.4)" ] || bad "the rules in 3.2 and 3.3 differ"
+sh tools/doctor.sh > "$t/doctor" 2> /dev/null || true; grep -q '^## Rules and files' "$t/doctor" || bad "doctor.sh stopped early"
+! grep 'MISSING in CLAUDE.md' "$t/doctor" || bad "doctor.sh looks for words that template 7.2 lacks"
+ok "the prompts and the rules template agree"
+
+# An update keeps the project's own changes.
+repo update; sh "$root/apply.sh" > /dev/null; save setup
+mkdir "$t/next"; cp "$root/apply.sh" "$t/next/"
+sed -e 's/^merge_as=squash .*/merge_as=squash # NEWER/' -e 's/^api=.*/api=NEWER/' -e 's/^# claim.sh <issue> <branch>:/# NEWER claim.sh/' \
+  -e 's/install) todo install ;;/install) NEWER ;;/' -e 's/^\*\*Version [^ ]*/**Version 99/' "$root/agent-blueprint.md" > "$t/next/agent-blueprint.md"
+printf '\n# our own line\n' >> tools/lib.sh
+sed -i.bak 's/install) todo install ;;/install) npm ci ;;/' tools/project.sh; rm tools/project.sh.bak tools/go-back.sh; save own
+out=$(sh "$t/next/apply.sh")
+grep -q 'our own line' tools/lib.sh && grep -q NEWER tools/lib.sh || bad "lib.sh was not merged"
+grep -q NEWER tools/claim.sh || bad "an untouched file was not updated"
+grep -q 'npm ci' tools/project.sh && ! grep -q NEWER tools/project.sh && [ -f tools/project.sh.new ] || bad "a clash must leave the project's file alone"
+[ ! -e tools/go-back.sh ] && echo "$out" | grep -q 'not here tools/go-back.sh' || bad "a file the project left out came back"
+[ ! -e .github/workflows/release.yml ] || bad "a stage 3 file came unasked"
+sh tools/doctor.sh 2> /dev/null | grep -q 'UNFINISHED: merge tools/project.sh.new' || bad "doctor.sh does not see the unmerged file"
+grep -q 'Version 99' docs/blueprint.md || bad "docs/blueprint.md is old"
+refuses "commit your work first" sh "$t/next/apply.sh"
+rm tools/project.sh.new; save updated; refuses "is older" sh "$root/apply.sh"
+sh "$t/next/apply.sh" | grep -q 'Already at version 99' || bad "a second update should do nothing"
+ok "an update merges, and leaves clashes to the project"
+
+# A project that never had the blueprint keeps its files.
+repo older; echo mine > CLAUDE.md; save own; sh "$root/apply.sh" > /dev/null
+[ "$(cat CLAUDE.md)" = mine ] && [ -f CLAUDE.md.new ] || bad "an existing CLAUDE.md was touched"
+ok "an existing project keeps its own files"
+
+# Saving the blueprint before the first run does no harm, and somebody else's file stays.
+repo saved; mkdir docs; cp "$root/agent-blueprint.md" docs/blueprint.md; sh "$root/apply.sh" > /dev/null
+[ -f tools/ship-pr.sh ] || bad "the scripts are missing"
+repo other; mkdir docs; echo "# House plan" > docs/blueprint.md; refuses "something else" sh "$root/apply.sh"
+repo linked; ln -s nowhere.md CLAUDE.md; refuses "does not exist" sh "$root/apply.sh"; [ ! -e tools ] || bad "it stopped halfway"
+ok "a blueprint file that is already there is handled"
+
+# A repository made from the template becomes a project.
+mkdir "$t/template"; cd "$root"; git ls-files -co --exclude-standard | tar -cf - -T - | tar -xf - -C "$t/template"
+cd "$t/template"; git init -q; save "Initial commit"
+refuses "run this from your project" sh apply.sh
+git remote add origin https://github.com/JanneLaiho/agent-blueprint/; refuses "the blueprint itself" sh apply.sh here
+git remote set-url origin https://github.com/someone/shop.git
+git clone -q --depth 1 "file://$t/template" "$t/shallow"; cd "$t/shallow"; refuses "unshallow" sh apply.sh here; cd "$t/template"
+ln -s "$t/template" "$t/link"; cd "$t/link"; sh apply.sh here > /dev/null; cd "$t/template"
+[ "$(git rev-list --count HEAD)" = 1 ] || bad "'here' made a commit"
+[ ! -e apply.sh ] && [ ! -e tests ] && [ ! -e README.md ] && [ ! -e .github/workflows/check.yml ] && [ ! -L AGENTS.md ] || bad "the blueprint's own files are still there"
+[ -f tools/ship-pr.sh ] && [ -f docs/blueprint.md ] && grep -q '^# <Project>' CLAUDE.md || bad "the project's files are missing"
+ok "a copy of the template becomes a project"
+
+# One change goes from issue to merge.
+export FAKE_GH="$t/gh" WAIT=0 PATH="$root/tests/fakegh:$PATH"
+sh "$root/tests/fakegh/new.sh" "$t/gh"; cd "$t/gh/work"
+git commit -q --allow-empty -m start; sh "$root/apply.sh" > /dev/null
+sed -i.bak 's/todo [a-z-]* ;;/true ;;/' tools/project.sh; rm tools/project.sh.bak
+echo o@users.noreply.github.com > tools/allowed-authors
+save "chore: first version"; git push -q origin main
+sh tools/setup-github.sh > "$t/log" || { cat "$t/log"; bad setup-github.sh; }
+git commit -q --allow-empty -m x; if git push -q origin HEAD:main 2> /dev/null; then bad "main took a direct push"; fi; git reset -q --hard origin/main
+echo "What and why" > "$t/spec.md"; sh tools/create-issue.sh feature medium "Say hello" "$t/spec.md" > /dev/null
+sh tools/claim.sh 1 feat/hello > /dev/null; git switch -qc feat/hello; echo hello > hello.txt; save "feat: say hello"
+sh tools/open-pr.sh 1 "feat: say hello" "$t/spec.md" > /dev/null
+refuses "needs an independent review" sh tools/ship-pr.sh 2
+id=$(sh tools/review-pr.sh show 2 | sed -n 's/^Change: //p')
+for v in 'blocking findings' 'no blocking findings'; do
+  printf '## Independent review\nVerdict: %s\nChange: %s\n' "$v" "$id" > "$t/review.md"
+  sh tools/review-pr.sh post 2 "$t/review.md" > /dev/null
+  case $v in no*) refuses "run test-pr.sh" sh tools/ship-pr.sh 2 ;; *) refuses "fix the findings" sh tools/ship-pr.sh 2 ;; esac
+done
+sh tools/test-pr.sh 2 > /dev/null
+sh tools/ship-pr.sh 2 > "$t/log" 2>&1 || { cat "$t/log"; bad ship-pr.sh; }
+grep -q 'MAIN IS GREEN' "$t/log" || bad "no green main"
+ok "a change goes from issue to merge, and only with a review"
