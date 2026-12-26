@@ -1,10 +1,10 @@
 # Agent blueprint
 
-**Version 2.9 (2026-12-27)**
+**Version 2.12 (2026-12-27)**
 
 **Newest version:** <https://github.com/jannelaiho/agent-blueprint>. MIT licence, at the end of this file.
 
-Version 2.9 mends faults found in a first run on real GitHub and in a read-through. `setup-github.sh` waits for the project's own first commit, `ship-pr.sh` follows a newer `main` when its own check there was replaced, checks count by their newest run, `claim.sh` reads every comment, and `go-back.sh` explains what it refuses. The prompts now also ask for security and contributing notes and for the shared memory. A running project takes it in with part 3.9, and `doctor.sh` then says if the two notes are missing. Version 2.8 closes a hole in the merge gate: code moved to a similar place after the review still counted as reviewed. A running project takes it in with part 3.9. Its open branches then merge the newest `main` before anything else, and get one more review and test record, because those now name a commit. The scripts need git 2.38 or newer. Version 2.7 keeps the texts that are handed to the scripts out of the checkout. The example in part 4.1 had `spec.md` and `body.md` in the top folder, where `open-pr.sh` and `test-pr.sh` stop at them with "commit your work first". No script changes, so a running project only takes in the new text with part 3.9. Version 2.6 makes the check for AI credits also refuse links to a project thread or a chat, and the hidden attribution line that some tools put first in a pull request. It knew only one form of session link, so the others reached public pull requests. A running project takes it in with part 3.9. Version 2.5 lets only Markdown under `docs/` or in the top folder merge without a review. A site or a script under `docs/` and Markdown elsewhere, such as a prompt, counted as documents too, and merged unreviewed and unreleased. A running project takes it in with part 3.9. If its product is itself Markdown in those places, it narrows `docs` in `tools/lib.sh`. Version 2.4 makes the scripts fetch missing history themselves: in a shallow copy every change got the same id, slow tests were skipped without a word and a release could be called "nothing to do". The prompts and the rules file now also say what goes on after the first release. A running project takes it in with part 3.9. Version 2.3 lets the setup script switch on the blocking of secrets. A running project takes it in with part 3.9 and then runs `sh tools/setup-github.sh` once more. Version 2.2 works from that link, and part 3.9 updates a running project. Version 2.1 added that the owner is notified the moment an agent needs them. Older versions asked questions in running text, had no steps for releases, and only described the scripts. The first ones also lacked public repositories, a protected `main`, a safe commit author and saved decisions. Part 3.3 repairs projects started with them.
+Version 2.12 mends faults found in a first run on real GitHub and in a read-through. `setup-github.sh` waits for the project's own first commit, `ship-pr.sh` follows a newer `main` when its own check there was replaced, checks count by their newest run, `claim.sh` reads every comment, and `go-back.sh` explains what it refuses. The prompts now also ask for security and contributing notes and for the shared memory. A running project takes it in with part 3.9, and `doctor.sh` then says if the two notes are missing. Version 2.11 makes stage 1 smaller: the files for releases come with `apply.sh release` when the first release is near, and a project that has its own tools lists the files it doesn't want in `docs/blueprint-skip`. Projects that already have the release files keep getting updates to them. Version 2.10 makes agents check the facts a design rests on with the owner, asks reviewers whether the change works in the owner's real situation, says how a disputed finding is settled, and gives the owner all settings as one list. When a running project takes it in, list the facts its rules already rest on in `docs/project.md`, and ask the owner about those that only they can know and nobody checked with them. Version 2.9 lets the merge script work with a login that can't set a commit status or that adds its own footer to descriptions, and lets the owner leave changes to tools and CI to the review (`tool_changes` in `tools/lib.sh`). A running project takes it in with part 3.9, and merges `tools/lib.sh.new` first if there is one. Version 2.8 closes a hole in the merge gate: code moved to a similar place after the review still counted as reviewed. A running project takes it in with part 3.9. Its open branches then merge the newest `main` before anything else, and get one more review and test record, because those now name a commit. The scripts need git 2.38 or newer. Version 2.7 keeps the texts that are handed to the scripts out of the checkout. The example in part 4.1 had `spec.md` and `body.md` in the top folder, where `open-pr.sh` and `test-pr.sh` stop at them with "commit your work first". No script changes, so a running project only takes in the new text with part 3.9. Version 2.6 makes the check for AI credits also refuse links to a project thread or a chat, and the hidden attribution line that some tools put first in a pull request. It knew only one form of session link, so the others reached public pull requests. A running project takes it in with part 3.9. Version 2.5 lets only Markdown under `docs/` or in the top folder merge without a review. A site or a script under `docs/` and Markdown elsewhere, such as a prompt, counted as documents too, and merged unreviewed and unreleased. A running project takes it in with part 3.9. If its product is itself Markdown in those places, it narrows `docs` in `tools/lib.sh`. Version 2.4 makes the scripts fetch missing history themselves: in a shallow copy every change got the same id, slow tests were skipped without a word and a release could be called "nothing to do". The prompts and the rules file now also say what goes on after the first release. A running project takes it in with part 3.9. Version 2.3 lets the setup script switch on the blocking of secrets. A running project takes it in with part 3.9 and then runs `sh tools/setup-github.sh` once more. Version 2.2 works from that link, and part 3.9 updates a running project. Version 2.1 added that the owner is notified the moment an agent needs them. Older versions asked questions in running text, had no steps for releases, and only described the scripts. The first ones also lacked public repositories, a protected `main`, a safe commit author and saved decisions. Part 3.3 repairs projects started with them.
 
 How to run a software project where one person sets the direction and AI agents do the building, testing, reviewing and shipping. It fits any codebase. Replace everything in `<angle brackets>` and drop what you don't need.
 
@@ -34,7 +34,7 @@ How to run a software project where one person sets the direction and AI agents 
 4. **`main` can be released at any moment.** Unfinished work sits behind a flag that is off.
 5. **Agents decide what can be undone. The owner decides what can't.** Every question is a choice to pick from, with room for the owner's own answer, from the very first message.
 6. **A test counts only once someone has seen it fail.**
-7. **Try the real product.** Passing tests do not mean that it works, looks right or makes sense.
+7. **Try the real product, in the owner's real situation.** Passing tests do not mean that it works, looks right or makes sense, and a clean review does not mean that it solves the owner's problem.
 8. **Nothing is left hanging.** A task is done when its change is merged. An open pull request has active work or a named blocker, and every leftover becomes an issue.
 9. **Write down what the next agent would have to rediscover.** Threads end and their context goes with them.
 10. **Keep contexts small.** Cost is roughly the number of model calls times the size of the context each call reads again.
@@ -62,10 +62,10 @@ How to run a software project where one person sets the direction and AI agents 
 | Which of two reasonable designs to use | Deleting data or rewriting published history |
 | Names, file layout, test choice | Anything that costs money |
 | Opening, updating and merging a reviewed pull request | Messages to people outside the project |
-| Filing issues, picking the next backlog item | Changes to CI, release or permission settings, after the first setup |
+| Filing issues, picking the next backlog item | Changes to CI, release or permission settings, after the first setup. The owner can leave changes to files to the review (part 4.6) |
 | Creating a new repository, public by default | Making an existing private repository public |
 | Setting up CI and protection for the first time | Publishing a release, or going back a version, until the owner has said otherwise |
-| Fixing a fault the change itself caused | A choice that changes what the task is for |
+| Fixing a fault the change itself caused | A choice that changes what the task is for, and a fact about the owner's own situation that a rule or limit rests on |
 
 If the owner doesn't answer, park the task: label its issue `waiting-for-owner`, work on something else, and remind them only in the morning update. The first question always goes out at once, with a notification. If a permission check or the owner refuses a step, don't try it another way. Report it and wait.
 
@@ -112,8 +112,8 @@ These rules apply from your first message:
 - New repositories are public without asking. Keep secrets, personal details and private notes out
   from the first commit. If you can only create private ones, do that and give me the link to the
   setting that makes it public. Ask before making an existing private repository public.
-- Main is protected from the first day. After the first commit, never push to it, and never loosen
-  or go around the protection.
+- Main is protected from the first day. After the first commit, never push to it, except a correction
+  that tools/setup-github.sh asks for before the protection is on. Never loosen or go around it.
 - The moment you need me, show the question or the step I must take and send me a notification. Do it
   also when I'm away. Never save it for a summary, for the end of the task or for other questions.
   A helper or thread that can't reach me passes it on at once, and whoever can reach me asks at once.
@@ -129,7 +129,8 @@ Set up the project in this order:
    wait, but publish nothing before I have answered. Next, ask what the first version must do and
    which devices matter. Leave taste until there is something to look at. I publish releases myself
    until I choose otherwise. For the rest, choose and tell me.
-2. Do part 3.4: one page about the project, the technology, and a trial of the riskiest part.
+2. Do part 3.4: one page about the project, the facts it rests on, the technology, and a trial of the
+   riskiest part. Ask me about each fact that only I can know and that a rule or limit will rest on.
 3. If you have no repository for this yet, start one on the branch main. From its top folder run
    "sh <the clone>/apply.sh". It copies the stage 1 files and saves the blueprint as docs/blueprint.md:
    don't save that yourself first. In a repository made from the blueprint's template, run
@@ -146,7 +147,10 @@ Set up the project in this order:
    "git log --format='%an %ae %cn %ce'" that the author and committer are right, create
    the public repository in the account you are logged in to (ask if there are several) and push it.
    If the repository already exists, push to it.
-5. When CI is green, run "sh tools/setup-github.sh" and prove the protection as in part 3.6.
+5. When CI is green, run "sh tools/setup-github.sh". Ask me for everything only I can switch on as one
+   question with one list: what the script could not do, and hiding my address at
+   https://github.com/settings/emails. Open no pull request before I have answered about the address.
+   If I say no, go on. Then prove the protection as in part 3.6.
 6. Turn the first version into issues. Take the smallest one through the whole flow in part 4.1.
    That ends the first setup. Tell me what was awkward.
 7. Build the first version issue by issue, then prepare the first release as in part 4.7.
@@ -181,8 +185,8 @@ These rules apply from your first message:
 - New repositories are public without asking. Keep secrets, personal details and private notes out
   from the first commit. If you can only create private ones, do that and give me the link to the
   setting that makes it public. Ask before making an existing private repository public.
-- Main is protected from the first day. After the first commit, never push to it, and never loosen
-  or go around the protection.
+- Main is protected from the first day. After the first commit, never push to it, except a correction
+  that tools/setup-github.sh asks for before the protection is on. Never loosen or go around it.
 - The moment you need me, show the question or the step I must take and send me a notification. Do it
   also when I'm away. Never save it for a summary, for the end of the task or for other questions.
   A helper or thread that can't reach me passes it on at once, and whoever can reach me asks at once.
@@ -198,9 +202,20 @@ Go in this order:
    over the blueprint, except where they break one of the rules above. Then tell me and ask.
    Look also for the current version number, and for how pull requests are merged here. Ask me now
    what is not settled anywhere: the commit author, whether commits mention AI, and the licence.
-3. On a new branch, with everything committed, run "sh <the clone>/apply.sh". It copies the stage 1
-   files and saves the blueprint as docs/blueprint.md: don't save that yourself first. If you only have
-   this file, save it as docs/blueprint.md and use the command in part 8. Nothing of mine is lost: where a file exists and can't be merged, the new one ends in ".new". Then run
+   List the facts about my situation that the product's rules and limits rest on. Ask me about those
+   that nobody has checked with me. Before you open a pull request, ask me to hide my address
+   at https://github.com/settings/emails and wait for my answer, unless GitHub's newest merge of a
+   pull request from the account you use already shows a no-reply one.
+3. Does the project have working tools of its own for issues, pull requests, reviews or merging? Then
+   write docs/blueprint-skip before you copy anything: one path or pattern on each line, for every file
+   in part 8 that they replace. Keep tools/lib.sh, project.sh, report-run.sh, doctor.sh and
+   setup-github.sh off that list: the CI workflow and the next steps need them. If ship-pr.sh
+   is on it, nothing sets the "gate" status, so take that line out of tools/protect-main.json. Compare what those files do with the project's tools, and bring over
+   by hand the checks that are missing. Now, on a new branch, with everything committed, run
+   "sh <the clone>/apply.sh". It copies the stage 1 files and saves the blueprint as docs/blueprint.md: don't save that yourself first. If you only have
+   this file, save it as docs/blueprint.md and use the command in part 8. That command does not
+   read docs/blueprint-skip, so before you commit, delete those of the files it printed that are on the list, also
+   with the ending ".new", but never one that was there before. Nothing of mine is lost: where a file exists and can't be merged, the new one ends in ".new". Then run
    "sh tools/doctor.sh". It only reads. Look yourself at
    what it can't see: decisions and rules that were only said in chat, and private notes in issues
    or pull requests.
@@ -225,7 +240,8 @@ Go in this order:
    - Making a private repository public, or a public one private.
 6. If main is not protected yet, get this branch reviewed and merged first. Then, on main, run
    "sh tools/setup-github.sh". This one merge belongs to the setup and needs no question. If main is
-   protected already, use the flow it has. Prove the protection as in part 3.6.
+   protected already, use the flow it has. Prove the protection as in part 3.6. Ask me for all the
+   settings the script could not change as one question with one list.
 7. Run doctor.sh again. Then tell me in a short table: what was wrong, what you fixed, what you kept
    as it was and why, and what waits for me. From then on the routines in parts 3.7, 3.8 and 4.8
    apply here too.
@@ -234,6 +250,7 @@ Go in this order:
 ### 3.4 From idea to plan
 
 1. **Write one page** in `docs/project.md` (template 7.1): the problem, who has it, what the smallest useful version does, what it leaves out on purpose, and how the owner will know that it works. The agent drafts it, and the owner picks from choices.
+   **Write down the facts it rests on,** each with who said it and how it was checked: how often the problem comes, how long things take, what the owner's device or data really does. Look up or measure what you can. Ask the owner about every fact that only they can know and that a rule, a limit or a safety check will rest on, before building on it. If a fact is private and the repository is public, keep it in the project's private memory and write only a neutral line here, such as "how long the device sleeps: confirmed by the owner, kept private". Without such a memory, write only that line and ask the owner again when the detail is needed. A number in a plan or a story is a claim, not a check. Do the same later, when a change adds such a rule.
 2. **Look for reasons to stop or shrink.** Does something good already exist? What would make this fail? Which laws, licences, costs or personal data come with it? Tell the owner in a few lines, with a recommendation.
 3. **Choose the technology.** Prefer what is common and well documented, and what installs, runs and can be looked at in the agent's own machine without a screen. Prefer free plans, and ask before anything costs money. Write down the choice and the reason.
 4. **Try the riskiest part first,** as a throwaway test of an hour or two: the unusual device, the outside service, the speed. Throw the code away and keep the answer.
@@ -256,36 +273,37 @@ New repositories are public unless the owner says otherwise. On GitHub that brin
 
 Making an old private repository public is a different job: scan the whole history for secrets, addresses and unlicensed files first, and ask the owner. Cleaning a history afterwards is slow and never complete. After the switch, check that CI and deployment still work.
 
-- [ ] **After the first merge, look at the author on `main`.** GitHub writes the merged commit with the name and address of the account that opened the pull request. If that isn't what the owner chose, they can hide their address and change the name in their GitHub account settings.
+- [ ] **Before the first pull request, have the owner hide their address** with "Keep my email addresses private" at <https://github.com/settings/emails>. As soon as a pull request opens, GitHub makes a hidden trial merge that carries the account's name and address, and in a public repository anyone can read it. A later fix doesn't remove the old ones. Then look at the first one: `gh api repos/{owner}/{repo}/commits/$(gh api repos/{owner}/{repo}/pulls/<number> --jq .merge_commit_sha) --jq .commit.author.email`. If it finds nothing, GitHub is still working it out, so try again, or there is a conflict to solve first. Look again at the author on `main` after the first merge. If GitHub made the repository's first commit, as it does from a template, look at that one too.
+- [ ] **Never say that no address is visible because a search found none.** `git fetch origin '+refs/pull/*/merge:refs/trial/*'` gets the newest trial merge of each open pull request, so look there too. Those of merged and closed ones, and older ones, can still be opened by their id but don't come with a fetch. Say what the search could not see.
 
 ### 3.6 Protect the main branch
 
-Do this on day one, right after the first commit and its green CI run. That commit is the only push to `main` ever. If the repository is still private on a free plan, protection can't be switched on: say so, and do it as soon as it is public. Loosening it later is the owner's decision.
+Do this on day one, right after the first commit and its green CI run. That commit is the only push to `main` ever, apart from a correction of `tools/protect-main.json` that `setup-github.sh` asks for before the protection is on. If the repository is still private on a free plan, protection can't be switched on: say so, and do it as soon as it is public. Loosening it later is the owner's decision.
 
 | Rule on `main` | Why |
 | --- | --- |
 | Changes arrive only through a pull request | Nobody pushes straight to `main`, also not by mistake |
 | Every CI check must pass, on a branch that is up to date with `main` | A red check can't be merged, and two changes that only fail together are caught before the merge |
-| The `gate` status must be there | Only the merge script sets it, after checking the review and the slow tests, so the merge button can't go around them |
+| The `gate` status must be there | For a pull request only the merge script sets it, after checking the review and the slow tests, so the merge button can't go around them |
 | No force pushes, no deletion | Published history stays as it is |
 | Squash merges only (a repository setting) | One change is one commit, which is easy to undo. A project that wants merge commits sets `merge_as=merge` in `tools/lib.sh` |
 | Nobody is on the bypass list, the owner included | Agents often act with the owner's login, so an exception for the owner is an exception for every agent |
 
-**How.** The rules are in `tools/protect-main.json` and `tools/protect-tags.json` (part 8). First write your own check names in the first one: one line per check, named exactly as GitHub shows it. A job that runs on several versions gives one check for each, such as `check (3.11)` and `check (3.13)`. `15368` is GitHub Actions, so a check reported by another tool doesn't count. Then run:
+**How.** The rules are in `tools/protect-main.json` (part 8), and later also in `tools/protect-tags.json`, which comes with the files for releases. First write your own check names in the first one: one line per check, named exactly as GitHub shows it. A job that runs on several versions gives one check for each, such as `check (3.11)` and `check (3.13)`. `15368` is GitHub Actions, so a check reported by another tool doesn't count. Then run:
 
 ```sh
 sh tools/setup-github.sh
 ```
 
-It first compares your check names with the checks that really ran on `main`, because a wrong name would block every merge. Then it adds what is missing and lists what it could not do, with links for the owner. Agents often lack the rights for this part.
+It first compares your check names with the checks that really ran on `main`, because a wrong name would block every merge. Then it adds what is missing and lists what it could not do, with links for the owner. Agents often lack the rights for this part. Give the owner the whole list as one question, together with the address setting from part 3.5, and check afterwards which of them are on.
 
-**Then prove it.** When the script shows `ok main: pull_request` and `ok main: required_status_checks`, push an empty commit (`git commit --allow-empty`) from a throwaway branch with `git push origin HEAD:main`, and see it refused. This is the one exception to the no-push rule. If it is not refused, undo nothing by force: tell the owner, and find out why the rule isn't active.
+**Then prove it.** When the script shows `ok main: pull_request` and `ok main: required_status_checks`, push an empty commit (`git commit --allow-empty`) from a throwaway branch with `git push origin HEAD:main`, and see it refused. This push is allowed only as this test. If it is not refused, undo nothing by force: tell the owner, and find out why the rule isn't active.
 
 **Limits and traps**
 
 - **This stops mistakes, not a determined administrator.** An agent with the owner's login could still delete the rule or set the `gate` status by hand. So "never go around it" stays a written rule too.
 - **Required approvals stay at 0** when agents use the owner's login, because GitHub lets nobody approve their own pull request. The merge script checks for the independent review instead.
-- **If your access can't set a commit status,** the merge script stops there. Ask the owner about access, or about taking the `gate` line out of the rules.
+- **If your access can't set a commit status,** `setup-github.sh` says so before it makes the rules. Take the `gate` line out of `tools/protect-main.json` then, with the comma before it. The merge script checks everything just the same, but the merge button is no longer blocked, so "never use the merge button" rests on the written rule. If `gate` is already in the rules on GitHub, taking it out there is the owner's decision.
 - **A workflow skipped by a path filter** leaves the pull request waiting forever, and a job skipped by an `if:` counts as passed. So put neither on a required job, and use its name in one workflow only.
 - **When the list of checks changes,** change the ruleset too, or pull requests wait for a check that no longer runs.
 - **With many agents,** every merge sends the others back to take in the newest `main`. The merge script does that by itself. A repository owned by an organization can use GitHub's merge queue instead.
@@ -304,7 +322,7 @@ Add a stage when you feel the problem it solves, not before. The files are in pa
 - [ ] **Helper scripts** for issues, pull requests, reviews and merging. All commands that differ between projects sit in `tools/project.sh`.
 - [ ] **CI runs the same check command** on every pull request.
 - [ ] **Shared memory** with an index, one file per subject, in your tool's private project memory. If there is none, keep only what may be public in `docs/notes/`, with `docs/notes/README.md` as the index. `CLAUDE.md` says where it is.
-- [ ] **A first release** that the owner publishes (part 4.7), as soon as there is something to use. If it stores user data, with a backup that was restored once.
+- [ ] **A first release** that the owner publishes (part 4.7), as soon as there is something to use. Its files are not copied before that. If it stores user data, with a backup that was restored once.
 - [ ] **A try-out** of the real product each working day with changes, from the first usable version (template 7.10).
 - [ ] **Skills and plugins** you have for review, design or starting the product, listed in `CLAUDE.md` with when to use each.
 - [ ] **A stack agents can run headless.** If they can't install, start and look at the product in their own container, they are working blind.
@@ -345,10 +363,10 @@ For a project whose `docs/blueprint.md` is version 2 or later. An older one need
 new=$(mktemp -d) && git clone -q --depth 1 https://github.com/jannelaiho/agent-blueprint "$new" && sh "$new/apply.sh"
 ```
 
-1. The script compares the saved version, the newest one and the project's own files. It takes in what is new and keeps what the project changed. It never edits a ruleset on GitHub, never commits, and never adds stage 2 or 3 files unasked (`apply.sh 2` does).
+1. The script compares the saved version, the newest one and the project's own files. It takes in what is new and keeps what the project changed. It never edits a ruleset on GitHub, never commits, and never adds the files for releases or of stages 2 and 3 unasked (`apply.sh release` and `apply.sh 2` do).
 2. Merge each `.new` file it names into the project's own one, then delete it. Look at `git diff`: a merge without a conflict can still be wrong. The project's decisions win over the blueprint.
 3. If `tools/setup-github.sh` changed, run it again on `main` after the merge. If the check names or protection rules changed, `setup-github.sh` won't change a ruleset that already exists. Compare it with `tools/protect-main.json`, and ask the owner before loosening anything.
-4. Run `sh tools/doctor.sh` and `sh tools/project.sh check`, and send the update through the normal flow in a pull request of its own. If it changes `tools/`, `.claude/` or `.github/`, the owner gives a yes, as always.
+4. Run `sh tools/doctor.sh` and `sh tools/project.sh check`, and send the update through the normal flow in a pull request of its own. If it changes `tools/`, `.claude/` or `.github/`, the owner gives a yes, unless they have left such changes to the review (part 4.6).
 5. After the merge, every open branch merges the newest `main` before its next step. Until then it runs the old scripts, and their records may not count.
 6. Tell the owner in a few lines what is new for them.
 
@@ -429,6 +447,7 @@ sh tools/ship-pr.sh 13
 
 - **End-to-end tests cover critical flows only:** what would stop people using the product or lose their data. Everything else gets unit tests.
 - **Break the rule and see the test fail** before the review. Write in the pull request what was broken and which test noticed.
+- **Simulate the owner's own case first,** with the facts from `docs/project.md`: their device, their numbers, their habits. Tests of cases the agent made up can all pass while the product never works for the owner.
 - **Check what the user gets,** not how the code is written. End-to-end tests press the real buttons and links, and never call inner functions to get past the part being tested.
 - **Never delete, weaken, skip or retry a test, or stretch its timeout, to get a green run.** If a change alters what a test expects, update it in the same pull request and say why. A skipped test is not a pass.
 - **Delete flaky tests,** each in its own pull request. Retrying teaches everyone to ignore red. First check that the flakiness isn't a real fault, and name the lost coverage.
@@ -443,12 +462,15 @@ sh tools/ship-pr.sh 13
 - The reviewer forms a view from the code before reading the pull request's summary, then compares. A claim that the code doesn't support is a finding.
 - Each finding sits on its line, says in one or two sentences what is wrong and what triggers it, and is marked blocking or non-blocking.
 - **Blocking** means a fault a user or developer would hit, a broken project rule, a test that doesn't test what it claims, or a false statement about what was checked.
+- **Would it work in the owner's real situation?** The reviewer takes the facts in `docs/project.md`, follows one such case through the change, and says what happens. A rule that rests on a fact nobody checked with the owner is a finding.
+- **Each round of fixes can make a rule stricter until it does nothing.** After safety fixes, check again that the product still does its job.
 - No findings about style. A formatter does that.
 - One review is normal. Add a second for risky changes (security, saved data, payments, how versions talk to each other, CI and release tools), or when the first found blocking faults that needed real changes.
 - Changes to documents alone need green CI but no review. A document is a Markdown file under `docs/` or in the top folder. Anything else under `docs/`, such as a site or a script, is code, and so is Markdown elsewhere, such as a prompt. The pattern is `docs` in `tools/lib.sh`. Changes to the agents' own rules do need a review.
 - A reviewer that can post does so itself with `review-pr.sh post`. A reviewer without access hands its file over, and it is posted unchanged.
 - After solving a conflict by hand, compare the result with both sides, because a lost line can pass every check. A solution that changes code gets a review of that part.
 - After fixes, the reviewer reads only what changed and posts a new verdict. The author never writes or carries over a verdict.
+- **A blocking finding is never outvoted.** It ends in one of three ways: it is fixed, the reviewer who made it withdraws it after reading the author's reason, or the owner decides. If it is about the owner (their name, privacy, money, taste or an earlier decision), only a fix or the owner settles it, and the merge waits for the answer. If that reviewer is gone, a new one may confirm a fix, but not overrule the finding. The next verdict says how each finding was settled, and `review-pr.sh` asks for that.
 - Fix every fault the change itself causes before merging, small ones too. Older faults and large ones become issues.
 - For anything visible, before and after pictures are shown in the pull request. Keep them on a branch of their own, not among the code. A file path is not a picture. For movement, use film, because stills hide it.
 
@@ -457,12 +479,12 @@ sh tools/ship-pr.sh 13
 `ship-pr.sh` is the only way to `main`. It refuses unless all of these hold, and says what to do next:
 
 1. The pull request names its issue, and its title looks like `fix: say what changed`. That title becomes the commit on `main`. The types are feat, fix, refactor, perf, test, docs, chore, build, ci and revert.
-2. The commit authors are on the list in `tools/allowed-authors`, and AI is mentioned only if the owner wants that.
+2. The commit authors are on the list in `tools/allowed-authors`, and AI is mentioned only if the owner wants that. Some agents' GitHub access adds the footer "Generated by Claude Code" to every description and puts it back after an edit. The script lets that one last line pass. Tell the owner about it when they choose "no AI mention".
 3. An independent review without blocking findings exists for this change.
 4. A record shows that the slow tests passed on this change.
 5. The branch contains the newest `main`, and every required check passed on exactly that commit.
 6. `main` itself is not broken, unless this change mends it.
-7. Changes to `.github/`, `.claude/` and `tools/` (apart from the test map), and all outside pull requests, have the owner's yes. During the first setup the owner's first message is that yes, so use the printed command. Ask for it as soon as the pull request is reviewed and green, with a link. After a yes, the thread runs the command that the script printed, with `--owner-ok`, and notes the yes in the pull request. A later edit needs a new yes. Put such changes in a pull request of their own, so that code can go on.
+7. Changes to `.github/`, `.claude/` and `tools/` (apart from the test map), and all outside pull requests, have the owner's yes. During the first setup the owner's first message is that yes, so use the printed command. Ask for it as soon as the pull request is reviewed and green, with a link. After a yes, the thread runs the command that the script printed, with `--owner-ok`, and notes the yes in the pull request. A later edit needs a new yes. Put such changes in a pull request of their own, so that code can go on. The first time you ask, offer a third choice: from now on the independent review is enough for the project's own changes to these files. If the owner picks it, set `tool_changes=review` in `tools/lib.sh` and write it in `docs/project.md`. That change itself still needs the yes. Outside pull requests always do.
 
 **It compares the change, not the commit.** A review, a test record and the owner's yes each name a commit. The gate merges the pull request's `main` into that commit again and compares all files. If they are the same as in the newest commit, only a newer `main` came in, and the record stays valid. Don't compare the text of the change without its line numbers: that misses code moved to a similar place. In our early days 60% of 40 pull requests were reviewed again and 35% were refused at the gate, mostly because this was missing.
 
@@ -474,9 +496,10 @@ A release is a numbered version of `main` that users get.
 
 **Before the first one**
 
-1. Fill in `build`, `migrate`, `deploy`, `live` and `backup` in `tools/project.sh`. The product must show its version somewhere, or `live` can't tell which one is running.
-2. The owner makes an account at the host, and in the repository's settings an environment named `production` with the secret `DEPLOY_TOKEN`. Ask with the exact steps and links. Agents know only the name.
-3. Break `live` on purpose and see it fail.
+1. Bring in the files for releases: run `sh <a fresh clone of the blueprint>/apply.sh release`, send them through the normal flow, and run `sh tools/setup-github.sh` on `main` again, which protects the version tags.
+2. Fill in `build`, `migrate`, `deploy`, `live` and `backup` in `tools/project.sh`. The product must show its version somewhere, or `live` can't tell which one is running.
+3. The owner makes an account at the host, and in the repository's settings an environment named `production` with the secret `DEPLOY_TOKEN`. Ask with the exact steps and links. Agents know only the name.
+4. Break `live` on purpose and see it fail.
 
 **At first the owner publishes**
 
@@ -624,6 +647,8 @@ Threads message the coordinator only with a result, a blocker or a question, bec
 | --- | --- |
 | Tests noticed 36 of 64 hand-picked planted faults, and 17 of 60 random ones (about 20 of the missed ones changed only looks) | Plant faults now and then. A large test count proves little |
 | A combined review of 142 merges found faults that the single reviews had missed | Review busy days as a whole |
+| A safety rule rested on a number nobody had asked the owner about. Every review passed a product that could never have worked for them | Check the facts a rule rests on with the owner, and simulate their case first |
+| A second reviewer overruled a finding about the owner's privacy, and the owner then agreed with the first one | A blocking finding is fixed, withdrawn or decided by the owner, never outvoted |
 | Test helpers drifted from the product, so tests passed in a world that didn't exist | Let tests use the product's own setup code |
 | Logic read the words on the screen to decide what to do | Decide on ids and types, never on display text |
 | Ids came from the order of a list, and tidying the list changed them | Store ids explicitly, only add, never renumber |
@@ -675,6 +700,7 @@ Fill in every line. It is public, so keep private words and details in private m
 - **First version does:** <three to five things>
 - **It leaves out on purpose:** <what>
 - **We know it works when:** <something you can see or count>
+- **Facts we rely on:** <fact>, from <who>, checked by <how, or "not yet">. <One line for each.>
 - **Now most important:** <1, 2, 3>
 - **Devices:** <main ones>. The weakest one we support is <which>. Everything works on both.
 - **Technology:** <what>, because <why>
@@ -684,7 +710,8 @@ Fill in every line. It is public, so keep private words and details in private m
 - **Commits:** the author is <name, no-reply address>. AI is <not mentioned | mentioned in this way>.
 - **Licence:** <which>
 - **Repository:** public. `main` is protected, with no exceptions.
-- **Merging:** threads merge their own pull requests when `tools/ship-pr.sh` allows it.
+- **Merging:** threads merge their own pull requests when `tools/ship-pr.sh` allows it. Changes to tools
+  and CI: <the owner gives a yes | the independent review is enough>.
 - **Releases:** <the owner publishes drafts that agents prepare | automatic after the checks on main>.
   Going back a version: <only with the owner's yes | agents may do it when the live check fails>.
 - **Reviews:** one independent review, and two for <risky areas>.
@@ -730,6 +757,7 @@ This file loads on every call, so it is short. Read a part of the blueprint when
 
 ## Rules agents break most often
 - <Units, time zones, coordinates, names: whatever people get wrong here.>
+- A rule or limit rests on a fact in docs/project.md. If the owner has to know it and nobody asked, ask first.
 - Old and new versions run at the same time. Only add optional fields, and never renumber or reuse an id.
 - A new feature is its own file where possible. Keep edits to shared files small.
 - Don't add comments unless absolutely necessary. A comment gives a reason that the code can't show.
@@ -741,7 +769,8 @@ This file loads on every call, so it is short. Read a part of the blueprint when
   with "Other: write your own". Never ask in running text, also not from a thread or a later session.
 - Ask only what you can't find out yourself, at most four questions at once, the most important first.
 - When mostly sure, decide and say so afterwards. Ask first about what can't be undone, costs money, reaches
-  other people, changes CI, release or permission settings, or changes the goal.
+  other people, changes the goal, or changes CI, release or permission settings (docs/project.md may leave
+  changes to files to the review).
 - When only the owner can do a step, ask with "Done", "Skip" and "Other", with the exact steps and links.
 - The moment you need the owner, ask and send a notification, also when they are away. Never save it for a
   summary, the end of the task or other questions. If you can't reach the owner yourself, pass the question on at
@@ -799,6 +828,7 @@ lines, "generated with" lines and links to sessions.
 **Approach:** <the chosen way, and why>
 **Likely files:** <paths>, flag <yes/no>
 **Tests:** <which to add or extend>
+**Facts it relies on:** <from docs/project.md, and any new one with how it was checked>
 **Risk:** <none, or saved data, security, protocol, CI, cost>
 **Size:** S (under an hour) | M (a few hours) | L (split it)
 **Open questions:** <question? Recommended: answer, because reason>
@@ -849,6 +879,12 @@ Run `sh tools/review-pr.sh show <number>`: it prints the commit and how to read 
 Find what is wrong; don't confirm that it is fine. Read the code before the description.
 Judge it against CLAUDE.md. Look for wrong conditions, missed cases, state that is never reset, silent
 failures, broken compatibility, personal data in logs, and tests that can't fail.
+Then answer: would this work in the owner's real situation? Take the facts in docs/project.md, follow one
+such case through the change, and name any fact that a rule rests on and nobody checked. The project page
+is public: if it says that a fact is kept private, say under "Not checked" what you
+could not follow, and don't repeat a private detail that you were given.
+If the script shows earlier blocking findings, check each one and give it a "Settled:" line. You can confirm
+a fix, but not overrule a finding. Without earlier findings, leave that line out.
 Check that "Not verified" is honest. Don't fix, merge or rerun the tests, and leave the checkout as it is.
 Write each finding with file and line: blocking or non-blocking, what is wrong, what triggers it. No style
 remarks. Write the review in a file outside the checkout, and post it yourself with
@@ -859,11 +895,13 @@ Verdict: no blocking findings
 Commit: <the full commit id>
 Reviewer: <who>, with no part in writing this change.
 Findings: <each with file and line, or "none">
+Settled: <an earlier blocking finding>, <fixed | withdrawn by its reviewer | decided by the owner, with a link>
+Owner's case: <the case you followed, and what happened>
 Checked: <one sentence>
 Not checked: <one sentence>
 ```
 
-The other verdict is `Verdict: blocking findings`. The script refuses a review of an older commit, unless only a newer `main` came in since.
+The other verdict is `Verdict: blocking findings`. The script refuses a review of an older commit, unless only a newer `main` came in since. It also refuses a clean verdict after a blocking one when no `Settled:` line says what became of the findings. It can't count them, so the reviewer sees to it that each one has its line.
 
 ### 7.7 Question to the owner
 
@@ -930,7 +968,9 @@ awk -v stage=1 -v one= '
   on { print > out }' docs/blueprint.md
 ```
 
-Use `stage=2` or `stage=3` later. For a single file, name it: `one=.github/workflows/backup.yml`.
+Use `stage=release`, `stage=2` or `stage=3` later. Stage 3 needs the files for releases too: `apply.sh 3` brings both, but with this command you run both. For a single file, name it: `one=.github/workflows/backup.yml`.
+
+**Files you don't want** go in `docs/blueprint-skip`, one path, folder or pattern a line, with `*` for anything and `#` for a remark. `apply.sh` then leaves them alone, now and in every update, and names the lines that match nothing. The command above does not read that list. To take a file back later, remove its line and the project's own file, commit, and run `apply.sh` with its stage (`apply.sh 1`). That also brings back other files of that stage that you deleted. It is for a project whose own tools do the same job. Don't list `lib.sh`, `project.sh`, `report-run.sh`, `doctor.sh` and `setup-github.sh` in `tools/`: the other scripts, the CI workflow and the setup need them. If you do, list the workflows that call them too. Without `ship-pr.sh` nothing sets the `gate` status on a pull request, so take that line out of `tools/protect-main.json`, unless your own merge tool sets it (then keep the line and make the rules by hand). `setup-github.sh` stops if you forget.
 
 **What was tested:** nearly every script was run against a stand-in for GitHub on one machine, from the first issue to a broken release, going back and a fixed release. The tests in the blueprint's repository repeat most of that on every change. The preview workflow was only checked for valid form. **What only GitHub and a real host can prove:** that your login has the rights these scripts need, the rulesets, the workflows as GitHub runs them, the environments with their secrets, and your own commands in `tools/project.sh`. So watch each of them work once, and see the first failures as part of the setup.
 
@@ -1004,7 +1044,7 @@ jobs:
           RESULT: ${{ needs.check.result }}
 ```
 
-<!-- file: .github/workflows/deploy.yml stage: 1 -->
+<!-- file: .github/workflows/deploy.yml stage: release -->
 
 ```yaml
 name: Deploy
@@ -1091,7 +1131,7 @@ jobs:
 }
 ```
 
-<!-- file: tools/protect-tags.json stage: 1 -->
+<!-- file: tools/protect-tags.json stage: release -->
 
 ```json
 {
@@ -1110,6 +1150,7 @@ jobs:
 #!/bin/sh
 # setup-github.sh: labels, repository settings and protection. Safe to run again: it adds what is missing and changes nothing else.
 set -eu; . tools/lib.sh
+command -v has_gate > /dev/null || fail "tools/lib.sh is older than this script: merge tools/lib.sh.new into it"
 bad=0
 try() { what=$1; shift; if "$@" > /dev/null 2>&1; then echo "ok       $what"; else echo "MISSING  $what"; bad=1; fi; }
 have=$(gh api "$api/labels?per_page=100" --jq '.[].name')
@@ -1129,8 +1170,13 @@ git cat-file -e origin/main:tools/project.sh 2> /dev/null || fail "main on GitHu
 ran=$(gh api "$api/commits/main/check-runs?per_page=100" --jq '.check_runs[].name')
 wrong=$(checks | while IFS= read -r c; do printf '%s\n' "$ran" | grep -qxF "$c" || echo "'$c'"; done)
 [ -z "$wrong" ] || fail "tools/protect-main.json requires $(echo $wrong), but main ran only: $(echo $ran). Wait for CI on main, or correct the names. Otherwise nothing could ever merge"
+! has_gate || [ -f tools/ship-pr.sh ] || fail "tools/protect-main.json requires the 'gate' status, but tools/ship-pr.sh, which sets it, is not here. Nothing could ever merge. Take the gate line out of that file, with the comma before it"
+if has_gate && ! gh api -X POST "$api/statuses/$(gh api "$api/commits/main" --jq .sha)" -f state=success -f context=gate -f description="setup: this login can set it" > /dev/null; then
+  fail "could not set the 'gate' status: GitHub's answer is above. If it is a passing fault, run this again. If this login lacks the right, nothing could ever merge. Then take the gate line out of tools/protect-main.json, with the comma before it, commit and push that to main, and run this again. If main is protected already, send it through a pull request. If GitHub's own rules name gate too, ask the owner to take it out there"
+fi
 rules=$(gh api "$api/rulesets?per_page=100" --jq '.[].name' 2> /dev/null || true)
 for f in tools/protect-main.json tools/protect-tags.json; do
+  [ -f "$f" ] || continue # the one for tags comes with the files for releases
   name=$(sed -n 's/^ *"name": *"\([^"]*\)".*/\1/p; s/^{ *"name": *"\([^"]*\)".*/\1/p' "$f" | head -n 1)
   if printf '%s\n' "$rules" | grep -qxF "$name"; then echo "ok       ruleset $name"
   else try "ruleset $name" gh api -X POST "$api/rulesets" --input "$f"; fi
@@ -1141,7 +1187,7 @@ for r in pull_request required_status_checks non_fast_forward deletion; do
 done
 [ $bad = 0 ] || { page=$(gh api "$api" --jq .html_url)/settings
   echo "Some settings need the owner's rights, or a public repository. Give the owner these links:"
-  echo "  $page/rules (New ruleset > Import a ruleset: tools/protect-main.json, tools/protect-tags.json)"
+  echo "  $page/rules (New ruleset > Import a ruleset: $(ls tools/protect-*.json | tr '\n' ' '))"
   echo "  $page/security_analysis (Secret Protection and Push protection, Private vulnerability reporting: enable)"
   echo "  $page (Pull Requests: $merge_as only, delete head branches)"; exit 1; }
 ```
@@ -1205,6 +1251,13 @@ no_ai_credit() { # reads a text
     ! grep -qiE '^(co-authored-by:.*(claude|copilot|codex|chatgpt|gemini)|claude-session:)|generated (with|by) .*(claude|copilot|codex|chatgpt|gemini)|claude\.ai/(code|chat|share)/|claude-projects-attribution' ||
     fail "remove the lines that credit an AI or link to a session from $1"
 }
+# Who approves changes to .github/, .claude/ and tools/: owner, or review if the owner said that a review is enough.
+tool_changes=owner
+# Some agents' GitHub access adds this last line to every description. Nobody can take it out, so it doesn't count.
+without_footer() {
+  tr -d '\r' | awk '{ line[NR] = $0 } /[^ \t]/ { last = NR } END { for (i = 1; i <= NR; i++)
+    if (i != last || line[i] != "_Generated by [Claude Code](https://claude.ai/code)_") print line[i] }'
+}
 authors_ok() {
   git log --no-merges --format='%ae%n%ce' "origin/main..$1" | sort -u | while IFS= read -r email; do
     grep -qxF "$email" tools/allowed-authors || fail "commits by $email are not allowed (tools/allowed-authors)"
@@ -1212,6 +1265,7 @@ authors_ok() {
   git log --format=%B "origin/main..$1" | no_ai_credit "the commit messages"
 }
 issues_of() { grep -oiE '(close[sd]?|fix(e[sd])?|resolve[sd]?|related to):? +#[0-9]+' | grep -oE '[0-9]+$' || true; }
+has_gate() { grep -q '"context": *"gate"' tools/protect-main.json; }
 checks() { sed -n 's/.*"context": *"\([^"]*\)".*/\1/p' tools/protect-main.json | grep -vx gate; }
 state_of() { # the required checks of commit $1, each by its newest run: "gone <name>" (cancelled), "red <name>", "wait <name>" or "green"
   names=$(checks) || fail "tools/protect-main.json names no required check"
@@ -1321,16 +1375,23 @@ fi
 # review-pr.sh show <pr>: what to review. review-pr.sh post <pr> review.md: post the verdict (the reviewer does this).
 set -eu; . tools/lib.sh
 fetch_pull "$2"; head=$(git rev-parse "refs/ship/$2")
+# Every review with blocking findings since the last clean verdict.
+open=$(gh api "$api/pulls/$2/reviews?per_page=100" --jq "reduce (.[]|$trusted|select(startswith(\"## Independent review\"))) as \$r
+  (\"\"; if (\$r|contains(\"\nVerdict: no blocking findings\")) then \"\" else . + \$r + \"\n\n\" end)") || fail "could not read the earlier reviews: try again"
 case $1 in
   show)
     from=$(git merge-base origin/main "$head") || fail "main and this pull request share no history here: run git fetch --unshallow origin"
     echo "Commit: $head"
     echo "Read:   git diff $from $head"
-    gh api "$api/pulls/$2/reviews?per_page=100" --jq ".[]|$trusted" | tr -d '\r' | sed -n 's/^Commit: /Reviewed before: /p' ;;
+    gh api "$api/pulls/$2/reviews?per_page=100" --jq ".[]|$trusted" | tr -d '\r' | sed -n 's/^Commit: /Reviewed before: /p'
+    [ -z "$open" ] || { echo "Blocking findings since the last clean verdict. Check that each one is settled:"; printf '%s\n' "$open" | sed 's/^/  /'; } ;;
   post)
     [ "$(head -n 1 "$3")" = "## Independent review" ] || fail "the first line must be '## Independent review'"
     grep -qxE 'Verdict: (no )?blocking findings' "$3" || fail "add 'Verdict: no blocking findings' or 'Verdict: blocking findings'"
     covers "$(sed -n 's/^Commit: //p' "$3" | head -n 1)" "$head" || fail "the change is now at $head: review what is new, then name it as 'Commit: $head'"
+    if [ -n "$open" ] && grep -qx 'Verdict: no blocking findings' "$3"; then
+      grep '^Settled: ' "$3" | grep -qvE '<(finding|an earlier|how|fixed)' || fail "earlier reviews had blocking findings. Add a line 'Settled: <finding>, <how>' for each: fixed, withdrawn by its reviewer, or decided by the owner. Another opinion doesn't settle one"
+    fi
     gh api -X POST "$api/pulls/$2/reviews" -f event=COMMENT -f commit_id="$head" -F body=@"$3" --jq .html_url ;;
   *) fail "usage: review-pr.sh show|post <pr> [review.md]" ;;
 esac
@@ -1389,6 +1450,7 @@ Ran: $(echo ${tests:-none needed})"
 # ship-pr.sh <pr> [--owner-ok <commit>]: merge when every rule holds, or say what is missing.
 set -eu; . tools/lib.sh
 pr=$1; ok=; [ "${2:-}" != --owner-ok ] || ok=$3
+command -v has_gate > /dev/null && command -v state_of > /dev/null && command -v without_footer > /dev/null || fail "tools/lib.sh is older than this script: merge tools/lib.sh.new into it"
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 no() { echo "NOT MERGED: $*" >&2; exit 1; }
 [ "$(pull "$pr" .state)" = open ] || no "it is not open"
@@ -1406,8 +1468,11 @@ while [ $((i += 1)) -le 90 ]; do
   fetch_pull "$pr"; sha=$(git rev-parse "refs/ship/$pr")
   git diff --name-only --no-renames "origin/main...$sha" > "$tmp/files"
   [ -s "$tmp/files" ] || no "it changes nothing"
-  [ "$bot" = true ] || { authors_ok "$sha"; pull "$pr" '.body // ""' | no_ai_credit "the description"; }
-  if grep -vx tools/affected-tests.map "$tmp/files" | grep -qE '^(\.github|\.claude|tools)/' || [ "$(pull "$pr" '.head.repo.full_name == .base.repo.full_name')" != true ]; then
+  [ "$bot" = true ] || { authors_ok "$sha"; pull "$pr" '.body // ""' | without_footer | no_ai_credit "the description"; }
+  # This setting counts as it is on main, so switching it needs the owner's yes too.
+  git show origin/main:tools/lib.sh 2> /dev/null | grep -qE '^tool_changes=review( |$)' && by=review || by=owner
+  if [ "$(pull "$pr" '.head.repo.full_name == .base.repo.full_name')" != true ] ||
+    { [ $by = owner ] && grep -vx tools/affected-tests.map "$tmp/files" | grep -qE '^(\.github|\.claude|tools)/'; }; then
     covers "$ok" "$sha" || no "the owner decides this one. After a yes: ship-pr.sh $pr --owner-ok $sha"
   fi
   # Documents need no review or slow tests, but the agents' own rules do. lib.sh says what a document is.
@@ -1427,7 +1492,8 @@ while [ $((i += 1)) -le 90 ]; do
   fi
   state=$(state_of "$sha")
   case $state in red*) no "check '${state#red }' failed" ;; gone*) no "check '${state#gone }' was cancelled: start it again" ;; wait*) continue ;; esac
-  gh api -X POST "$api/statuses/$sha" -f state=success -f context=gate -f description="review, tests and rules hold" > /dev/null
+  ! has_gate || gh api -X POST "$api/statuses/$sha" -f state=success -f context=gate -f description="review, tests and rules hold" > /dev/null ||
+    no "could not set the 'gate' status: GitHub's answer is above. If this login lacks the right, see the limits in part 3.6 of the blueprint"
   merged=$(gh api -X PUT "$api/pulls/$pr/merge" -f merge_method="$merge_as" -f sha="$sha" -f commit_title="$title (#$pr)" -f commit_message= --jq .sha) ||
     { [ $((refused += 1)) -lt 3 ] || no "GitHub refused the merge three times: its answer is above"; continue; }
   echo "MERGED: pull request $pr as $merged. Waiting for the checks on main"
@@ -1475,7 +1541,7 @@ esac
 
 **Releases**
 
-<!-- file: tools/release.sh stage: 1 -->
+<!-- file: tools/release.sh stage: release -->
 
 ```sh
 #!/bin/sh
@@ -1513,7 +1579,7 @@ else
 fi
 ```
 
-<!-- file: tools/go-back.sh stage: 1 -->
+<!-- file: tools/go-back.sh stage: release -->
 
 ```sh
 #!/bin/sh
@@ -1585,16 +1651,24 @@ git grep -IE "$private" HEAD -- ':!docs/blueprint.md' ':!tools/' ':!*lock*' 2> /
 note "names, private notes in issues and pull requests, and what is on pictures: look yourself"
 [ -z "$all" ] || note "searched every commit with a few common patterns. A scanner such as gitleaks finds more"
 echo "## Rules and files"
+skipped() { # is this path in docs/blueprint-skip?
+  [ -f docs/blueprint-skip ] || return 1
+  tr -d '\r' < docs/blueprint-skip | while read -r pattern _ || [ -n "$pattern" ]; do
+    case $pattern in ''|'#'*) continue ;; esac
+    pattern=${pattern#./}; pattern=${pattern%/}
+    case $1 in $pattern|$pattern/*) echo yes; break ;; esac
+  done | grep -q yes
+}
 [ -f docs/blueprint.md ] && note "blueprint: $(sed -n 's/^\*\*Version \([^*]*\)\*\*.*/version \1/p' docs/blueprint.md | head -n 1)" || note "MISSING: docs/blueprint.md"
 [ -f CLAUDE.md ] || note "MISSING: CLAUDE.md"
 for w in 'Every question is a choice' 'public without asking' 'Push to `main`' 'Never delete, weaken, skip or retry a test' 'docs/project.md' 'ask and send a notification'; do
   grep -qF "$w" CLAUDE.md 2> /dev/null || note "MISSING in CLAUDE.md: \"$w\""
 done
-for f in AGENTS.md LICENSE README.md .gitignore docs/project.md tools/project.sh tools/ship-pr.sh tools/allowed-authors tools/protect-main.json .github/workflows/ci.yml .github/workflows/deploy.yml .github/pull_request_template.md; do
-  [ -e "$f" ] || note "MISSING: $f"
+for f in AGENTS.md LICENSE README.md .gitignore docs/project.md tools/project.sh tools/ship-pr.sh tools/allowed-authors tools/protect-main.json .github/workflows/ci.yml .github/pull_request_template.md; do
+  [ -e "$f" ] || skipped "$f" || note "MISSING: $f"
 done
 for f in SECURITY.md CONTRIBUTING.md; do
-  [ -e "$f" ] || [ -e ".github/$f" ] || [ -e "docs/$f" ] || note "MISSING: $f"
+  [ -e "$f" ] || [ -e ".github/$f" ] || [ -e "docs/$f" ] || skipped "$f" || note "MISSING: $f"
 done
 if [ -f tools/project.sh ]; then
   for c in $(sed -n 's/.*todo \([a-z-]*\) ;;.*/\1/p' tools/project.sh); do
@@ -1611,6 +1685,8 @@ done
 echo "## Open work"
 gh api "$api/pulls?state=open&per_page=100" --jq '.[]|"- pull request \(.number): \(.title)"' 2> /dev/null || true
 ```
+
+The files marked `stage: release` above are not part of stage 1. `apply.sh release` copies them when the first release is near (part 4.7).
 
 ### 8.2 Stage 2
 

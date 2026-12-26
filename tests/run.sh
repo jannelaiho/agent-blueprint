@@ -21,8 +21,8 @@ repo() { mkdir -p "$t/$1"; cd "$t/$1"; git init -q; git commit -q --allow-empty 
 # The command in part 8 and apply.sh give the same files, and each file is well formed.
 mkdir -p "$t/awk/docs"; cd "$t/awk"; cp "$root/agent-blueprint.md" docs/blueprint.md
 sed -n "/^awk -v stage=1/,/docs\/blueprint.md\$/p" docs/blueprint.md > "$t/part8.sh"
-for s in 1 2 3; do sed "1s/stage=1/stage=$s/" "$t/part8.sh" | sh > /dev/null; done
-repo apply; for s in 1 2 3; do sh "$root/apply.sh" $s > /dev/null; save "stage $s"; done
+for s in 1 release 2 3; do sed "1s/stage=1/stage=$s/" "$t/part8.sh" | sh > /dev/null; done
+repo apply; for s in 1 release 2 3; do sh "$root/apply.sh" $s > /dev/null; save "stage $s"; done
 diff -r -x .git "$t/awk" "$t/apply" || bad "part 8 and apply.sh differ"
 n=$(grep -c '^<!-- file: ' docs/blueprint.md); [ "$(git ls-files | wc -l)" -eq $((n + 1)) ] || bad "expected $n files"
 for f in $(git ls-files '*.sh') "$root/apply.sh" "$root/tests/fakegh/new.sh"; do sh -n "$f" || bad "$f"; done
@@ -38,17 +38,24 @@ sh tools/doctor.sh > "$t/doctor" 2> /dev/null || true; grep -q '^## Rules and fi
 ok "the prompts and the rules template agree"
 
 # An update keeps the project's own changes.
-repo update; sh "$root/apply.sh" > /dev/null; save setup
+repo update; sh "$root/apply.sh" > /dev/null
+[ ! -e tools/release.sh ] && [ ! -e .github/workflows/deploy.yml ] || bad "the files for releases came unasked"
+[ ! -e tools/go-back.sh ] && [ ! -e tools/protect-tags.json ] || bad "the files for releases came unasked"
+sh tools/doctor.sh 2> /dev/null | grep -q 'MISSING: .github/workflows/deploy.yml' && bad "doctor.sh asks for a file that comes later"
+save setup; sh "$root/apply.sh" release > /dev/null; [ -f tools/release.sh ] && [ -f .github/workflows/deploy.yml ] || bad "apply.sh release"
+save release
 mkdir "$t/next"; cp "$root/apply.sh" "$t/next/"
 sed -e 's/^merge_as=squash .*/merge_as=squash # NEWER/' -e 's/^api=.*/api=NEWER/' -e 's/^# claim.sh <issue> <branch>:/# NEWER claim.sh/' \
+  -e 's/^# release.sh/# NEWER release.sh/' \
   -e 's/install) todo install ;;/install) NEWER ;;/' -e 's/^\*\*Version [^ ]*/**Version 99/' "$root/agent-blueprint.md" > "$t/next/agent-blueprint.md"
 printf '\n# our own line\n' >> tools/lib.sh
-sed -i.bak 's/install) todo install ;;/install) npm ci ;;/' tools/project.sh; rm tools/project.sh.bak tools/go-back.sh; save own
+sed -i.bak 's/install) todo install ;;/install) npm ci ;;/' tools/project.sh; rm tools/project.sh.bak tools/test-pr.sh; save own
 out=$(sh "$t/next/apply.sh")
 grep -q 'our own line' tools/lib.sh && grep -q NEWER tools/lib.sh || bad "lib.sh was not merged"
+grep -q NEWER tools/release.sh || bad "a file for releases that the project has was not updated"
 grep -q NEWER tools/claim.sh || bad "an untouched file was not updated"
 grep -q 'npm ci' tools/project.sh && ! grep -q NEWER tools/project.sh && [ -f tools/project.sh.new ] || bad "a clash must leave the project's file alone"
-[ ! -e tools/go-back.sh ] && echo "$out" | grep -q 'not here tools/go-back.sh' || bad "a file the project left out came back"
+[ ! -e tools/test-pr.sh ] && echo "$out" | grep -q 'not here tools/test-pr.sh' || bad "a file the project left out came back"
 [ ! -e .github/workflows/release.yml ] || bad "a stage 3 file came unasked"
 sh tools/doctor.sh 2> /dev/null | grep -q 'UNFINISHED: merge tools/project.sh.new' || bad "doctor.sh does not see the unmerged file"
 grep -q 'Version 99' docs/blueprint.md || bad "docs/blueprint.md is old"
@@ -61,6 +68,26 @@ ok "an update merges, and leaves clashes to the project"
 repo older; echo mine > CLAUDE.md; save own; sh "$root/apply.sh" > /dev/null
 [ "$(cat CLAUDE.md)" = mine ] && [ -f CLAUDE.md.new ] || bad "an existing CLAUDE.md was touched"
 ok "an existing project keeps its own files"
+
+# A project with its own tools names the files it doesn't want, now and in every update.
+repo own; mkdir docs; printf '# ours do this\n./tools/\r\n.claude our own hooks\nno/such.file\n.github/workflows/c*.yml' > docs/blueprint-skip
+refuses_none() { [ ! -e tools ] && [ ! -e .claude ] && [ ! -e .github/workflows/ci.yml ] || bad "a file on the skip list came"; }
+out=$(sh "$root/apply.sh"); echo "$out" | grep -q 'skipped  tools/ship-pr.sh' || bad "apply.sh does not say what it skips"
+[ "$(echo "$out" | grep '^CHECK ')" = "CHECK    'no/such.file' in docs/blueprint-skip matches no file of the blueprint" ] || bad "apply.sh must name the lines that match nothing, and only those"
+refuses_none; [ -f CLAUDE.md ] && [ -f docs/project.md ] || bad "the other files are missing"
+save setup; echo ours >> CLAUDE.md; save ours; sed -i.bak 's/^\(# <Project>.*\)/\1 NEWER/' "$t/next/agent-blueprint.md"
+out=$(sh "$t/next/apply.sh" release); refuses_none; echo "$out" | grep -q '^From version' || bad "an update with a skip list is not seen as one"
+grep -q NEWER CLAUDE.md && grep -q '^ours' CLAUDE.md || bad "an update with a skip list does not merge"
+[ -f .github/workflows/deploy.yml ] || bad "a file that is not on the list is missing"
+save updated; mkdir tools; cp "$t/apply/tools/lib.sh" "$t/apply/tools/doctor.sh" tools/
+sh tools/doctor.sh > "$t/doctor" 2> /dev/null || true; ! grep 'MISSING: tools/' "$t/doctor" || bad "doctor.sh misses a file on the skip list"
+grep -q 'MISSING: LICENSE' "$t/doctor" || bad "doctor.sh does not miss a file that is not on the list"
+echo '*' > docs/blueprint-skip; save all; refuses "leaves nothing to copy" sh "$t/next/apply.sh"
+echo tools/lib.sh > docs/blueprint-skip; rm -r tools; save back; sh "$t/next/apply.sh" 1 > /dev/null
+[ -f tools/ship-pr.sh ] && [ ! -e tools/lib.sh ] || bad "a file taken off the skip list does not come back"
+repo third; sh "$root/apply.sh" 3 > /dev/null
+for f in tools/release.sh tools/go-back.sh .github/workflows/deploy.yml .github/workflows/release.yml; do [ -f "$f" ] || bad "stage 3 lacks $f"; done
+ok "a project with its own tools gets only the files it wants"
 
 # Saving the blueprint before the first run does no harm, and somebody else's file stays.
 repo saved; mkdir docs; cp "$root/agent-blueprint.md" docs/blueprint.md; sh "$root/apply.sh" > /dev/null
@@ -124,9 +151,19 @@ seen=$(sh tools/review-pr.sh show 2 | sed -n 's/^Commit: //p')
 git clone -q --depth 1 --branch feat/hello "file://$(git remote get-url origin | sed 's|^file://||')" "$t/thin-pr"
 [ "$(cd "$t/thin-pr" && sh tools/review-pr.sh show 2 | sed -n 's/^Commit: //p')" = "$seen" ] || bad "review-pr.sh does not work in a shallow copy"
 for v in 'blocking findings' 'no blocking findings'; do
-  review 2 "$v" "$seen" > /dev/null
+  printf '## Independent review\nVerdict: %s\nCommit: %s\n' "$v" "$seen" > "$t/review.md"
+  case $v in no*)
+    refuses "earlier reviews had blocking findings" sh tools/review-pr.sh post 2 "$t/review.md"
+    sh tools/review-pr.sh show 2 > "$t/log"; [ "$(grep -c 'Verdict: blocking findings' "$t/log")" = 2 ] && grep -q 'a second finding' "$t/log" && [ "$(grep -c '^Commit: ' "$t/log")" = 1 ] || bad "review-pr.sh does not show all earlier findings"
+    cp "$t/review.md" "$t/copy.md"; echo "Settled: <finding>, <how>" >> "$t/copy.md"
+    refuses "earlier reviews had blocking findings" sh tools/review-pr.sh post 2 "$t/copy.md"
+    echo "Settled: the greeting, fixed in the description" >> "$t/review.md" ;; esac
+  sh tools/review-pr.sh post 2 "$t/review.md" > /dev/null
+  [ "$v" != 'blocking findings' ] || { echo "a second finding" >> "$t/review.md"; sh tools/review-pr.sh post 2 "$t/review.md" > /dev/null; }
   case $v in no*) refuses "run test-pr.sh" sh tools/ship-pr.sh 2 ;; *) refuses "fix the findings" sh tools/ship-pr.sh 2 ;; esac
 done
+grep -v '^Settled' "$t/review.md" > "$t/copy.md"; sh tools/review-pr.sh post 2 "$t/copy.md" > /dev/null || bad "a settled finding came back"
+! sh tools/review-pr.sh show 2 | grep 'Blocking findings since' || bad "review-pr.sh shows settled findings"
 sh tools/test-pr.sh 2 > /dev/null
 sh tools/ship-pr.sh 2 > "$t/log" 2>&1 || { cat "$t/log"; bad ship-pr.sh; }
 grep -q 'MAIN IS GREEN' "$t/log" || bad "no green main"
@@ -170,6 +207,8 @@ grep -q 'following' "$t/log" || bad "the check on main was not replaced"
 ready unstarted; fake '.refuse = ["unstarted"]'; ships "it waited for a check that never comes"
 ready red; fake '.refuse = ["replaced by red"]'; refuses "A later merge is in it too" sh tools/ship-pr.sh "$pr"
 fake '.issues |= map_values(if .title == "Urgent: CI failed" then .state = "closed" else . end)'; git fetch -q origin
+cp tools/protect-main.json "$t/protect"; echo '{}' > tools/protect-main.json
+refuses "names no required check" sh -c 'set -eu; . tools/lib.sh; state=$(state_of origin/main); echo "$state"'; cp "$t/protect" tools/protect-main.json
 ready cancelled; fake '.refuse = ["cancelled"]'; refuses "Start the CI workflow on main again" sh tools/ship-pr.sh "$pr"
 ok "a refused merge stops, and a replaced check is followed to the newest main"
 
@@ -178,6 +217,7 @@ land() { git switch -q main; git fetch -q origin; git reset -q --hard origin/mai
 runs() { now "[.wruns[] | select(.path == \"$1\")] | $2"; }
 versions() { now '[.releases[] | select(.draft | not).tag_name] | join(" ")'; }
 land start.txt "feat: start"
+sh "$root/apply.sh" release > /dev/null; save "chore: files for releases"; FAKE_SERVER=1 git push -q origin main
 sh tools/release.sh --draft > /dev/null; sh tools/release.sh --draft > "$t/log"
 grep -q "^release id: $(now '.releases[0].id')\$" "$t/log" || bad "release.sh does not name the draft"
 [ "$(now '[.releases[] | "\(.tag_name) \(.draft)"] | join(",")')" = "v0.1.0 true" ] || bad "expected one draft of v0.1.0"
@@ -280,6 +320,62 @@ git switch -qc mine; echo mine > both.txt; save mine; mine=$(git rev-parse HEAD)
 git switch -q --detach origin/main; echo theirs > both.txt; save theirs; git update-ref refs/remotes/origin/main HEAD
 ! covers "$mine" "$(git rev-parse HEAD)" || bad "a conflict needs a new review"
 ok "odd commits and conflicts do not count as reviewed"
+
+# The same with a login that can't set a commit status and that adds a footer to every description.
+pass() { # pull request: post a clean review and the test record
+  seen=$(sh tools/review-pr.sh show "$1" | sed -n 's/^Commit: //p'); review "$1" 'no blocking findings' "$seen" > /dev/null; sh tools/test-pr.sh "$1" > /dev/null
+}
+branch() { git fetch -q origin; git switch -qc "$1" origin/main; } # name
+change() { sh tools/open-pr.sh 1 "$1" "$t/spec.md" | sed 's/.*\///'; } # title: prints the number
+export FAKE_GH="$t/gh2" FAKE_NO_STATUS=1 FAKE_FOOTER=1
+sh "$root/tests/fakegh/new.sh" "$t/gh2"; cd "$t/gh2/work"
+git commit -q --allow-empty -m start; sh "$root/apply.sh" > /dev/null
+sed -i.bak 's/todo [a-z-]* ;;/true ;;/' tools/project.sh; rm tools/project.sh.bak
+printf 'o@users.noreply.github.com\nno AI mention\n' > tools/allowed-authors
+save "chore: first version"; git push -q origin main
+refuses "could not set the 'gate' status" sh tools/setup-github.sh
+mv tools/ship-pr.sh "$t/ship"; refuses "which sets it, is not here" sh tools/setup-github.sh; mv "$t/ship" tools/ship-pr.sh
+! grep -q '"Protect main"' "$t/gh2/state.json" || bad "rules were made that nothing can pass"
+sed -i.bak -e '/"context": "gate"/d' -e 's/\("integration_id": 15368 }\),/\1/' tools/protect-main.json; rm tools/protect-main.json.bak
+jq . tools/protect-main.json > /dev/null; save "chore: no gate status"; git push -q origin main
+sh tools/setup-github.sh > "$t/log" || { cat "$t/log"; bad "setup-github.sh without gate"; }
+mv tools/ship-pr.sh "$t/ship"; sh tools/setup-github.sh > "$t/log" || bad "a project with its own merge tool can't be set up"; mv "$t/ship" tools/ship-pr.sh
+! grep 'ruleset $' "$t/log" || bad "setup-github.sh reads the tag rules before they are there"
+sh "$root/apply.sh" release > /dev/null; sh tools/setup-github.sh > "$t/log" || { cat "$t/log"; bad "setup-github.sh with the files for releases"; }
+[ "$(jq '[.rulesets[]|select(.target == "tag")]|length' "$FAKE_GH/state.json")" = 1 ] || bad "the version tags are not protected"
+git checkout -q .; git clean -fdq
+sh tools/create-issue.sh feature medium "Say hello" "$t/spec.md" > /dev/null
+branch feat/one; echo 1 > one; save "feat: one"; n=$(change "feat: one"); pass "$n"
+sh tools/ship-pr.sh "$n" > "$t/log" 2>&1 || { cat "$t/log"; bad "ship-pr.sh with a footer and without gate"; }
+branch feat/credit; echo 2 > two; save "feat: two"; n=$(change "feat: two"); pass "$n"
+gh api -X PATCH "repos/{owner}/{repo}/pulls/$n" -f body="Closes #1. Generated with Claude Code" > /dev/null
+refuses "credit an AI" sh tools/ship-pr.sh "$n"
+gh api -X PATCH "repos/{owner}/{repo}/pulls/$n" -f body="Closes #1
+_Generated by [Claude Code](https://claude.ai/code)_" > /dev/null
+refuses "credit an AI" sh tools/ship-pr.sh "$n"
+unset FAKE_FOOTER
+gh api -X PATCH "repos/{owner}/{repo}/pulls/$n" -f body="Closes #1
+Generated with Claude Code" > /dev/null
+refuses "credit an AI" sh tools/ship-pr.sh "$n"; export FAKE_FOOTER=1
+ok "a login without all rights can merge, and only the added footer passes"
+
+# The owner decides about changes to the tools, until they leave that to the review.
+branch chore/setting; sed -i.bak 's/^tool_changes=owner/tool_changes=review/' tools/lib.sh; rm tools/lib.sh.bak
+save "chore: leave tools to the review"; n=$(change "chore: leave tools to the review"); pass "$n"
+refuses "the owner decides" sh tools/ship-pr.sh "$n"
+sh tools/ship-pr.sh "$n" --owner-ok "$seen" > "$t/log" 2>&1 || { cat "$t/log"; bad "ship-pr.sh --owner-ok"; }
+branch chore/tool; echo '# more' >> tools/claim.sh; save "chore: tool"; n=$(change "chore: tool")
+refuses "needs an independent review" sh tools/ship-pr.sh "$n"; pass "$n"
+sh tools/ship-pr.sh "$n" > "$t/log" 2>&1 || { cat "$t/log"; bad "the review should be enough for tools"; }
+branch docs/agents; mkdir -p .github; echo rules > .github/copilot-instructions.md; save "docs: agents"; n=$(change "docs: agents")
+refuses "needs an independent review" sh tools/ship-pr.sh "$n"
+branch feat/outside; echo out > out; save "feat: outside"; n=$(change "feat: outside"); pass "$n"
+jq --arg n "$n" '.pulls[$n].repo = "stranger/r"' "$FAKE_GH/state.json" > "$t/state"; cp "$t/state" "$FAKE_GH/state.json"
+git push -q origin "HEAD:refs/pull/$n/head"; refuses "the owner decides" sh tools/ship-pr.sh "$n"
+branch chore/old-lib; sed -i.bak '/^has_gate()/d' tools/lib.sh; rm tools/lib.sh.bak
+refuses "older than this script" sh tools/ship-pr.sh "$n"; refuses "older than this script" sh tools/setup-github.sh; git checkout -q tools/lib.sh
+unset FAKE_NO_STATUS FAKE_FOOTER
+ok "the owner can leave changes to tools to the review, but no change can do that for itself"
 
 # A shallow copy stops instead of guessing, and works once it has the history.
 repo deep; echo 1 > a; save "feat: a"; git switch -qc feat/x; echo x > x; save "feat: x"; git switch -q main; echo 2 > b; save "feat: b"

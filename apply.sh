@@ -1,15 +1,16 @@
 #!/bin/sh
 # Copies the blueprint and its files into a project, or updates them there. Needs only git and awk.
 #   sh <folder of this repository>/apply.sh          from the top folder of a project: the first setup, or an update
-#   sh <folder of this repository>/apply.sh 2        the same, and adds the files of stage 2 (or 3)
+#   sh <folder of this repository>/apply.sh 2        the same, and adds the files of stage 2 (or 3, which brings the files for releases too, or release)
 #   sh apply.sh here                                 in a repository made with "Use this template": turns it into a project
 # Changes on both sides are merged, and where they clash the new file ends in ".new". A file counts as changed by the
 # project when it differs from the copy inside docs/blueprint.md, so never edit that copy.
+# Files named in docs/blueprint-skip (one path, folder or pattern a line) are left alone: for a project with its own tools.
 set -eu
 fail() { echo "STOPPED: $*" >&2; exit 1; }
 src=$(cd "$(dirname "$0")" && pwd -P)
 want=${1:-}
-case $want in ''|1|2|3|here) ;; *) fail "usage: apply.sh [1|2|3|here]" ;; esac
+case $want in ''|1|2|3|release|here) ;; *) fail "usage: apply.sh [1|2|3|release|here]" ;; esac
 top=$(git rev-parse --show-toplevel 2> /dev/null) || fail "run this inside a git repository (git init -b main)"
 cd "$top"
 clean() { [ -z "$(git status --porcelain)" ] || fail "commit your work first, so that every change can be undone"; }
@@ -45,16 +46,36 @@ unpack() { # blueprint, folder: writes every file, and a list of "stage path"
     }
     on { print > out }' "$1"
 }
+skipped() { # is this path in docs/blueprint-skip?
+  [ -f docs/blueprint-skip ] || return 1
+  tr -d '\r' < docs/blueprint-skip | while read -r pattern _ || [ -n "$pattern" ]; do
+    case $pattern in ''|'#'*) continue ;; esac
+    pattern=${pattern#./}; pattern=${pattern%/}
+    case $1 in $pattern|$pattern/*) echo yes; break ;; esac
+  done | grep -q yes
+}
 version() { sed -n 's/^\*\*Version \([^ *]*\).*/\1/p' "$1" | head -n 1; }
 unpack "$src/agent-blueprint.md" "$tmp/new"
 [ -s "$tmp/new.list" ] || fail "no files found in agent-blueprint.md"
+while read -r stage f; do
+  if skipped "$f"; then echo "skipped  $f (docs/blueprint-skip)"; else echo "$stage $f"; fi
+done < "$tmp/new.list" > "$tmp/all"
+if [ -f docs/blueprint-skip ]; then
+  tr -d '\r' < docs/blueprint-skip | while read -r line _ || [ -n "$line" ]; do
+    case $line in ''|'#'*) continue ;; esac
+    line=${line#./}; line=${line%/}; hit=
+    while read -r stage f; do case $f in $line|$line/*) hit=1 ;; esac; done < "$tmp/new.list"
+    [ -n "$hit" ] || echo "CHECK    '$line' in docs/blueprint-skip matches no file of the blueprint"
+  done
+fi
+grep '^skipped ' "$tmp/all" || true; grep -v '^skipped ' "$tmp/all" > "$tmp/new.list" || fail "docs/blueprint-skip leaves nothing to copy"
 known=; to=$(version "$src/agent-blueprint.md"); mkdir -p "$tmp/old"; : > "$tmp/old.list"
 if [ -f docs/blueprint.md ]; then
   ! head -n 1 docs/blueprint.md | grep -q "$(printf '\r')" || fail "docs/blueprint.md has Windows line endings: change them to LF first"
   [ "$(head -n 1 docs/blueprint.md)" = "# Agent blueprint" ] || fail "docs/blueprint.md is something else: give it another name first"
   from=$(version docs/blueprint.md)
   if ! grep -q '^<!-- file: ' docs/blueprint.md; then echo "The saved blueprint is from before version 2: follow part 3.3 of the new one, not 3.9"
-  elif grep -qs '^fetch_pull() {' tools/lib.sh; then
+  elif grep -qs '^fetch_pull() {' tools/lib.sh || skipped tools/lib.sh; then
     known=1; clean
     if cmp -s docs/blueprint.md "$src/agent-blueprint.md" && [ -z "$want" ]; then
       echo "Already at version $to. If its files were never copied, delete docs/blueprint.md, commit and run this again"; exit 0
@@ -72,7 +93,7 @@ done < "$tmp/new.list"
 while read -r stage f; do
   new=$tmp/new/$f; old=$tmp/old/$f
   if [ ! -e "$f" ]; then
-    if [ "$stage" = "${want:-0}" ] || { [ "$stage" = 1 ] && [ ! -f "$old" ]; }; then
+    if [ "$stage" = "${want:-0}" ] || [ "$want $stage" = "3 release" ] || { [ "$stage" = 1 ] && [ ! -f "$old" ]; }; then
       mkdir -p "$(dirname "$f")"; cp "$new" "$f"; echo "added    $f"
     elif [ "$stage" = 1 ]; then echo "not here $f (the project left it out)"
     elif [ -n "$known" ] && [ ! -f "$old" ]; then echo "new      $f, for stage $stage: not copied"; fi
