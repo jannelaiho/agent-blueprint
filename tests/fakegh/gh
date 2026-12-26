@@ -2,7 +2,8 @@
 """Stand-in for GitHub: `gh api` over a local bare repository. State: $FAKE_GH/state.json, repo: $FAKE_GH/repo.git
 Trouble a test can order in the state:
   refuse: a list with an answer for each coming merge: "ok", "no", "no+main" (refused while main moves on),
-          "replaced" or "cancelled" (merged, but its check on main is cancelled, with or without a newer commit)
+          "replaced" or "cancelled" (merged, but its check on main is cancelled, with or without a newer commit),
+          "replaced by red" (the newer commit fails), "unstarted" (a newer commit, and no check at all on this one)
   older:  {commit: conclusions of earlier runs of its check}     slow: {commit: reads until its check is done}
   a workflow run with "left": reads until it is completed"""
 import sys,os,json,re,subprocess,tempfile,shutil,time,fcntl
@@ -162,14 +163,15 @@ def api(m,path,f):
                 x.update(state='closed',merged=True); git('update-ref','-d','refs/heads/'+x['branch'])
                 for k in re.findall(r'(?i)(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):? +#(\d+)',x['body'] or ''): 
                     if k in S['issues']: S['issues'][k]['state']='closed'
-                if order in('replaced','cancelled'): S['runs']['main:'+sha]='cancelled'
-                if order=='replaced': move_main('fix: merged right after')
+                if order!='ok': S['runs']['main:'+sha]='none' if order=='unstarted' else 'cancelled'
+                if order not in('ok','cancelled'): move_main('fix: merged right after')
+                if order=='replaced by red': S['runs']['main:'+ref('refs/heads/main')]='failure'
             sync(); return dict(sha=sha,merged=True)
     if a[0]=='commits':
         h=ref(a[1]) or a[1]
         if len(a)==2: return dict(sha=h)
         done=next((S['runs'][k+h] for k in('main:','pr:') if k+h in S['runs']),None)
-        if done is None: return dict(check_runs=[])
+        if done in(None,'none'): return dict(check_runs=[])
         left=S.get('slow',{}).get(h,0)
         if left: S['slow'][h]=left-1; done=None
         ends=S.get('older',{}).get(h,[])+[done]

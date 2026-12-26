@@ -1,10 +1,10 @@
 # Agent blueprint
 
-**Version 2.5 (2026-12-26)**
+**Version 2.8 (2026-12-27)**
 
 **Newest version:** <https://github.com/jannelaiho/agent-blueprint>. MIT licence, at the end of this file.
 
-Version 2.5 mends small faults. The merge script follows a newer `main` when its own check there was replaced, and waits for a new run beside a cancelled one. `claim.sh` reads every comment, and going back a version sends its input in the form GitHub documents. The prompts now also ask for security and contributing notes and for the shared memory. A running project takes it in with part 3.9, and `doctor.sh` then says if the two notes are missing. Version 2.4 makes the scripts fetch missing history themselves: in a shallow copy every change got the same id, slow tests were skipped without a word and a release could be called "nothing to do". The prompts and the rules file now also say what goes on after the first release. A running project takes it in with part 3.9. Version 2.3 lets the setup script switch on the blocking of secrets. A running project takes it in with part 3.9 and then runs `sh tools/setup-github.sh` once more. Version 2.2 works from that link, and part 3.9 updates a running project. Version 2.1 added that the owner is notified the moment an agent needs them. Older versions asked questions in running text, had no steps for releases, and only described the scripts. The first ones also lacked public repositories, a protected `main`, a safe commit author and saved decisions. Part 3.3 repairs projects started with them.
+Version 2.8 mends faults found in a first run on real GitHub and in a read-through. `setup-github.sh` waits for the project's own first commit, `ship-pr.sh` follows a newer `main` when its own check there was replaced, checks count by their newest run, `claim.sh` reads every comment, and `go-back.sh` explains what it refuses. The prompts now also ask for security and contributing notes and for the shared memory. A running project takes it in with part 3.9, and `doctor.sh` then says if the two notes are missing. Version 2.7 keeps the texts that are handed to the scripts out of the checkout. The example in part 4.1 had `spec.md` and `body.md` in the top folder, where `open-pr.sh` and `test-pr.sh` stop at them with "commit your work first". No script changes, so a running project only takes in the new text with part 3.9. Version 2.6 makes the check for AI credits also refuse links to a project thread or a chat, and the hidden attribution line that some tools put first in a pull request. It knew only one form of session link, so the others reached public pull requests. A running project takes it in with part 3.9. Version 2.5 lets only Markdown under `docs/` or in the top folder merge without a review. A site or a script under `docs/` and Markdown elsewhere, such as a prompt, counted as documents too, and merged unreviewed and unreleased. A running project takes it in with part 3.9. If its product is itself Markdown in those places, it narrows `docs` in `tools/lib.sh`. Version 2.4 makes the scripts fetch missing history themselves: in a shallow copy every change got the same id, slow tests were skipped without a word and a release could be called "nothing to do". The prompts and the rules file now also say what goes on after the first release. A running project takes it in with part 3.9. Version 2.3 lets the setup script switch on the blocking of secrets. A running project takes it in with part 3.9 and then runs `sh tools/setup-github.sh` once more. Version 2.2 works from that link, and part 3.9 updates a running project. Version 2.1 added that the owner is notified the moment an agent needs them. Older versions asked questions in running text, had no steps for releases, and only described the scripts. The first ones also lacked public repositories, a protected `main`, a safe commit author and saved decisions. Part 3.3 repairs projects started with them.
 
 How to run a software project where one person sets the direction and AI agents do the building, testing, reviewing and shipping. It fits any codebase. Replace everything in `<angle brackets>` and drop what you don't need.
 
@@ -138,9 +138,12 @@ Set up the project in this order:
    Fill in CLAUDE.md, docs/project.md, tools/project.sh and tools/allowed-authors. Add a README, the
    licence, short SECURITY.md and CONTRIBUTING.md (part 3.5), an ignore file, AGENTS.md as a link to
    CLAUDE.md, and one real test. Start the shared memory (part 4.13): an index, and a first note with
-   what you learned so far. Leave no placeholder behind, except the production commands, which wait
-   for the first release. Run "sh tools/project.sh check" and see it pass.
-4. Set the commit author I chose, not your machine's default. Make one first commit on main, create
+   what you learned so far, in your private project memory. If you have none, docs/notes/README.md
+   is the index, and only what anyone may read goes there. Leave no placeholder behind, except in the
+   pull request template and in the production commands (build, migrate, deploy, live, backup and
+   errors), which wait for the first release. Run "sh tools/project.sh check" and see it pass.
+4. Set the commit author I chose, not your machine's default. Make one first commit on main, see with
+   "git log --format='%an %ae %cn %ce'" that the author and committer are right, create
    the public repository in the account you are logged in to (ask if there are several) and push it.
    If the repository already exists, push to it.
 5. When CI is green, run "sh tools/setup-github.sh" and prove the protection as in part 3.6.
@@ -377,15 +380,18 @@ The order of 5, 6 and 7 matters. Reviewing code that doesn't build wastes a revi
 **The commands, from start to end:**
 
 ```sh
-sh tools/create-issue.sh feature medium "Book a time slot" spec.md
+mkdir /tmp/booking   # for spec.md, body.md and other texts for the scripts: never in the checkout
+sh tools/create-issue.sh feature medium "Book a time slot" /tmp/booking/spec.md
 sh tools/claim.sh 12 feat/booking && git fetch origin && git switch -c feat/booking origin/main
 # build, commit, try it in the real product
 sh tools/project.sh check
-sh tools/open-pr.sh 12 "feat: book a time slot" body.md   # run it again to push more or change the text
-# another agent reviews: review-pr.sh show 13, then review-pr.sh post 13 review.md
+sh tools/open-pr.sh 12 "feat: book a time slot" /tmp/booking/body.md   # run it again to push more or change the text
+# another agent reviews: review-pr.sh show 13, then review-pr.sh post 13 with a review.md in a folder of its own
 sh tools/test-pr.sh 13
 sh tools/ship-pr.sh 13
 ```
+
+**Keep the texts you hand to a script out of the checkout,** in a fresh folder for each task. `open-pr.sh` and `test-pr.sh` stop with "commit your work first" at every uncommitted file, a new `body.md` included, and committing it would put it into the product.
 
 **When a session ends early,** push the work, write in the pull request what it waits for, and give the claim back if you stop: `claim.sh 12 feat/booking release`. If the work is given up for good, write why, close the pull request and delete its branch.
 
@@ -438,7 +444,7 @@ sh tools/ship-pr.sh 13
 - **Blocking** means a fault a user or developer would hit, a broken project rule, a test that doesn't test what it claims, or a false statement about what was checked.
 - No findings about style. A formatter does that.
 - One review is normal. Add a second for risky changes (security, saved data, payments, how versions talk to each other, CI and release tools), or when the first found blocking faults that needed real changes.
-- Changes to documents alone need green CI but no review. Changes to the agents' own rules do need one.
+- Changes to documents alone need green CI but no review. A document is a Markdown file under `docs/` or in the top folder. Anything else under `docs/`, such as a site or a script, is code, and so is Markdown elsewhere, such as a prompt. The pattern is `docs` in `tools/lib.sh`. Changes to the agents' own rules do need a review.
 - A reviewer that can post does so itself with `review-pr.sh post`. A reviewer without access hands its file over, and it is posted unchanged.
 - After solving a conflict by hand, compare the result with both sides, because a lost line can pass every check. A solution that changes code gets a review of that part.
 - After fixes, the reviewer reads only what changed and posts a new verdict. The author never writes or carries over a verdict.
@@ -473,7 +479,7 @@ A release is a numbered version of `main` that users get.
 
 **At first the owner publishes**
 
-1. An agent runs `sh tools/release.sh --draft`. It checks that CI passed on the newest `main`, picks the next number and collects the titles of what was merged. Try that version, and rewrite the notes in plain words if needed: `gh api -X PATCH 'repos/{owner}/{repo}/releases/<id>' -F body=@notes.md`.
+1. An agent runs `sh tools/release.sh --draft`. It checks that CI passed on the newest `main`, picks the next number and collects the titles of what was merged. Try that version, and rewrite the notes in plain words if needed: `gh api -X PATCH 'repos/{owner}/{repo}/releases/<the id it printed>' -F body=@/tmp/release/notes.md`.
 2. The owner gets the link, with one line on what changes and what was not tried, and presses **Publish release**.
 3. `deploy.yml` builds that version, backs up, applies data changes, deploys, and checks the live version. A failure files one urgent issue.
 4. An agent uses the live version as a user would, then tells the owner that it is live.
@@ -573,6 +579,7 @@ To pause without going back: `gh api -X PUT 'repos/{owner}/{repo}/actions/workfl
 
 ### 4.13 Memory
 
+- **Where:** in your tool's private project memory. Without one, in `docs/notes/` with `README.md` as the index, and then only what anyone may read.
 - **One file per subject**, with a one-line description of *when to read it*. The index holds only those lines.
 - Save decisions with their reason, traps, how to run or measure things, and what was tried and dropped.
 - Don't save what the code, git history or issues already say.
@@ -843,7 +850,8 @@ Judge it against CLAUDE.md. Look for wrong conditions, missed cases, state that 
 failures, broken compatibility, personal data in logs, and tests that can't fail.
 Check that "Not verified" is honest. Don't fix, merge or rerun the tests, and leave the checkout as it is.
 Write each finding with file and line: blocking or non-blocking, what is wrong, what triggers it. No style
-remarks. Post the review yourself with `sh tools/review-pr.sh post <number> review.md`, in this form:
+remarks. Write the review in a file outside the checkout, and post it yourself with
+`sh tools/review-pr.sh post <number> <that file>`, in this form:
 
 ## Independent review
 Verdict: no blocking findings
@@ -1114,6 +1122,9 @@ try "pushes that contain a known kind of secret are blocked" gh api -X PATCH "$a
   -f 'security_and_analysis[secret_scanning_push_protection][status]=enabled'
 try "private reports of security faults" gh api -X PUT "$api/private-vulnerability-reporting"
 try "outside pull requests wait for approval before any check runs" gh api -X PUT "$api/actions/permissions/fork-pr-contributor-approval" -f approval_policy=all_external_contributors
+# A repository made from a template has a green check before the project's own first commit. Protected then, it could never get that commit.
+git fetch -q origin +refs/heads/main:refs/remotes/origin/main
+git cat-file -e origin/main:tools/project.sh 2> /dev/null || fail "main on GitHub does not have the project's files yet. Push the first commit, wait for CI, then run this again"
 ran=$(gh api "$api/commits/main/check-runs?per_page=100" --jq '.check_runs[].name')
 wrong=$(checks | while IFS= read -r c; do printf '%s\n' "$ran" | grep -qxF "$c" || echo "'$c'"; done)
 [ -z "$wrong" ] || fail "tools/protect-main.json requires $(echo $wrong), but main ran only: $(echo $ran). Wait for CI on main, or correct the names. Otherwise nothing could ever merge"
@@ -1170,6 +1181,9 @@ esac
 # Shared by the other scripts. Uses only GitHub's REST API, because some agent machines allow nothing else.
 api='repos/{owner}/{repo}'
 merge_as=squash # or merge, if the project keeps every commit. After a change run setup-github.sh again
+# Documents: they merge without a review or slow tests, and make no release. Other files under docs/ are code, and
+# so is Markdown elsewhere. Narrow this if the product itself is Markdown under docs/ or in the top folder.
+docs='^docs/.*\.md$|^[^/]*\.md$'
 trusted='select(.author_association|IN("OWNER","MEMBER","COLLABORATOR"))|.body'
 fail() { echo "STOPPED: $*" >&2; exit 1; }
 comments() { # all trusted comments on issue or pull request $1. GitHub gives at most 100 at a time
@@ -1187,8 +1201,8 @@ title_ok() {
 # tools/allowed-authors: one commit email per line. The line "no AI mention" also refuses AI credits.
 no_ai_credit() { # reads a text
   ! grep -qx 'no AI mention' tools/allowed-authors ||
-    ! grep -qiE '^(co-authored-by:.*(claude|copilot|codex|chatgpt|gemini)|claude-session:)|generated (with|by) .*(claude|copilot|codex|chatgpt|gemini)|claude\.ai/code/session' ||
-    fail "remove the lines that credit an AI from $1"
+    ! grep -qiE '^(co-authored-by:.*(claude|copilot|codex|chatgpt|gemini)|claude-session:)|generated (with|by) .*(claude|copilot|codex|chatgpt|gemini)|claude\.ai/(code|chat|share)/|claude-projects-attribution' ||
+    fail "remove the lines that credit an AI or link to a session from $1"
 }
 authors_ok() {
   git log --no-merges --format='%ae%n%ce' "origin/main..$1" | sort -u | while IFS= read -r email; do
@@ -1198,6 +1212,15 @@ authors_ok() {
 }
 issues_of() { grep -oiE '(close[sd]?|fix(e[sd])?|resolve[sd]?|related to):? +#[0-9]+' | grep -oE '[0-9]+$' || true; }
 checks() { sed -n 's/.*"context": *"\([^"]*\)".*/\1/p' tools/protect-main.json | grep -vx gate; }
+state_of() { # the required checks of commit $1, each by its newest run: "gone <name>" (cancelled), "red <name>", "wait <name>" or "green"
+  names=$(checks) || fail "tools/protect-main.json names no required check"
+  ends=$(gh api "$api/commits/$1/check-runs?per_page=100" --jq '.check_runs|sort_by(.id)[]|"\(.name)=\(.conclusion)"') || fail "could not read the checks of $1"
+  printf '%s\n' "$names" | while IFS= read -r c; do
+    case $(printf '%s\n' "$ends" | awk -v p="$c=" 'index($0, p) == 1 { last = substr($0, length(p) + 1) } END { print last }') in
+      success) ;; cancelled) echo "gone $c" ;; failure|timed_out|action_required|skipped) echo "red $c" ;; *) echo "wait $c" ;;
+    esac
+  done | sort | head -n 1 | grep . || echo green
+}
 # Names the content of a change, so that taking in a newer main keeps its review and test record.
 change_id() {
   from=$(git merge-base origin/main "$1") || fail "main and $1 share no history here. In a shallow copy run git fetch --unshallow origin, otherwise look at where the branch began"
@@ -1248,7 +1271,7 @@ taken=$(gh api "$api/pulls?state=open&per_page=100" --jq '.[]|"\(.head.ref) \(.b
   grep -iE "(close[sd]?|fix(e[sd])?|resolve[sd]?):? +#$n([^0-9]|\$)" | cut -d' ' -f1 | grep -vxF "$branch" | head -n 1 || true)
 [ -z "$taken" ] || fail "branch $taken already has a pull request for issue $n"
 gh api -X POST "$api/issues/$n/comments" -f body="CLAIM $branch" > /dev/null
-said=$(comments "$n")
+said=$(comments "$n") || { gh api -X POST "$api/issues/$n/comments" -f body="RELEASE $branch" > /dev/null || true; fail "issue $n is not yours: run this again"; }
 first=$(printf '%s\n' "$said" | awk '
   $1 == "CLAIM" && NF == 2 && !($2 in at) { at[$2] = ++i; name[i] = $2 }
   $1 == "RELEASE" && NF == 2 && ($2 in at) { delete name[at[$2]]; delete at[$2] }
@@ -1277,8 +1300,8 @@ authors_ok HEAD
 no_ai_credit "the description" < "$3"
 grep -qiE "(close[sd]?|fix(e[sd])?|resolve[sd]?|related to):? +#$issue([^0-9]|\$)" "$3" || printf 'Closes #%s\n\n' "$issue" > "$body"
 cat "$3" >> "$body"
-git push -q -u origin "$branch" ||
-  fail "if you redid commits of your own unmerged branch, run: git push --force-with-lease origin $branch. Then run this again"
+said=$(git push -q -u origin "$branch" 2>&1) || { printf '%s\n' "$said" >&2
+  fail "if you redid commits of your own unmerged branch, run: git push --force-with-lease origin $branch. Then run this again"; }
 n=$(gh api "$api/pulls?state=open&per_page=100" --jq ".[]|select(.head.ref==\"$branch\" and .head.repo.full_name==.base.repo.full_name).number")
 if [ -n "$n" ]; then
   gh api -X PATCH "$api/pulls/$n" -f title="$title" -F body=@"$body" --jq .html_url
@@ -1313,7 +1336,7 @@ esac
 ```sh
 #!/bin/sh
 # Prints the slow tests for the files that changed since main. tools/affected-tests.map has one pattern a line:
-#   src/booking/* booking calendar      docs/* none
+#   src/booking/* booking calendar      docs/*.md none
 # "*" also matches subfolders. A file that no line covers gets "smoke".
 set -eu
 from=$(git merge-base origin/main "${1:-HEAD}") ||
@@ -1333,7 +1356,7 @@ done | grep -vx none | sort -u || true
 ```text
 # pattern, then slow tests, or none
 *.md none
-docs/* none
+docs/*.md none
 .github/* none
 ```
 
@@ -1363,15 +1386,6 @@ set -eu; . tools/lib.sh
 pr=$1; ok=; [ "${2:-}" != --owner-ok ] || ok=$3
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 no() { echo "NOT MERGED: $*" >&2; exit 1; }
-state_of() { # the required checks of commit $1, each by its newest run: "gone <name>" (cancelled), "red <name>", "wait <name>" or "green"
-  gh api "$api/commits/$1/check-runs?per_page=100" --jq '.check_runs|sort_by(.id)[]|"\(.name)=\(.conclusion)"' > "$tmp/runs"
-  checks | while IFS= read -r c; do
-    case $(awk -v p="$c=" 'index($0, p) == 1 { last = substr($0, length(p) + 1) } END { print last }' "$tmp/runs") in
-      success) ;; cancelled) echo "gone $c" ;; failure|timed_out|action_required|skipped) echo "red $c" ;; *) echo "wait $c" ;;
-    esac
-  done > "$tmp/state"
-  sort "$tmp/state" | head -n 1 | grep . || echo green
-}
 [ "$(pull "$pr" .state)" = open ] || no "it is not open"
 [ "$(pull "$pr" .draft)" = false ] || no "it is a draft: mark it ready for review"
 title=$(pull "$pr" .title); title_ok "$title"
@@ -1391,8 +1405,8 @@ while [ $((i += 1)) -le 90 ]; do
   if grep -vx tools/affected-tests.map "$tmp/files" | grep -qE '^(\.github|\.claude|tools)/' || [ "$(pull "$pr" '.head.repo.full_name == .base.repo.full_name')" != true ]; then
     [ "$ok" = "$id" ] || no "the owner decides this one. After a yes: ship-pr.sh $pr --owner-ok $id"
   fi
-  # Documents need no review or slow tests, but the agents' own rules do.
-  if grep -qvE '^docs/|\.md$' "$tmp/files" || grep -qE '(CLAUDE|AGENTS|blueprint)\.md$|^\.claude/|^docs/project\.md$' "$tmp/files"; then
+  # Documents need no review or slow tests, but the agents' own rules do. lib.sh says what a document is.
+  if grep -qvE "$docs" "$tmp/files" || grep -qE '(CLAUDE|AGENTS|blueprint)\.md$|^\.claude/|^docs/project\.md$' "$tmp/files"; then
     gh api "$api/pulls/$pr/reviews?per_page=100" --jq "[.[]|$trusted|select(startswith(\"## Independent review\"))]|last // \"\"" | tr -d '\r' > "$tmp/review"
     grep -qxF "Change: $id" "$tmp/review" || no "it needs an independent review of change $id"
     grep -qx 'Verdict: no blocking findings' "$tmp/review" || no "fix the findings, then get a new verdict"
@@ -1417,9 +1431,13 @@ while [ $((i += 1)) -le 90 ]; do
       green) echo "MAIN IS GREEN"
         [ ! -f .github/workflows/release.yml ] || echo "NOT FINISHED YET: this may now go live by itself. Follow the Release and Deploy runs, then try the live version"
         exit 0 ;;
-      gone*) newest=$(gh api "$api/commits/main" --jq .sha)
-        [ "$newest" != "$merged" ] || { echo "MAIN HAS NO RESULT: '${state#gone }' was cancelled. Start the CI workflow on main again" >&2; exit 2; }
-        merged=$newest; echo "a newer merge replaced this check: following $merged"; continue ;;
+      gone*|wait*) newest=$(gh api "$api/commits/main" --jq .sha)
+        if [ "$newest" != "$merged" ]; then
+          case $state in wait*) [ "$(state_of "$newest")" = green ] || newest= ;; esac
+          if [ -n "$newest" ]; then merged=$newest; echo "a newer merge replaced this check: following $merged"; continue; fi
+        elif [ "$state" != "${state#gone }" ]; then
+          echo "MAIN HAS NO RESULT: '${state#gone }' was cancelled. Start the CI workflow on main again" >&2; exit 2
+        fi ;;
       red*) [ "$merged" = "$mine" ] && who="You merged last, so take" || who="A later merge is in it too: agree with its thread who takes"
         echo "MAIN IS RED: '${state#red }' failed. $who the issue 'Urgent: CI failed'" >&2; exit 2 ;;
     esac
@@ -1462,15 +1480,13 @@ for a in "$@"; do case $a in --draft) draft=1 ;; *) commit=$a ;; esac; done
 whole; git fetch -q --tags origin +refs/heads/main:refs/remotes/origin/main
 commit=$(git rev-parse "${commit:-origin/main}")
 git merge-base --is-ancestor "$commit" origin/main || fail "$commit is not on main"
-checks | while IFS= read -r c; do
-  gh api "$api/commits/$commit/check-runs?per_page=100" --jq '.check_runs[]|"\(.name)=\(.conclusion)"' | grep -qxF "$c=success" ||
-    fail "check '$c' has not passed on $commit"
-done
+state=$(state_of "$commit")
+[ "$state" = green ] || fail "a check has not passed on $commit: $state"
 last=$(gh api "$api/releases?per_page=100" --jq '[.[]|select(.draft|not)|.tag_name|select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))]|sort_by(ltrimstr("v")|split(".")|map(tonumber))|last // ""')
 if [ -n "$last" ]; then
   git rev-parse -q --verify "refs/tags/$last" > /dev/null || fail "tag $last is missing here"
   if ! git merge-base --is-ancestor "$last" "$commit"; then echo "$last is newer than $commit: nothing to do"; exit 0; fi
-  if [ -z "${NEXT:-}" ] && ! git diff --name-only "$last" "$commit" | grep -qvE '^(docs|tests|tools|\.github|\.claude)/|\.md$'; then
+  if [ -z "${NEXT:-}" ] && ! git diff --name-only "$last" "$commit" | grep -qvE "$docs|^(tests|tools|\.github|\.claude)/"; then
     echo "nothing for users since $last. If $last is not live, start deploy.yml with it"; exit 0
   fi
   next=${NEXT:-${last%.*}.$((${last##*.} + 1))}
@@ -1478,10 +1494,10 @@ else
   next=${NEXT:-v0.1.0}
 fi
 notes=$(mktemp); trap 'rm -f "$notes"' EXIT
-git log --first-parent --reverse --format=%s "${last:+$last..}$commit" | sed 's/^/- /' > "$notes"
+git log --first-parent --reverse --format=%s "${last:+$last..}$commit" | grep -vx 'Initial commit' | sed 's/^/- /' > "$notes"
 if [ -n "$draft" ]; then
   for old in $(gh api "$api/releases?per_page=100" --jq '.[]|select(.draft).id'); do gh api -X DELETE "$api/releases/$old" > /dev/null; done
-  gh api -X POST "$api/releases" -f tag_name="$next" -f target_commitish="$commit" -f name="$next" -F body=@"$notes" -F draft=true --jq .html_url
+  gh api -X POST "$api/releases" -f tag_name="$next" -f target_commitish="$commit" -f name="$next" -F body=@"$notes" -F draft=true --jq '"\(.html_url)\nrelease id: \(.id)"'
   echo "the owner publishes $next with the button on that page"
 else
   gh api -X POST "$api/releases" -f tag_name="$next" -f target_commitish="$commit" -f name="$next" -F body=@"$notes" --jq .html_url
@@ -1497,12 +1513,15 @@ fi
 # go-back.sh <version>: put an older version live and pause automatic releases. Only after the owner's yes.
 # go-back.sh resume: turn automatic releases on again, once the fix is on main and its checks passed.
 set -eu; . tools/lib.sh
+[ $# = 1 ] || fail "usage: go-back.sh <version>|resume"
 flow="$api/actions/workflows"
 if [ "$1" = resume ]; then
-  gh api -X PUT "$flow/release.yml/enable"; gh api -X POST "$flow/release.yml/dispatches" -f ref=main
+  gh api -X PUT "$flow/release.yml/enable" > /dev/null 2>&1 || fail "could not switch on release.yml. Without that file releases are not automatic: use release.sh"
+  gh api -X POST "$flow/release.yml/dispatches" -f ref=main
   echo "automatic releases are on again"; exit 0
 fi
-gh api "$api/releases/tags/$1" --jq '"going back to \(.tag_name), published \(.published_at)"'
+gh api "$api/releases/tags/$1" --jq '"putting \(.tag_name) live, published \(.published_at)"' 2> /dev/null ||
+  fail "GitHub has no published version $1"
 gh api -X PUT "$flow/release.yml/disable" > /dev/null 2>&1 || echo "no automatic releases to pause"
 for f in release deploy; do
   i=0
@@ -1542,6 +1561,9 @@ echo "## Commit authors in the whole history (address, number of commits)"
 git log --exclude='refs/ship/*' --all --format='%ae' | sort | uniq -c | sort -rn | awk '{ print "- " $2 ", " $1 }'
 for e in $(git log --exclude='refs/ship/*' --all --format='%ae%n%ce' | sort -u | grep -v 'noreply' || true); do note "CHECK: $e is a real address, visible to anyone who can read the repository"; done
 git log --exclude='refs/ship/*' --all --format='%an %ae %cn %ce' | grep -qiE 'claude|anthropic|copilot|codex|openai|gemini|cursor' && note "CHECK: an AI is author or committer of some commits"
+[ ! -f tools/allowed-authors ] || for e in $(git log --format=%ae origin/main 2> /dev/null | sort -u); do
+  grep -qxF "$e" tools/allowed-authors || note "CHECK: main has commits by $e, who is not in tools/allowed-authors"
+done
 n=$(git log --exclude='refs/ship/*' --all --format=%B | grep -ciE '^co-authored-by:.*(claude|copilot|codex|chatgpt|gemini)|^claude-session:|generated with' || true)
 [ "$n" = 0 ] || note "CHECK: $n lines in commit messages credit an AI"
 echo "## Secrets and personal details in the whole history"
@@ -1549,8 +1571,9 @@ git log --exclude='refs/ship/*' --all --diff-filter=A --name-only --format= | so
   grep -vE '\.(example|sample|template)$' | sed 's/^/- RISK: this file was committed: /' || true
 git log --exclude='refs/ship/*' --all --format='%h' --name-only -G'(AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|sk-[A-Za-z0-9_-]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|(password|passwd|secret|api_?key|token)["'"'"']? *[:=] *["'"'"'][^"'"'"' $<{]{8,}["'"'"'])' |
   awk 'NF && /^[0-9a-f]{7,}$/ { c = $0; next } NF { print "- RISK: possible secret in " $0 ", commit " c }' | grep -vE ' in (tools/doctor\.sh|docs/blueprint\.md),' || true
-git grep -lIE '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}|(^|[^0-9.-])\+?[0-9]{2,4}[ -][0-9]{3,4}[ -][0-9]{3,4}([^0-9.-]|$)' HEAD -- ':!docs/blueprint.md' ':!tools/' ':!*lock*' |
-  sed 's/^HEAD:/- CHECK: an address or phone number may be in /' || true
+private='[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}|(^|[^0-9.-])\+?[0-9]{2,4}[ -][0-9]{3,4}[ -][0-9]{3,4}([^0-9.-]|$)'
+git grep -IE "$private" HEAD -- ':!docs/blueprint.md' ':!tools/' ':!*lock*' 2> /dev/null | sed 's/[A-Za-z0-9._%+-]*@users\.noreply\.github\.com//g' |
+  grep -E "$private" | cut -d: -f2 | sort -u | sed 's/^/- CHECK: an address or phone number may be in /' || true
 note "names, private notes in issues and pull requests, and what is on pictures: look yourself"
 [ -z "$all" ] || note "searched every commit with a few common patterns. A scanner such as gitleaks finds more"
 echo "## Rules and files"
@@ -1565,7 +1588,15 @@ done
 for f in SECURITY.md CONTRIBUTING.md; do
   [ -e "$f" ] || [ -e ".github/$f" ] || [ -e "docs/$f" ] || note "MISSING: $f"
 done
-if [ -f tools/project.sh ]; then sed -n 's/.*todo \([a-z-]*\) ;;.*/- not filled in yet: tools\/project.sh \1/p' tools/project.sh; fi
+if [ -f tools/project.sh ]; then
+  for c in $(sed -n 's/.*todo \([a-z-]*\) ;;.*/\1/p' tools/project.sh); do
+    case $c in
+      errors) [ ! -f .github/workflows/errors.yml ] || note "not filled in yet: tools/project.sh errors" ;;
+      build|migrate|deploy|live|backup) note "not filled in yet: tools/project.sh $c (needed for the first release)" ;;
+      *) note "not filled in yet: tools/project.sh $c" ;;
+    esac
+  done
+fi
 [ ! -f docs/blueprint.md ] || awk '/^<!-- file: / { print $3 }' docs/blueprint.md | while read -r f; do
   [ ! -f "$f.new" ] || note "UNFINISHED: merge $f.new into $f, then delete it"
 done
