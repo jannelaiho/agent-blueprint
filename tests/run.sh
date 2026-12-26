@@ -116,6 +116,19 @@ sh tools/ship-pr.sh 2 > "$t/log" 2>&1 || { cat "$t/log"; bad ship-pr.sh; }
 grep -q 'MAIN IS GREEN' "$t/log" || bad "no green main"
 ok "a change goes from issue to merge, and only with a review"
 
+# Only Markdown under docs/ or in the top folder merges without a review. Other files under docs/ are code.
+pr=2
+for f in docs/site.js prompts/system.md docs/guide.md NOTES.md; do
+  pr=$((pr + 1)); git fetch -q origin; git switch -qc "add-$pr" origin/main
+  mkdir -p "$(dirname "$f")"; echo text > "$f"; save "docs: add $f"
+  sh tools/open-pr.sh 1 "docs: add $f" "$t/spec.md" > /dev/null
+  case $f in
+    docs/*.md|NOTES.md) sh tools/ship-pr.sh $pr > "$t/log" 2>&1 || { cat "$t/log"; bad "$f is a document and needs no review"; } ;;
+    *) refuses "needs an independent review" sh tools/ship-pr.sh $pr ;;
+  esac
+done
+ok "only documents merge without a review"
+
 # A shallow copy stops instead of giving every change the same id, and works once it has the history.
 repo deep; echo 1 > a; save "feat: a"; git switch -qc feat/x; echo x > x; save "feat: x"; git switch -q main; echo 2 > b; save "feat: b"
 git update-ref refs/remotes/origin/main main; mkdir tools; cp "$t/apply/tools/lib.sh" tools/; real=$(. tools/lib.sh; change_id feat/x)
