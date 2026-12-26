@@ -183,7 +183,10 @@ def main():
     a=a[1:];m=None;f={};jq=None;path=None;i=0
     def put(k,v):
         if k.endswith('[]'): f.setdefault(k[:-2],[]).append(v)
-        elif '[' in k: o,s=k[:-1].split('['); f.setdefault(o,{})[s]=v
+        elif '[' in k:
+            *o,s=k[:-1].replace(']','').split('['); d=f
+            for x in o: d=d.setdefault(x,{})
+            d[s]=v
         else: f[k]=v
     while i<len(a):
         x=a[i]

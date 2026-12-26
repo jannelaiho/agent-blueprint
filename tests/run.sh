@@ -88,7 +88,10 @@ git commit -q --allow-empty -m start; sh "$root/apply.sh" > /dev/null
 sed -i.bak 's/todo [a-z-]* ;;/true ;;/' tools/project.sh; rm tools/project.sh.bak
 echo o@users.noreply.github.com > tools/allowed-authors
 save "chore: first version"; git push -q origin main
+sh tools/doctor.sh > "$t/doctor" 2> /dev/null || true; grep -q "whether GitHub blocks pushes" "$t/doctor" || bad "doctor.sh does not mention secret blocking"
 sh tools/setup-github.sh > "$t/log" || { cat "$t/log"; bad setup-github.sh; }
+jq -e '.repo.security_and_analysis | [.secret_scanning.status, .secret_scanning_push_protection.status] == ["enabled", "enabled"]' "$t/gh/state.json" > /dev/null || bad "secrets are not blocked"
+sh tools/doctor.sh > "$t/doctor" 2> /dev/null || true; ! grep -q "blocks\{0,1\} pushes" "$t/doctor" || bad "doctor.sh does not see that secrets are blocked"
 git commit -q --allow-empty -m x; if git push -q origin HEAD:main 2> /dev/null; then bad "main took a direct push"; fi; git reset -q --hard origin/main
 echo "What and why" > "$t/spec.md"; sh tools/create-issue.sh feature medium "Say hello" "$t/spec.md" > /dev/null
 sh tools/claim.sh 1 feat/hello > /dev/null; git switch -qc feat/hello; echo hello > hello.txt; save "feat: say hello"
