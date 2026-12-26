@@ -1271,7 +1271,7 @@ taken=$(gh api "$api/pulls?state=open&per_page=100" --jq '.[]|"\(.head.ref) \(.b
   grep -iE "(close[sd]?|fix(e[sd])?|resolve[sd]?):? +#$n([^0-9]|\$)" | cut -d' ' -f1 | grep -vxF "$branch" | head -n 1 || true)
 [ -z "$taken" ] || fail "branch $taken already has a pull request for issue $n"
 gh api -X POST "$api/issues/$n/comments" -f body="CLAIM $branch" > /dev/null
-said=$(comments "$n") || { gh api -X POST "$api/issues/$n/comments" -f body="RELEASE $branch" > /dev/null || true; fail "issue $n is not yours: run this again"; }
+said=$(comments "$n") || fail "can't tell yet whose issue $n is: run this again"
 first=$(printf '%s\n' "$said" | awk '
   $1 == "CLAIM" && NF == 2 && !($2 in at) { at[$2] = ++i; name[i] = $2 }
   $1 == "RELEASE" && NF == 2 && ($2 in at) { delete name[at[$2]]; delete at[$2] }
@@ -1516,11 +1516,11 @@ set -eu; . tools/lib.sh
 [ $# = 1 ] || fail "usage: go-back.sh <version>|resume"
 flow="$api/actions/workflows"
 if [ "$1" = resume ]; then
-  gh api -X PUT "$flow/release.yml/enable" > /dev/null 2>&1 || fail "could not switch on release.yml. Without that file releases are not automatic: use release.sh"
+  gh api -X PUT "$flow/release.yml/enable" > /dev/null || fail "could not switch on release.yml. Without that file releases are not automatic: use release.sh"
   gh api -X POST "$flow/release.yml/dispatches" -f ref=main
   echo "automatic releases are on again"; exit 0
 fi
-gh api "$api/releases/tags/$1" --jq '"putting \(.tag_name) live, published \(.published_at)"' 2> /dev/null ||
+gh api "$api/releases/tags/$1" --jq '"putting \(.tag_name) live, published \(.published_at)"' ||
   fail "GitHub has no published version $1"
 gh api -X PUT "$flow/release.yml/disable" > /dev/null 2>&1 || echo "no automatic releases to pause"
 for f in release deploy; do
@@ -1572,8 +1572,8 @@ git log --exclude='refs/ship/*' --all --diff-filter=A --name-only --format= | so
 git log --exclude='refs/ship/*' --all --format='%h' --name-only -G'(AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|sk-[A-Za-z0-9_-]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|(password|passwd|secret|api_?key|token)["'"'"']? *[:=] *["'"'"'][^"'"'"' $<{]{8,}["'"'"'])' |
   awk 'NF && /^[0-9a-f]{7,}$/ { c = $0; next } NF { print "- RISK: possible secret in " $0 ", commit " c }' | grep -vE ' in (tools/doctor\.sh|docs/blueprint\.md),' || true
 private='[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}|(^|[^0-9.-])\+?[0-9]{2,4}[ -][0-9]{3,4}[ -][0-9]{3,4}([^0-9.-]|$)'
-git grep -IE "$private" HEAD -- ':!docs/blueprint.md' ':!tools/' ':!*lock*' 2> /dev/null | sed 's/[A-Za-z0-9._%+-]*@users\.noreply\.github\.com//g' |
-  grep -E "$private" | cut -d: -f2 | sort -u | sed 's/^/- CHECK: an address or phone number may be in /' || true
+git grep -IE "$private" HEAD -- ':!docs/blueprint.md' ':!tools/' ':!*lock*' 2> /dev/null | LC_ALL=C sed 's/[A-Za-z0-9._%+-]*@users\.noreply\.github\.com//g' |
+  LC_ALL=C grep -aE "$private" | LC_ALL=C cut -d: -f2 | sort -u | sed 's/^/- CHECK: an address or phone number may be in /' || true
 note "names, private notes in issues and pull requests, and what is on pictures: look yourself"
 [ -z "$all" ] || note "searched every commit with a few common patterns. A scanner such as gitleaks finds more"
 echo "## Rules and files"
