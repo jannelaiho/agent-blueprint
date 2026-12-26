@@ -1,10 +1,10 @@
 # Agent blueprint
 
-**Version 2.6 (2026-12-27)**
+**Version 2.7 (2026-12-27)**
 
 **Newest version:** <https://github.com/jannelaiho/agent-blueprint>. MIT licence, at the end of this file.
 
-Version 2.6 makes the check for AI credits also refuse links to a project thread or a chat, and the hidden attribution line that some tools put first in a pull request. It knew only one form of session link, so the others reached public pull requests. A running project takes it in with part 3.9. Version 2.5 lets only Markdown under `docs/` or in the top folder merge without a review. A site or a script under `docs/` and Markdown elsewhere, such as a prompt, counted as documents too, and merged unreviewed and unreleased. A running project takes it in with part 3.9. If its product is itself Markdown in those places, it narrows `docs` in `tools/lib.sh`. Version 2.4 makes the scripts fetch missing history themselves: in a shallow copy every change got the same id, slow tests were skipped without a word and a release could be called "nothing to do". The prompts and the rules file now also say what goes on after the first release. A running project takes it in with part 3.9. Version 2.3 lets the setup script switch on the blocking of secrets. A running project takes it in with part 3.9 and then runs `sh tools/setup-github.sh` once more. Version 2.2 works from that link, and part 3.9 updates a running project. Version 2.1 added that the owner is notified the moment an agent needs them. Older versions asked questions in running text, had no steps for releases, and only described the scripts. The first ones also lacked public repositories, a protected `main`, a safe commit author and saved decisions. Part 3.3 repairs projects started with them.
+Version 2.7 keeps the texts that are handed to the scripts out of the checkout. The example in part 4.1 had `spec.md` and `body.md` in the top folder, where `open-pr.sh` and `test-pr.sh` stop at them with "commit your work first". No script changes, so a running project only takes in the new text with part 3.9. Version 2.6 makes the check for AI credits also refuse links to a project thread or a chat, and the hidden attribution line that some tools put first in a pull request. It knew only one form of session link, so the others reached public pull requests. A running project takes it in with part 3.9. Version 2.5 lets only Markdown under `docs/` or in the top folder merge without a review. A site or a script under `docs/` and Markdown elsewhere, such as a prompt, counted as documents too, and merged unreviewed and unreleased. A running project takes it in with part 3.9. If its product is itself Markdown in those places, it narrows `docs` in `tools/lib.sh`. Version 2.4 makes the scripts fetch missing history themselves: in a shallow copy every change got the same id, slow tests were skipped without a word and a release could be called "nothing to do". The prompts and the rules file now also say what goes on after the first release. A running project takes it in with part 3.9. Version 2.3 lets the setup script switch on the blocking of secrets. A running project takes it in with part 3.9 and then runs `sh tools/setup-github.sh` once more. Version 2.2 works from that link, and part 3.9 updates a running project. Version 2.1 added that the owner is notified the moment an agent needs them. Older versions asked questions in running text, had no steps for releases, and only described the scripts. The first ones also lacked public repositories, a protected `main`, a safe commit author and saved decisions. Part 3.3 repairs projects started with them.
 
 How to run a software project where one person sets the direction and AI agents do the building, testing, reviewing and shipping. It fits any codebase. Replace everything in `<angle brackets>` and drop what you don't need.
 
@@ -375,15 +375,18 @@ The order of 5, 6 and 7 matters. Reviewing code that doesn't build wastes a revi
 **The commands, from start to end:**
 
 ```sh
-sh tools/create-issue.sh feature medium "Book a time slot" spec.md
+mkdir /tmp/booking   # for spec.md, body.md and other texts for the scripts: never in the checkout
+sh tools/create-issue.sh feature medium "Book a time slot" /tmp/booking/spec.md
 sh tools/claim.sh 12 feat/booking && git fetch origin && git switch -c feat/booking origin/main
 # build, commit, try it in the real product
 sh tools/project.sh check
-sh tools/open-pr.sh 12 "feat: book a time slot" body.md   # run it again to push more or change the text
-# another agent reviews: review-pr.sh show 13, then review-pr.sh post 13 review.md
+sh tools/open-pr.sh 12 "feat: book a time slot" /tmp/booking/body.md   # run it again to push more or change the text
+# another agent reviews: review-pr.sh show 13, then review-pr.sh post 13 with a review.md in a folder of its own
 sh tools/test-pr.sh 13
 sh tools/ship-pr.sh 13
 ```
+
+**Keep the texts you hand to a script out of the checkout,** in a fresh folder for each task. `open-pr.sh` and `test-pr.sh` stop with "commit your work first" at every uncommitted file, a new `body.md` included, and committing it would put it into the product.
 
 **When a session ends early,** push the work, write in the pull request what it waits for, and give the claim back if you stop: `claim.sh 12 feat/booking release`. If the work is given up for good, write why, close the pull request and delete its branch.
 
@@ -471,7 +474,7 @@ A release is a numbered version of `main` that users get.
 
 **At first the owner publishes**
 
-1. An agent runs `sh tools/release.sh --draft`. It checks that CI passed on the newest `main`, picks the next number and collects the titles of what was merged. Try that version, and rewrite the notes in plain words if needed: `gh api -X PATCH 'repos/{owner}/{repo}/releases/<id>' -F body=@notes.md`.
+1. An agent runs `sh tools/release.sh --draft`. It checks that CI passed on the newest `main`, picks the next number and collects the titles of what was merged. Try that version, and rewrite the notes in plain words if needed: `gh api -X PATCH 'repos/{owner}/{repo}/releases/<id>' -F body=@/tmp/release/notes.md`.
 2. The owner gets the link, with one line on what changes and what was not tried, and presses **Publish release**.
 3. `deploy.yml` builds that version, backs up, applies data changes, deploys, and checks the live version. A failure files one urgent issue.
 4. An agent uses the live version as a user would, then tells the owner that it is live.
@@ -841,7 +844,8 @@ Judge it against CLAUDE.md. Look for wrong conditions, missed cases, state that 
 failures, broken compatibility, personal data in logs, and tests that can't fail.
 Check that "Not verified" is honest. Don't fix, merge or rerun the tests, and leave the checkout as it is.
 Write each finding with file and line: blocking or non-blocking, what is wrong, what triggers it. No style
-remarks. Post the review yourself with `sh tools/review-pr.sh post <number> review.md`, in this form:
+remarks. Write the review in a file outside the checkout, and post it yourself with
+`sh tools/review-pr.sh post <number> <that file>`, in this form:
 
 ## Independent review
 Verdict: no blocking findings
