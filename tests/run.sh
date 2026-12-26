@@ -100,6 +100,8 @@ sh tools/claim.sh 1 feat/hello > /dev/null; git switch -qc feat/hello; echo hell
 sh tools/open-pr.sh 1 "feat: say hello" "$t/spec.md" > /dev/null
 refuses "needs an independent review" sh tools/ship-pr.sh 2
 id=$(sh tools/review-pr.sh show 2 | sed -n 's/^Change: //p')
+git clone -q --depth 1 --branch feat/hello "file://$(git remote get-url origin | sed 's|^file://||')" "$t/thin-pr"
+[ "$(cd "$t/thin-pr" && sh tools/review-pr.sh show 2 | sed -n 's/^Change: //p')" = "$id" ] || bad "review-pr.sh names a change differently in a shallow copy"
 for v in 'blocking findings' 'no blocking findings'; do
   printf '## Independent review\nVerdict: %s\nChange: %s\n' "$v" "$id" > "$t/review.md"
   sh tools/review-pr.sh post 2 "$t/review.md" > /dev/null
@@ -115,8 +117,8 @@ repo deep; echo 1 > a; save "feat: a"; git switch -qc feat/x; echo x > x; save "
 git update-ref refs/remotes/origin/main main; mkdir tools; cp "$t/apply/tools/lib.sh" tools/; real=$(. tools/lib.sh; change_id feat/x)
 git clone -q --depth 1 "file://$t/deep" "$t/thin"; cd "$t/thin"; git fetch -q origin +refs/heads/feat/x:refs/ship/1
 mkdir tools; cp "$t/apply/tools/lib.sh" "$t/apply/tools/affected-tests.sh" "$t/apply/tools/affected-tests.map" tools/
-refuses "lacks the history" sh -c '. tools/lib.sh; change_id refs/ship/1'
-refuses "lacks the history" sh tools/affected-tests.sh refs/ship/1
+refuses "share no history" sh -c '. tools/lib.sh; change_id refs/ship/1'
+refuses "share no history" sh tools/affected-tests.sh refs/ship/1
 [ "$(. tools/lib.sh; whole; change_id refs/ship/1)" = "$real" ] || bad "a shallow copy names the change differently"
 [ "$(sh tools/affected-tests.sh refs/ship/1)" = smoke ] || bad "the slow tests of a change are not found"
-ok "a shallow copy fetches its history before it names a change"
+ok "a shallow copy stops, and names a change rightly once it has its history"

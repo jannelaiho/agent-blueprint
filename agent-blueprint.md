@@ -145,9 +145,10 @@ Set up the project in this order:
 6. Turn the first version into issues. Take the smallest one through the whole flow in part 4.1.
    That ends the first setup. Tell me what was awkward.
 7. Build the first version issue by issue, then prepare the first release as in part 4.7.
-8. After the first release, go on without a new prompt: turn feedback into issues, try the real
-   product each working day with changes (template 7.10), tell me the state as in part 4.12, add a
-   stage of part 3.7 when you feel the problem it solves, and follow part 3.8 when little is built.
+8. Go on without a new prompt. From the first usable version, try the real product each working
+   day with changes (template 7.10) and tell me the state as in part 4.12. After the first release,
+   turn feedback into issues, add a stage of part 3.7 when you feel the problem it solves, and
+   follow part 3.8 when little is built.
 ```
 
 ### 3.3 Prompt for a project that already started
@@ -1190,7 +1191,7 @@ issues_of() { grep -oiE '(close[sd]?|fix(e[sd])?|resolve[sd]?|related to):? +#[0
 checks() { sed -n 's/.*"context": *"\([^"]*\)".*/\1/p' tools/protect-main.json | grep -vx gate; }
 # Names the content of a change, so that taking in a newer main keeps its review and test record.
 change_id() {
-  from=$(git merge-base origin/main "$1") || fail "this copy lacks the history between main and $1: run git fetch --unshallow origin"
+  from=$(git merge-base origin/main "$1") || fail "main and $1 share no history here. In a shallow copy run git fetch --unshallow origin, otherwise look at where the branch began"
   git diff --binary --full-index --no-renames --no-color --no-ext-diff --no-textconv -U3 --diff-algorithm=myers \
     --src-prefix=a/ --dst-prefix=b/ "$from" "$1" |
     sed '/^index /d; s/^@@ .*/@@/' | git hash-object --stdin
@@ -1306,7 +1307,7 @@ esac
 # "*" also matches subfolders. A file that no line covers gets "smoke".
 set -eu
 from=$(git merge-base origin/main "${1:-HEAD}") ||
-  { echo "STOPPED: this copy lacks the history between main and ${1:-HEAD}: run git fetch --unshallow origin" >&2; exit 1; }
+  { echo "STOPPED: main and ${1:-HEAD} share no history here. In a shallow copy run git fetch --unshallow origin" >&2; exit 1; }
 git diff --name-only --no-renames "$from" "${1:-HEAD}" | while IFS= read -r file; do
   hit=
   while read -r pattern tests; do
@@ -1392,7 +1393,7 @@ while [ $((i += 1)) -le 90 ]; do
   if ! git merge-base --is-ancestor origin/main "$sha"; then
     gh api -X PUT "$api/pulls/$pr/update-branch" -f expected_head_sha="$sha" > /dev/null ||
       no "it conflicts with main: merge main into the branch by hand, look at what the solution kept, and push"
-    echo "took in the newest main, waiting for the checks"; continue
+    echo "took in the newest main, waiting for the checks"; refused=0; continue
   fi
   state=$(state_of "$sha")
   case $state in red*) no "check '${state#red }' failed" ;; gone*) no "check '${state#gone }' was cancelled: start it again" ;; wait*) continue ;; esac
