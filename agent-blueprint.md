@@ -1,10 +1,10 @@
 # Agent blueprint
 
-**Version 2.2 (2026-12-26)**
+**Version 2.3 (2026-12-26)**
 
 **Newest version:** <https://github.com/jannelaiho/agent-blueprint>. MIT licence, at the end of this file.
 
-Version 2.2 works from that link, and part 3.9 updates a running project. Version 2.1 added that the owner is notified the moment an agent needs them. Older versions asked questions in running text, had no steps for releases, and only described the scripts. The first ones also lacked public repositories, a protected `main`, a safe commit author and saved decisions. Part 3.3 repairs projects started with them.
+Version 2.3 lets the setup script switch on the blocking of secrets. A running project takes it in with part 3.9 and then runs `sh tools/setup-github.sh` once more. Version 2.2 works from that link, and part 3.9 updates a running project. Version 2.1 added that the owner is notified the moment an agent needs them. Older versions asked questions in running text, had no steps for releases, and only described the scripts. The first ones also lacked public repositories, a protected `main`, a safe commit author and saved decisions. Part 3.3 repairs projects started with them.
 
 How to run a software project where one person sets the direction and AI agents do the building, testing, reviewing and shipping. It fits any codebase. Replace everything in `<angle brackets>` and drop what you don't need.
 
@@ -236,7 +236,7 @@ Go in this order:
 New repositories are public unless the owner says otherwise. On GitHub that brings free standard CI minutes, and branch protection without a paid plan. It also means that everything is readable by anyone: code, history, issues, pull requests, reviews and CI logs.
 
 - [ ] **Before the first commit:** ignore files that hold secrets, and set the author the owner chose, with GitHub's no-reply address (`<id>+<login>@users.noreply.github.com`). An agent's machine often has the agent itself as the default author. Whatever is committed once stays in the history.
-- [ ] **Check that secret scanning and push protection are on** in the repository's security settings. `tools/setup-github.sh` turns on private reports of security faults.
+- [ ] **Block secrets before they arrive.** `tools/setup-github.sh` turns on secret scanning, push protection and private reports of security faults, and says if it could not. GitHub recognises only known kinds of keys, so keep watching for passwords and the like yourself.
 - [ ] **Keep production secrets** only in the hosting service or in CI secrets. The owner sets them, and agents know only their names.
 - [ ] **Add** a licence (the owner picks it), a README, and short security and contributing notes. Without a licence, others may read the code but have no clear right to use it.
 - [ ] **Keep out:** real customer data, personal details, the owner's private words and notes, and assets or data you may not republish. Those notes belong in the agents' private memory. The repository gets a neutral summary.
@@ -337,7 +337,7 @@ new=$(mktemp -d) && git clone -q --depth 1 https://github.com/jannelaiho/agent-b
 
 1. The script compares the saved version, the newest one and the project's own files. It takes in what is new and keeps what the project changed. It never edits a ruleset on GitHub, never commits, and never adds stage 2 or 3 files unasked (`apply.sh 2` does).
 2. Merge each `.new` file it names into the project's own one, then delete it. Look at `git diff`: a merge without a conflict can still be wrong. The project's decisions win over the blueprint.
-3. If the check names or protection rules changed, `setup-github.sh` won't change a ruleset that already exists. Compare it with `tools/protect-main.json`, and ask the owner before loosening anything.
+3. If `tools/setup-github.sh` changed, run it again on `main` after the merge. If the check names or protection rules changed, `setup-github.sh` won't change a ruleset that already exists. Compare it with `tools/protect-main.json`, and ask the owner before loosening anything.
 4. Run `sh tools/doctor.sh` and `sh tools/project.sh check`, and send the update through the normal flow in a pull request of its own. If it changes `tools/`, `.claude/` or `.github/`, the owner gives a yes, as always.
 5. Tell the owner in a few lines what is new for them.
 
@@ -1101,6 +1101,8 @@ done
 [ "$merge_as" = squash ] && other=merge_commit way=squash_merge || other=squash_merge way=merge_commit
 try "only one way to merge ($merge_as), branches deleted after merging" gh api -X PATCH "$api" -F allow_$way=true -F allow_$other=false \
   -F allow_rebase_merge=false -F delete_branch_on_merge=true -f ${way%_commit}_commit_title=PR_TITLE -f ${way%_commit}_commit_message=BLANK
+try "pushes that contain a known kind of secret are blocked" gh api -X PATCH "$api" -f 'security_and_analysis[secret_scanning][status]=enabled' \
+  -f 'security_and_analysis[secret_scanning_push_protection][status]=enabled'
 try "private reports of security faults" gh api -X PUT "$api/private-vulnerability-reporting"
 try "outside pull requests wait for approval before any check runs" gh api -X PUT "$api/actions/permissions/fork-pr-contributor-approval" -f approval_policy=all_external_contributors
 ran=$(gh api "$api/commits/main/check-runs?per_page=100" --jq '.check_runs[].name')
@@ -1119,6 +1121,7 @@ done
 [ $bad = 0 ] || { page=$(gh api "$api" --jq .html_url)/settings
   echo "Some settings need the owner's rights, or a public repository. Give the owner these links:"
   echo "  $page/rules (New ruleset > Import a ruleset: tools/protect-main.json, tools/protect-tags.json)"
+  echo "  $page/security_analysis (Secret Protection and Push protection, Private vulnerability reporting: enable)"
   echo "  $page (Pull Requests: $merge_as only, delete head branches)"; exit 1; }
 ```
 
@@ -1501,6 +1504,10 @@ active=$(gh api "$api/rules/branches/main" --jq '.[].type' 2> /dev/null || true)
 for r in pull_request required_status_checks non_fast_forward deletion; do
   printf '%s\n' "$active" | grep -qx "$r" || note "RISK: main is not protected by the rule $r"
 done
+case $(gh api "$api" --jq '.security_and_analysis.secret_scanning_push_protection.status // "unknown"' 2> /dev/null || echo unknown) in
+  enabled) ;; disabled) note "RISK: GitHub does not block pushes that contain secrets: run sh tools/setup-github.sh (a private repository may need a paid plan)" ;;
+  *) note "CHECK: this login can't see whether GitHub blocks pushes that contain secrets" ;;
+esac
 echo "## Commit authors in the whole history (address, number of commits)"
 git log --exclude='refs/ship/*' --all --format='%ae' | sort | uniq -c | sort -rn | awk '{ print "- " $2 ", " $1 }'
 for e in $(git log --exclude='refs/ship/*' --all --format='%ae%n%ce' | sort -u | grep -v 'noreply' || true); do note "CHECK: $e is a real address, visible to anyone who can read the repository"; done
