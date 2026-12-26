@@ -3,7 +3,7 @@
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd); t=$(cd "$(mktemp -d)" && pwd -P); trap 'rm -rf "$t"' EXIT
 for c in git jq python3; do command -v $c > /dev/null || { echo "FAILED: install $c first" >&2; exit 1; }; done
-python3 -c 'import yaml' 2> /dev/null || { echo "FAILED: install PyYAML for python3 first (python3 -m pip install pyyaml)" >&2; exit 1; }
+python3 -c 'import yaml' 2> /dev/null || { echo "FAILED: install PyYAML for python3 first" >&2; exit 1; }
 unset GH_TOKEN GITHUB_TOKEN 2> /dev/null || true
 export GIT_CONFIG_GLOBAL="$t/gitconfig" GIT_CONFIG_NOSYSTEM=1
 git config --global user.name Owner; git config --global user.email o@users.noreply.github.com
