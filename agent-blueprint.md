@@ -1,10 +1,10 @@
 # Agent blueprint
 
-**Version 2.8 (2026-12-27)**
+**Version 2.9 (2026-12-27)**
 
 **Newest version:** <https://github.com/jannelaiho/agent-blueprint>. MIT licence, at the end of this file.
 
-Version 2.8 closes a hole in the merge gate: code moved to a similar place after the review still counted as reviewed. A running project takes it in with part 3.9. Its open branches then merge the newest `main` before anything else, and get one more review and test record, because those now name a commit. The scripts need git 2.38 or newer. Version 2.7 keeps the texts that are handed to the scripts out of the checkout. The example in part 4.1 had `spec.md` and `body.md` in the top folder, where `open-pr.sh` and `test-pr.sh` stop at them with "commit your work first". No script changes, so a running project only takes in the new text with part 3.9. Version 2.6 makes the check for AI credits also refuse links to a project thread or a chat, and the hidden attribution line that some tools put first in a pull request. It knew only one form of session link, so the others reached public pull requests. A running project takes it in with part 3.9. Version 2.5 lets only Markdown under `docs/` or in the top folder merge without a review. A site or a script under `docs/` and Markdown elsewhere, such as a prompt, counted as documents too, and merged unreviewed and unreleased. A running project takes it in with part 3.9. If its product is itself Markdown in those places, it narrows `docs` in `tools/lib.sh`. Version 2.4 makes the scripts fetch missing history themselves: in a shallow copy every change got the same id, slow tests were skipped without a word and a release could be called "nothing to do". The prompts and the rules file now also say what goes on after the first release. A running project takes it in with part 3.9. Version 2.3 lets the setup script switch on the blocking of secrets. A running project takes it in with part 3.9 and then runs `sh tools/setup-github.sh` once more. Version 2.2 works from that link, and part 3.9 updates a running project. Version 2.1 added that the owner is notified the moment an agent needs them. Older versions asked questions in running text, had no steps for releases, and only described the scripts. The first ones also lacked public repositories, a protected `main`, a safe commit author and saved decisions. Part 3.3 repairs projects started with them.
+Version 2.9 lets the merge script work with a login that can't set a commit status or that adds its own footer to descriptions, and lets the owner leave changes to tools and CI to the review (`tool_changes` in `tools/lib.sh`). A running project takes it in with part 3.9, and merges `tools/lib.sh.new` first if there is one. Version 2.8 closes a hole in the merge gate: code moved to a similar place after the review still counted as reviewed. A running project takes it in with part 3.9. Its open branches then merge the newest `main` before anything else, and get one more review and test record, because those now name a commit. The scripts need git 2.38 or newer. Version 2.7 keeps the texts that are handed to the scripts out of the checkout. The example in part 4.1 had `spec.md` and `body.md` in the top folder, where `open-pr.sh` and `test-pr.sh` stop at them with "commit your work first". No script changes, so a running project only takes in the new text with part 3.9. Version 2.6 makes the check for AI credits also refuse links to a project thread or a chat, and the hidden attribution line that some tools put first in a pull request. It knew only one form of session link, so the others reached public pull requests. A running project takes it in with part 3.9. Version 2.5 lets only Markdown under `docs/` or in the top folder merge without a review. A site or a script under `docs/` and Markdown elsewhere, such as a prompt, counted as documents too, and merged unreviewed and unreleased. A running project takes it in with part 3.9. If its product is itself Markdown in those places, it narrows `docs` in `tools/lib.sh`. Version 2.4 makes the scripts fetch missing history themselves: in a shallow copy every change got the same id, slow tests were skipped without a word and a release could be called "nothing to do". The prompts and the rules file now also say what goes on after the first release. A running project takes it in with part 3.9. Version 2.3 lets the setup script switch on the blocking of secrets. A running project takes it in with part 3.9 and then runs `sh tools/setup-github.sh` once more. Version 2.2 works from that link, and part 3.9 updates a running project. Version 2.1 added that the owner is notified the moment an agent needs them. Older versions asked questions in running text, had no steps for releases, and only described the scripts. The first ones also lacked public repositories, a protected `main`, a safe commit author and saved decisions. Part 3.3 repairs projects started with them.
 
 How to run a software project where one person sets the direction and AI agents do the building, testing, reviewing and shipping. It fits any codebase. Replace everything in `<angle brackets>` and drop what you don't need.
 
@@ -62,7 +62,7 @@ How to run a software project where one person sets the direction and AI agents 
 | Which of two reasonable designs to use | Deleting data or rewriting published history |
 | Names, file layout, test choice | Anything that costs money |
 | Opening, updating and merging a reviewed pull request | Messages to people outside the project |
-| Filing issues, picking the next backlog item | Changes to CI, release or permission settings, after the first setup |
+| Filing issues, picking the next backlog item | Changes to CI, release or permission settings, after the first setup. The owner can leave changes to files to the review (part 4.6) |
 | Creating a new repository, public by default | Making an existing private repository public |
 | Setting up CI and protection for the first time | Publishing a release, or going back a version, until the owner has said otherwise |
 | Fixing a fault the change itself caused | A choice that changes what the task is for |
@@ -112,8 +112,8 @@ These rules apply from your first message:
 - New repositories are public without asking. Keep secrets, personal details and private notes out
   from the first commit. If you can only create private ones, do that and give me the link to the
   setting that makes it public. Ask before making an existing private repository public.
-- Main is protected from the first day. After the first commit, never push to it, and never loosen
-  or go around the protection.
+- Main is protected from the first day. After the first commit, never push to it, except a correction
+  that tools/setup-github.sh asks for before the protection is on. Never loosen or go around it.
 - The moment you need me, show the question or the step I must take and send me a notification. Do it
   also when I'm away. Never save it for a summary, for the end of the task or for other questions.
   A helper or thread that can't reach me passes it on at once, and whoever can reach me asks at once.
@@ -176,8 +176,8 @@ These rules apply from your first message:
 - New repositories are public without asking. Keep secrets, personal details and private notes out
   from the first commit. If you can only create private ones, do that and give me the link to the
   setting that makes it public. Ask before making an existing private repository public.
-- Main is protected from the first day. After the first commit, never push to it, and never loosen
-  or go around the protection.
+- Main is protected from the first day. After the first commit, never push to it, except a correction
+  that tools/setup-github.sh asks for before the protection is on. Never loosen or go around it.
 - The moment you need me, show the question or the step I must take and send me a notification. Do it
   also when I'm away. Never save it for a summary, for the end of the task or for other questions.
   A helper or thread that can't reach me passes it on at once, and whoever can reach me asks at once.
@@ -255,13 +255,13 @@ Making an old private repository public is a different job: scan the whole histo
 
 ### 3.6 Protect the main branch
 
-Do this on day one, right after the first commit and its green CI run. That commit is the only push to `main` ever. If the repository is still private on a free plan, protection can't be switched on: say so, and do it as soon as it is public. Loosening it later is the owner's decision.
+Do this on day one, right after the first commit and its green CI run. That commit is the only push to `main` ever, apart from a correction of `tools/protect-main.json` that `setup-github.sh` asks for before the protection is on. If the repository is still private on a free plan, protection can't be switched on: say so, and do it as soon as it is public. Loosening it later is the owner's decision.
 
 | Rule on `main` | Why |
 | --- | --- |
 | Changes arrive only through a pull request | Nobody pushes straight to `main`, also not by mistake |
 | Every CI check must pass, on a branch that is up to date with `main` | A red check can't be merged, and two changes that only fail together are caught before the merge |
-| The `gate` status must be there | Only the merge script sets it, after checking the review and the slow tests, so the merge button can't go around them |
+| The `gate` status must be there | For a pull request only the merge script sets it, after checking the review and the slow tests, so the merge button can't go around them |
 | No force pushes, no deletion | Published history stays as it is |
 | Squash merges only (a repository setting) | One change is one commit, which is easy to undo. A project that wants merge commits sets `merge_as=merge` in `tools/lib.sh` |
 | Nobody is on the bypass list, the owner included | Agents often act with the owner's login, so an exception for the owner is an exception for every agent |
@@ -274,13 +274,13 @@ sh tools/setup-github.sh
 
 It first compares your check names with the checks that really ran on `main`, because a wrong name would block every merge. Then it adds what is missing and lists what it could not do, with links for the owner. Agents often lack the rights for this part.
 
-**Then prove it.** When the script shows `ok main: pull_request` and `ok main: required_status_checks`, push an empty commit (`git commit --allow-empty`) from a throwaway branch with `git push origin HEAD:main`, and see it refused. This is the one exception to the no-push rule. If it is not refused, undo nothing by force: tell the owner, and find out why the rule isn't active.
+**Then prove it.** When the script shows `ok main: pull_request` and `ok main: required_status_checks`, push an empty commit (`git commit --allow-empty`) from a throwaway branch with `git push origin HEAD:main`, and see it refused. This push is allowed only as this test. If it is not refused, undo nothing by force: tell the owner, and find out why the rule isn't active.
 
 **Limits and traps**
 
 - **This stops mistakes, not a determined administrator.** An agent with the owner's login could still delete the rule or set the `gate` status by hand. So "never go around it" stays a written rule too.
 - **Required approvals stay at 0** when agents use the owner's login, because GitHub lets nobody approve their own pull request. The merge script checks for the independent review instead.
-- **If your access can't set a commit status,** the merge script stops there. Ask the owner about access, or about taking the `gate` line out of the rules.
+- **If your access can't set a commit status,** `setup-github.sh` says so before it makes the rules. Take the `gate` line out of `tools/protect-main.json` then, with the comma before it. The merge script checks everything just the same, but the merge button is no longer blocked, so "never use the merge button" rests on the written rule. If `gate` is already in the rules on GitHub, taking it out there is the owner's decision.
 - **A workflow skipped by a path filter** leaves the pull request waiting forever, and a job skipped by an `if:` counts as passed. So put neither on a required job, and use its name in one workflow only.
 - **When the list of checks changes,** change the ruleset too, or pull requests wait for a check that no longer runs.
 - **With many agents,** every merge sends the others back to take in the newest `main`. The merge script does that by itself. A repository owned by an organization can use GitHub's merge queue instead.
@@ -343,7 +343,7 @@ new=$(mktemp -d) && git clone -q --depth 1 https://github.com/jannelaiho/agent-b
 1. The script compares the saved version, the newest one and the project's own files. It takes in what is new and keeps what the project changed. It never edits a ruleset on GitHub, never commits, and never adds stage 2 or 3 files unasked (`apply.sh 2` does).
 2. Merge each `.new` file it names into the project's own one, then delete it. Look at `git diff`: a merge without a conflict can still be wrong. The project's decisions win over the blueprint.
 3. If `tools/setup-github.sh` changed, run it again on `main` after the merge. If the check names or protection rules changed, `setup-github.sh` won't change a ruleset that already exists. Compare it with `tools/protect-main.json`, and ask the owner before loosening anything.
-4. Run `sh tools/doctor.sh` and `sh tools/project.sh check`, and send the update through the normal flow in a pull request of its own. If it changes `tools/`, `.claude/` or `.github/`, the owner gives a yes, as always.
+4. Run `sh tools/doctor.sh` and `sh tools/project.sh check`, and send the update through the normal flow in a pull request of its own. If it changes `tools/`, `.claude/` or `.github/`, the owner gives a yes, unless they have left such changes to the review (part 4.6).
 5. After the merge, every open branch merges the newest `main` before its next step. Until then it runs the old scripts, and their records may not count.
 6. Tell the owner in a few lines what is new for them.
 
@@ -452,12 +452,12 @@ sh tools/ship-pr.sh 13
 `ship-pr.sh` is the only way to `main`. It refuses unless all of these hold, and says what to do next:
 
 1. The pull request names its issue, and its title looks like `fix: say what changed`. That title becomes the commit on `main`. The types are feat, fix, refactor, perf, test, docs, chore, build, ci and revert.
-2. The commit authors are on the list in `tools/allowed-authors`, and AI is mentioned only if the owner wants that.
+2. The commit authors are on the list in `tools/allowed-authors`, and AI is mentioned only if the owner wants that. Some agents' GitHub access adds the footer "Generated by Claude Code" to every description and puts it back after an edit. The script lets that one last line pass. Tell the owner about it when they choose "no AI mention".
 3. An independent review without blocking findings exists for this change.
 4. A record shows that the slow tests passed on this change.
 5. The branch contains the newest `main`, and every required check passed on exactly that commit.
 6. `main` itself is not broken, unless this change mends it.
-7. Changes to `.github/`, `.claude/` and `tools/` (apart from the test map), and all outside pull requests, have the owner's yes. During the first setup the owner's first message is that yes, so use the printed command. Ask for it as soon as the pull request is reviewed and green, with a link. After a yes, the thread runs the command that the script printed, with `--owner-ok`, and notes the yes in the pull request. A later edit needs a new yes. Put such changes in a pull request of their own, so that code can go on.
+7. Changes to `.github/`, `.claude/` and `tools/` (apart from the test map), and all outside pull requests, have the owner's yes. During the first setup the owner's first message is that yes, so use the printed command. Ask for it as soon as the pull request is reviewed and green, with a link. After a yes, the thread runs the command that the script printed, with `--owner-ok`, and notes the yes in the pull request. A later edit needs a new yes. Put such changes in a pull request of their own, so that code can go on. The first time you ask, offer a third choice: from now on the independent review is enough for the project's own changes to these files. If the owner picks it, set `tool_changes=review` in `tools/lib.sh` and write it in `docs/project.md`. That change itself still needs the yes. Outside pull requests always do.
 
 **It compares the change, not the commit.** A review, a test record and the owner's yes each name a commit. The gate merges the pull request's `main` into that commit again and compares all files. If they are the same as in the newest commit, only a newer `main` came in, and the record stays valid. Don't compare the text of the change without its line numbers: that misses code moved to a similar place. In our early days 60% of 40 pull requests were reviewed again and 35% were refused at the gate, mostly because this was missing.
 
@@ -678,7 +678,8 @@ Fill in every line. It is public, so keep private words and details in private m
 - **Commits:** the author is <name, no-reply address>. AI is <not mentioned | mentioned in this way>.
 - **Licence:** <which>
 - **Repository:** public. `main` is protected, with no exceptions.
-- **Merging:** threads merge their own pull requests when `tools/ship-pr.sh` allows it.
+- **Merging:** threads merge their own pull requests when `tools/ship-pr.sh` allows it. Changes to tools
+  and CI: <the owner gives a yes | the independent review is enough>.
 - **Releases:** <the owner publishes drafts that agents prepare | automatic after the checks on main>.
   Going back a version: <only with the owner's yes | agents may do it when the live check fails>.
 - **Reviews:** one independent review, and two for <risky areas>.
@@ -735,7 +736,8 @@ This file loads on every call, so it is short. Read a part of the blueprint when
   with "Other: write your own". Never ask in running text, also not from a thread or a later session.
 - Ask only what you can't find out yourself, at most four questions at once, the most important first.
 - When mostly sure, decide and say so afterwards. Ask first about what can't be undone, costs money, reaches
-  other people, changes CI, release or permission settings, or changes the goal.
+  other people, changes the goal, or changes CI, release or permission settings (docs/project.md may leave
+  changes to files to the review).
 - When only the owner can do a step, ask with "Done", "Skip" and "Other", with the exact steps and links.
 - The moment you need the owner, ask and send a notification, also when they are away. Never save it for a
   summary, the end of the task or other questions. If you can't reach the owner yourself, pass the question on at
@@ -1104,6 +1106,7 @@ jobs:
 #!/bin/sh
 # setup-github.sh: labels, repository settings and protection. Safe to run again: it adds what is missing and changes nothing else.
 set -eu; . tools/lib.sh
+command -v has_gate > /dev/null || fail "tools/lib.sh is older than this script: merge tools/lib.sh.new into it"
 bad=0
 try() { what=$1; shift; if "$@" > /dev/null 2>&1; then echo "ok       $what"; else echo "MISSING  $what"; bad=1; fi; }
 have=$(gh api "$api/labels?per_page=100" --jq '.[].name')
@@ -1120,6 +1123,9 @@ try "outside pull requests wait for approval before any check runs" gh api -X PU
 ran=$(gh api "$api/commits/main/check-runs?per_page=100" --jq '.check_runs[].name')
 wrong=$(checks | while IFS= read -r c; do printf '%s\n' "$ran" | grep -qxF "$c" || echo "'$c'"; done)
 [ -z "$wrong" ] || fail "tools/protect-main.json requires $(echo $wrong), but main ran only: $(echo $ran). Wait for CI on main, or correct the names. Otherwise nothing could ever merge"
+if has_gate && ! gh api -X POST "$api/statuses/$(gh api "$api/commits/main" --jq .sha)" -f state=success -f context=gate -f description="setup: this login can set it" > /dev/null; then
+  fail "could not set the 'gate' status: GitHub's answer is above. If it is a passing fault, run this again. If this login lacks the right, nothing could ever merge. Then take the gate line out of tools/protect-main.json, with the comma before it, commit and push that to main, and run this again. If main is protected already, send it through a pull request. If GitHub's own rules name gate too, ask the owner to take it out there"
+fi
 rules=$(gh api "$api/rulesets?per_page=100" --jq '.[].name' 2> /dev/null || true)
 for f in tools/protect-main.json tools/protect-tags.json; do
   name=$(sed -n 's/^ *"name": *"\([^"]*\)".*/\1/p; s/^{ *"name": *"\([^"]*\)".*/\1/p' "$f" | head -n 1)
@@ -1189,6 +1195,13 @@ no_ai_credit() { # reads a text
     ! grep -qiE '^(co-authored-by:.*(claude|copilot|codex|chatgpt|gemini)|claude-session:)|generated (with|by) .*(claude|copilot|codex|chatgpt|gemini)|claude\.ai/(code|chat|share)/|claude-projects-attribution' ||
     fail "remove the lines that credit an AI or link to a session from $1"
 }
+# Who approves changes to .github/, .claude/ and tools/: owner, or review if the owner said that a review is enough.
+tool_changes=owner
+# Some agents' GitHub access adds this last line to every description. Nobody can take it out, so it doesn't count.
+without_footer() {
+  tr -d '\r' | awk '{ line[NR] = $0 } /[^ \t]/ { last = NR } END { for (i = 1; i <= NR; i++)
+    if (i != last || line[i] != "_Generated by [Claude Code](https://claude.ai/code)_") print line[i] }'
+}
 authors_ok() {
   git log --no-merges --format='%ae%n%ce' "origin/main..$1" | sort -u | while IFS= read -r email; do
     grep -qxF "$email" tools/allowed-authors || fail "commits by $email are not allowed (tools/allowed-authors)"
@@ -1196,6 +1209,7 @@ authors_ok() {
   git log --format=%B "origin/main..$1" | no_ai_credit "the commit messages"
 }
 issues_of() { grep -oiE '(close[sd]?|fix(e[sd])?|resolve[sd]?|related to):? +#[0-9]+' | grep -oE '[0-9]+$' || true; }
+has_gate() { grep -q '"context": *"gate"' tools/protect-main.json; }
 checks() { sed -n 's/.*"context": *"\([^"]*\)".*/\1/p' tools/protect-main.json | grep -vx gate; }
 # Is commit $2 the same as commit $1 with a newer main merged in? Then what was recorded for $1 still holds.
 covers() {
@@ -1363,6 +1377,7 @@ Ran: $(echo ${tests:-none needed})"
 # ship-pr.sh <pr> [--owner-ok <commit>]: merge when every rule holds, or say what is missing.
 set -eu; . tools/lib.sh
 pr=$1; ok=; [ "${2:-}" != --owner-ok ] || ok=$3
+command -v has_gate > /dev/null && command -v without_footer > /dev/null || fail "tools/lib.sh is older than this script: merge tools/lib.sh.new into it"
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 no() { echo "NOT MERGED: $*" >&2; exit 1; }
 state_of() { # the required checks of commit $1: "gone <name>" (cancelled), "red <name>", "wait <name>" or "green"
@@ -1390,8 +1405,11 @@ while [ $((i += 1)) -le 90 ]; do
   fetch_pull "$pr"; sha=$(git rev-parse "refs/ship/$pr")
   git diff --name-only --no-renames "origin/main...$sha" > "$tmp/files"
   [ -s "$tmp/files" ] || no "it changes nothing"
-  [ "$bot" = true ] || { authors_ok "$sha"; pull "$pr" '.body // ""' | no_ai_credit "the description"; }
-  if grep -vx tools/affected-tests.map "$tmp/files" | grep -qE '^(\.github|\.claude|tools)/' || [ "$(pull "$pr" '.head.repo.full_name == .base.repo.full_name')" != true ]; then
+  [ "$bot" = true ] || { authors_ok "$sha"; pull "$pr" '.body // ""' | without_footer | no_ai_credit "the description"; }
+  # This setting counts as it is on main, so switching it needs the owner's yes too.
+  git show origin/main:tools/lib.sh 2> /dev/null | grep -qE '^tool_changes=review( |$)' && by=review || by=owner
+  if [ "$(pull "$pr" '.head.repo.full_name == .base.repo.full_name')" != true ] ||
+    { [ $by = owner ] && grep -vx tools/affected-tests.map "$tmp/files" | grep -qE '^(\.github|\.claude|tools)/'; }; then
     covers "$ok" "$sha" || no "the owner decides this one. After a yes: ship-pr.sh $pr --owner-ok $sha"
   fi
   # Documents need no review or slow tests, but the agents' own rules do. lib.sh says what a document is.
@@ -1411,7 +1429,8 @@ while [ $((i += 1)) -le 90 ]; do
   fi
   state=$(state_of "$sha")
   case $state in red*) no "check '${state#red }' failed" ;; gone*) no "check '${state#gone }' was cancelled: start it again" ;; wait*) continue ;; esac
-  gh api -X POST "$api/statuses/$sha" -f state=success -f context=gate -f description="review, tests and rules hold" > /dev/null
+  ! has_gate || gh api -X POST "$api/statuses/$sha" -f state=success -f context=gate -f description="review, tests and rules hold" > /dev/null ||
+    no "could not set the 'gate' status: GitHub's answer is above. If this login lacks the right, see the limits in part 3.6 of the blueprint"
   merged=$(gh api -X PUT "$api/pulls/$pr/merge" -f merge_method="$merge_as" -f sha="$sha" -f commit_title="$title (#$pr)" -f commit_message= --jq .sha) ||
     { [ $((refused += 1)) -lt 3 ] || no "GitHub refused the merge three times: its answer is above"; continue; }
   echo "MERGED: pull request $pr as $merged. Waiting for the checks on main"
