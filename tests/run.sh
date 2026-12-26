@@ -87,6 +87,7 @@ sh "$root/tests/fakegh/new.sh" "$t/gh"; cd "$t/gh/work"
 git commit -q --allow-empty -m start; sh "$root/apply.sh" > /dev/null
 sed -i.bak 's/todo [a-z-]* ;;/true ;;/' tools/project.sh; rm tools/project.sh.bak
 echo o@users.noreply.github.com > tools/allowed-authors
+for n in one two; do printf 'start\na\nb\nc\nd\ne\nf\nend\n'; done > tools/twins.txt
 save "chore: first version"; git push -q origin main
 sh tools/doctor.sh > "$t/doctor" 2> /dev/null || true; grep -q "whether GitHub blocks pushes" "$t/doctor" || bad "doctor.sh does not mention secret blocking"
 jq '.repo.security_and_analysis.secret_scanning_push_protection.status = "disabled"' "$t/gh/state.json" > "$t/state"; cp "$t/state" "$t/gh/state.json"
@@ -99,13 +100,35 @@ echo "What and why" > "$t/spec.md"; sh tools/create-issue.sh feature medium "Say
 sh tools/claim.sh 1 feat/hello > /dev/null; git switch -qc feat/hello; echo hello > hello.txt; save "feat: say hello"
 sh tools/open-pr.sh 1 "feat: say hello" "$t/spec.md" > /dev/null
 refuses "needs an independent review" sh tools/ship-pr.sh 2
-id=$(sh tools/review-pr.sh show 2 | sed -n 's/^Change: //p')
+review() { # pull request, verdict, commit
+  printf '## Independent review\nVerdict: %s\nCommit: %s\n' "$2" "$3" > "$t/review.md"; sh tools/review-pr.sh post "$1" "$t/review.md"
+}
+seen=$(sh tools/review-pr.sh show 2 | sed -n 's/^Commit: //p')
 for v in 'blocking findings' 'no blocking findings'; do
-  printf '## Independent review\nVerdict: %s\nChange: %s\n' "$v" "$id" > "$t/review.md"
-  sh tools/review-pr.sh post 2 "$t/review.md" > /dev/null
+  review 2 "$v" "$seen" > /dev/null
   case $v in no*) refuses "run test-pr.sh" sh tools/ship-pr.sh 2 ;; *) refuses "fix the findings" sh tools/ship-pr.sh 2 ;; esac
 done
 sh tools/test-pr.sh 2 > /dev/null
 sh tools/ship-pr.sh 2 > "$t/log" 2>&1 || { cat "$t/log"; bad ship-pr.sh; }
 grep -q 'MAIN IS GREEN' "$t/log" || bad "no green main"
 ok "a change goes from issue to merge, and only with a review"
+
+# A review, a test record and the owner's yes survive a newer main, but not code that moved to a similar place.
+sh tools/create-issue.sh feature medium "Change a twin" "$t/spec.md" > "$t/log"; issue=$(grep -oE '[0-9]+$' "$t/log" | tail -n 1)
+git fetch -q origin; git switch -qc feat/twin origin/main; cp tools/twins.txt "$t/twins"
+twin() { awk -v n="$1" '{ print } $0 == "c" && ++i == n { print "new" }' "$t/twins" > tools/twins.txt; save "feat: change twin $1"; git push -q origin HEAD; }
+twin 1; seen=$(git rev-parse HEAD)
+pr=$(sh tools/open-pr.sh "$issue" "feat: change a twin" "$t/spec.md" | grep -oE '[0-9]+$' | tail -n 1)
+review "$pr" 'no blocking findings' "$seen" > /dev/null; sh tools/test-pr.sh "$pr" > /dev/null
+refuses "the owner decides" sh tools/ship-pr.sh "$pr"
+twin 2; moved=$(git rev-parse HEAD)
+refuses "the owner decides" sh tools/ship-pr.sh "$pr" --owner-ok "$seen"
+refuses "needs an independent review" sh tools/ship-pr.sh "$pr" --owner-ok "$moved"
+refuses "review what is new" review "$pr" 'no blocking findings' "$seen"
+review "$pr" 'no blocking findings' "$moved" > /dev/null
+refuses "run test-pr.sh" sh tools/ship-pr.sh "$pr" --owner-ok "$moved"
+twin 1; review "$pr" 'no blocking findings' "$seen" > /dev/null
+git switch -q --detach origin/main; echo newer > newer.txt; save "feat: something else"; FAKE_SERVER=1 git push -q origin HEAD:main; git switch -q feat/twin
+sh tools/ship-pr.sh "$pr" --owner-ok "$seen" > "$t/log" 2>&1 || { cat "$t/log"; bad "a newer main must keep the review, the test record and the yes"; }
+grep -q 'took in the newest main' "$t/log" || bad "the newer main was not taken in"
+ok "records survive a newer main, but not moved code"
