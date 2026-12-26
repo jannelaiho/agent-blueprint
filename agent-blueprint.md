@@ -1,10 +1,10 @@
 # Agent blueprint
 
-**Version 2.10 (2026-12-27)**
+**Version 2.11 (2026-12-27)**
 
 **Newest version:** <https://github.com/jannelaiho/agent-blueprint>. MIT licence, at the end of this file.
 
-Version 2.10 makes agents check the facts a design rests on with the owner, asks reviewers whether the change works in the owner's real situation, says how a disputed finding is settled, and gives the owner all settings as one list. When a running project takes it in, list the facts its rules already rest on in `docs/project.md`, and ask the owner about those that only they can know and nobody checked with them. Version 2.9 lets the merge script work with a login that can't set a commit status or that adds its own footer to descriptions, and lets the owner leave changes to tools and CI to the review (`tool_changes` in `tools/lib.sh`). A running project takes it in with part 3.9, and merges `tools/lib.sh.new` first if there is one. Version 2.8 closes a hole in the merge gate: code moved to a similar place after the review still counted as reviewed. A running project takes it in with part 3.9. Its open branches then merge the newest `main` before anything else, and get one more review and test record, because those now name a commit. The scripts need git 2.38 or newer. Version 2.7 keeps the texts that are handed to the scripts out of the checkout. The example in part 4.1 had `spec.md` and `body.md` in the top folder, where `open-pr.sh` and `test-pr.sh` stop at them with "commit your work first". No script changes, so a running project only takes in the new text with part 3.9. Version 2.6 makes the check for AI credits also refuse links to a project thread or a chat, and the hidden attribution line that some tools put first in a pull request. It knew only one form of session link, so the others reached public pull requests. A running project takes it in with part 3.9. Version 2.5 lets only Markdown under `docs/` or in the top folder merge without a review. A site or a script under `docs/` and Markdown elsewhere, such as a prompt, counted as documents too, and merged unreviewed and unreleased. A running project takes it in with part 3.9. If its product is itself Markdown in those places, it narrows `docs` in `tools/lib.sh`. Version 2.4 makes the scripts fetch missing history themselves: in a shallow copy every change got the same id, slow tests were skipped without a word and a release could be called "nothing to do". The prompts and the rules file now also say what goes on after the first release. A running project takes it in with part 3.9. Version 2.3 lets the setup script switch on the blocking of secrets. A running project takes it in with part 3.9 and then runs `sh tools/setup-github.sh` once more. Version 2.2 works from that link, and part 3.9 updates a running project. Version 2.1 added that the owner is notified the moment an agent needs them. Older versions asked questions in running text, had no steps for releases, and only described the scripts. The first ones also lacked public repositories, a protected `main`, a safe commit author and saved decisions. Part 3.3 repairs projects started with them.
+Version 2.11 makes stage 1 smaller: the files for releases come with `apply.sh release` when the first release is near, and a project that has its own tools lists the files it doesn't want in `docs/blueprint-skip`. Projects that already have the release files keep getting updates to them. Version 2.10 makes agents check the facts a design rests on with the owner, asks reviewers whether the change works in the owner's real situation, says how a disputed finding is settled, and gives the owner all settings as one list. When a running project takes it in, list the facts its rules already rest on in `docs/project.md`, and ask the owner about those that only they can know and nobody checked with them. Version 2.9 lets the merge script work with a login that can't set a commit status or that adds its own footer to descriptions, and lets the owner leave changes to tools and CI to the review (`tool_changes` in `tools/lib.sh`). A running project takes it in with part 3.9, and merges `tools/lib.sh.new` first if there is one. Version 2.8 closes a hole in the merge gate: code moved to a similar place after the review still counted as reviewed. A running project takes it in with part 3.9. Its open branches then merge the newest `main` before anything else, and get one more review and test record, because those now name a commit. The scripts need git 2.38 or newer. Version 2.7 keeps the texts that are handed to the scripts out of the checkout. The example in part 4.1 had `spec.md` and `body.md` in the top folder, where `open-pr.sh` and `test-pr.sh` stop at them with "commit your work first". No script changes, so a running project only takes in the new text with part 3.9. Version 2.6 makes the check for AI credits also refuse links to a project thread or a chat, and the hidden attribution line that some tools put first in a pull request. It knew only one form of session link, so the others reached public pull requests. A running project takes it in with part 3.9. Version 2.5 lets only Markdown under `docs/` or in the top folder merge without a review. A site or a script under `docs/` and Markdown elsewhere, such as a prompt, counted as documents too, and merged unreviewed and unreleased. A running project takes it in with part 3.9. If its product is itself Markdown in those places, it narrows `docs` in `tools/lib.sh`. Version 2.4 makes the scripts fetch missing history themselves: in a shallow copy every change got the same id, slow tests were skipped without a word and a release could be called "nothing to do". The prompts and the rules file now also say what goes on after the first release. A running project takes it in with part 3.9. Version 2.3 lets the setup script switch on the blocking of secrets. A running project takes it in with part 3.9 and then runs `sh tools/setup-github.sh` once more. Version 2.2 works from that link, and part 3.9 updates a running project. Version 2.1 added that the owner is notified the moment an agent needs them. Older versions asked questions in running text, had no steps for releases, and only described the scripts. The first ones also lacked public repositories, a protected `main`, a safe commit author and saved decisions. Part 3.3 repairs projects started with them.
 
 How to run a software project where one person sets the direction and AI agents do the building, testing, reviewing and shipping. It fits any codebase. Replace everything in `<angle brackets>` and drop what you don't need.
 
@@ -201,9 +201,16 @@ Go in this order:
    that nobody has checked with me. Before you open a pull request, ask me to hide my address
    at https://github.com/settings/emails and wait for my answer, unless GitHub's newest merge of a
    pull request from the account you use already shows a no-reply one.
-3. On a new branch, with everything committed, run "sh <the clone>/apply.sh". It copies the stage 1
-   files and saves the blueprint as docs/blueprint.md: don't save that yourself first. If you only have
-   this file, save it as docs/blueprint.md and use the command in part 8. Nothing of mine is lost: where a file exists and can't be merged, the new one ends in ".new". Then run
+3. Does the project have working tools of its own for issues, pull requests, reviews or merging? Then
+   write docs/blueprint-skip before you copy anything: one path or pattern on each line, for every file
+   in part 8 that they replace. Keep tools/lib.sh, project.sh, report-run.sh, doctor.sh and
+   setup-github.sh off that list: the CI workflow and the next steps need them. If ship-pr.sh
+   is on it, nothing sets the "gate" status, so take that line out of tools/protect-main.json. Compare what those files do with the project's tools, and bring over
+   by hand the checks that are missing. Now, on a new branch, with everything committed, run
+   "sh <the clone>/apply.sh". It copies the stage 1 files and saves the blueprint as docs/blueprint.md: don't save that yourself first. If you only have
+   this file, save it as docs/blueprint.md and use the command in part 8. That command does not
+   read docs/blueprint-skip, so before you commit, delete those of the files it printed that are on the list, also
+   with the ending ".new", but never one that was there before. Nothing of mine is lost: where a file exists and can't be merged, the new one ends in ".new". Then run
    "sh tools/doctor.sh". It only reads. Look yourself at
    what it can't see: decisions and rules that were only said in chat, and private notes in issues
    or pull requests.
@@ -277,7 +284,7 @@ Do this on day one, right after the first commit and its green CI run. That comm
 | Squash merges only (a repository setting) | One change is one commit, which is easy to undo. A project that wants merge commits sets `merge_as=merge` in `tools/lib.sh` |
 | Nobody is on the bypass list, the owner included | Agents often act with the owner's login, so an exception for the owner is an exception for every agent |
 
-**How.** The rules are in `tools/protect-main.json` and `tools/protect-tags.json` (part 8). First write your own check names in the first one: one line per check, named exactly as GitHub shows it. A job that runs on several versions gives one check for each, such as `check (3.11)` and `check (3.13)`. `15368` is GitHub Actions, so a check reported by another tool doesn't count. Then run:
+**How.** The rules are in `tools/protect-main.json` (part 8), and later also in `tools/protect-tags.json`, which comes with the files for releases. First write your own check names in the first one: one line per check, named exactly as GitHub shows it. A job that runs on several versions gives one check for each, such as `check (3.11)` and `check (3.13)`. `15368` is GitHub Actions, so a check reported by another tool doesn't count. Then run:
 
 ```sh
 sh tools/setup-github.sh
@@ -310,7 +317,7 @@ Add a stage when you feel the problem it solves, not before. The files are in pa
 - [ ] **Helper scripts** for issues, pull requests, reviews and merging. All commands that differ between projects sit in `tools/project.sh`.
 - [ ] **CI runs the same check command** on every pull request.
 - [ ] **Shared memory** with an index, one file per subject, in your tool's private project memory. If there is none, keep only what may be public in `docs/notes/`.
-- [ ] **A first release** that the owner publishes (part 4.7), as soon as there is something to use. If it stores user data, with a backup that was restored once.
+- [ ] **A first release** that the owner publishes (part 4.7), as soon as there is something to use. Its files are not copied before that. If it stores user data, with a backup that was restored once.
 - [ ] **A try-out** of the real product each working day with changes, from the first usable version (template 7.10).
 - [ ] **Skills and plugins** you have for review, design or starting the product, listed in `CLAUDE.md` with when to use each.
 - [ ] **A stack agents can run headless.** If they can't install, start and look at the product in their own container, they are working blind.
@@ -351,7 +358,7 @@ For a project whose `docs/blueprint.md` is version 2 or later. An older one need
 new=$(mktemp -d) && git clone -q --depth 1 https://github.com/jannelaiho/agent-blueprint "$new" && sh "$new/apply.sh"
 ```
 
-1. The script compares the saved version, the newest one and the project's own files. It takes in what is new and keeps what the project changed. It never edits a ruleset on GitHub, never commits, and never adds stage 2 or 3 files unasked (`apply.sh 2` does).
+1. The script compares the saved version, the newest one and the project's own files. It takes in what is new and keeps what the project changed. It never edits a ruleset on GitHub, never commits, and never adds the files for releases or of stages 2 and 3 unasked (`apply.sh release` and `apply.sh 2` do).
 2. Merge each `.new` file it names into the project's own one, then delete it. Look at `git diff`: a merge without a conflict can still be wrong. The project's decisions win over the blueprint.
 3. If `tools/setup-github.sh` changed, run it again on `main` after the merge. If the check names or protection rules changed, `setup-github.sh` won't change a ruleset that already exists. Compare it with `tools/protect-main.json`, and ask the owner before loosening anything.
 4. Run `sh tools/doctor.sh` and `sh tools/project.sh check`, and send the update through the normal flow in a pull request of its own. If it changes `tools/`, `.claude/` or `.github/`, the owner gives a yes, unless they have left such changes to the review (part 4.6).
@@ -484,9 +491,10 @@ A release is a numbered version of `main` that users get.
 
 **Before the first one**
 
-1. Fill in `build`, `migrate`, `deploy`, `live` and `backup` in `tools/project.sh`. The product must show its version somewhere, or `live` can't tell which one is running.
-2. The owner makes an account at the host, and in the repository's settings an environment named `production` with the secret `DEPLOY_TOKEN`. Ask with the exact steps and links. Agents know only the name.
-3. Break `live` on purpose and see it fail.
+1. Bring in the files for releases: run `sh <a fresh clone of the blueprint>/apply.sh release`, send them through the normal flow, and run `sh tools/setup-github.sh` on `main` again, which protects the version tags.
+2. Fill in `build`, `migrate`, `deploy`, `live` and `backup` in `tools/project.sh`. The product must show its version somewhere, or `live` can't tell which one is running.
+3. The owner makes an account at the host, and in the repository's settings an environment named `production` with the secret `DEPLOY_TOKEN`. Ask with the exact steps and links. Agents know only the name.
+4. Break `live` on purpose and see it fail.
 
 **At first the owner publishes**
 
@@ -954,7 +962,9 @@ awk -v stage=1 -v one= '
   on { print > out }' docs/blueprint.md
 ```
 
-Use `stage=2` or `stage=3` later. For a single file, name it: `one=.github/workflows/backup.yml`.
+Use `stage=release`, `stage=2` or `stage=3` later. Stage 3 needs the files for releases too: `apply.sh 3` brings both, but with this command you run both. For a single file, name it: `one=.github/workflows/backup.yml`.
+
+**Files you don't want** go in `docs/blueprint-skip`, one path, folder or pattern a line, with `*` for anything and `#` for a remark. `apply.sh` then leaves them alone, now and in every update, and names the lines that match nothing. The command above does not read that list. To take a file back later, remove its line and the project's own file, commit, and run `apply.sh` with its stage (`apply.sh 1`). That also brings back other files of that stage that you deleted. It is for a project whose own tools do the same job. Don't list `lib.sh`, `project.sh`, `report-run.sh`, `doctor.sh` and `setup-github.sh` in `tools/`: the other scripts, the CI workflow and the setup need them. If you do, list the workflows that call them too. Without `ship-pr.sh` nothing sets the `gate` status on a pull request, so take that line out of `tools/protect-main.json`, unless your own merge tool sets it (then keep the line and make the rules by hand). `setup-github.sh` stops if you forget.
 
 **What was tested:** nearly every script was run against a stand-in for GitHub on one machine, from the first issue to a broken release, going back and a fixed release. The preview workflow was only checked for valid form. **What only GitHub and a real host can prove:** that your login has the rights these scripts need, the rulesets, the workflows as GitHub runs them, the environments with their secrets, and your own commands in `tools/project.sh`. So watch each of them work once, and see the first failures as part of the setup.
 
@@ -1028,7 +1038,7 @@ jobs:
           RESULT: ${{ needs.check.result }}
 ```
 
-<!-- file: .github/workflows/deploy.yml stage: 1 -->
+<!-- file: .github/workflows/deploy.yml stage: release -->
 
 ```yaml
 name: Deploy
@@ -1115,7 +1125,7 @@ jobs:
 }
 ```
 
-<!-- file: tools/protect-tags.json stage: 1 -->
+<!-- file: tools/protect-tags.json stage: release -->
 
 ```json
 {
@@ -1151,11 +1161,13 @@ try "outside pull requests wait for approval before any check runs" gh api -X PU
 ran=$(gh api "$api/commits/main/check-runs?per_page=100" --jq '.check_runs[].name')
 wrong=$(checks | while IFS= read -r c; do printf '%s\n' "$ran" | grep -qxF "$c" || echo "'$c'"; done)
 [ -z "$wrong" ] || fail "tools/protect-main.json requires $(echo $wrong), but main ran only: $(echo $ran). Wait for CI on main, or correct the names. Otherwise nothing could ever merge"
+! has_gate || [ -f tools/ship-pr.sh ] || fail "tools/protect-main.json requires the 'gate' status, but tools/ship-pr.sh, which sets it, is not here. Nothing could ever merge. Take the gate line out of that file, with the comma before it"
 if has_gate && ! gh api -X POST "$api/statuses/$(gh api "$api/commits/main" --jq .sha)" -f state=success -f context=gate -f description="setup: this login can set it" > /dev/null; then
   fail "could not set the 'gate' status: GitHub's answer is above. If it is a passing fault, run this again. If this login lacks the right, nothing could ever merge. Then take the gate line out of tools/protect-main.json, with the comma before it, commit and push that to main, and run this again. If main is protected already, send it through a pull request. If GitHub's own rules name gate too, ask the owner to take it out there"
 fi
 rules=$(gh api "$api/rulesets?per_page=100" --jq '.[].name' 2> /dev/null || true)
 for f in tools/protect-main.json tools/protect-tags.json; do
+  [ -f "$f" ] || continue # the one for tags comes with the files for releases
   name=$(sed -n 's/^ *"name": *"\([^"]*\)".*/\1/p; s/^{ *"name": *"\([^"]*\)".*/\1/p' "$f" | head -n 1)
   if printf '%s\n' "$rules" | grep -qxF "$name"; then echo "ok       ruleset $name"
   else try "ruleset $name" gh api -X POST "$api/rulesets" --input "$f"; fi
@@ -1166,7 +1178,7 @@ for r in pull_request required_status_checks non_fast_forward deletion; do
 done
 [ $bad = 0 ] || { page=$(gh api "$api" --jq .html_url)/settings
   echo "Some settings need the owner's rights, or a public repository. Give the owner these links:"
-  echo "  $page/rules (New ruleset > Import a ruleset: tools/protect-main.json, tools/protect-tags.json)"
+  echo "  $page/rules (New ruleset > Import a ruleset: $(ls tools/protect-*.json | tr '\n' ' '))"
   echo "  $page/security_analysis (Secret Protection and Push protection, Private vulnerability reporting: enable)"
   echo "  $page (Pull Requests: $merge_as only, delete head branches)"; exit 1; }
 ```
@@ -1505,7 +1517,7 @@ esac
 
 **Releases**
 
-<!-- file: tools/release.sh stage: 1 -->
+<!-- file: tools/release.sh stage: release -->
 
 ```sh
 #!/bin/sh
@@ -1545,7 +1557,7 @@ else
 fi
 ```
 
-<!-- file: tools/go-back.sh stage: 1 -->
+<!-- file: tools/go-back.sh stage: release -->
 
 ```sh
 #!/bin/sh
@@ -1610,13 +1622,21 @@ git grep -lIE '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}|(^|[^0-9.-])\+?[0-9
 note "names, private notes in issues and pull requests, and what is on pictures: look yourself"
 [ -z "$all" ] || note "searched every commit with a few common patterns. A scanner such as gitleaks finds more"
 echo "## Rules and files"
+skipped() { # is this path in docs/blueprint-skip?
+  [ -f docs/blueprint-skip ] || return 1
+  tr -d '\r' < docs/blueprint-skip | while read -r pattern _ || [ -n "$pattern" ]; do
+    case $pattern in ''|'#'*) continue ;; esac
+    pattern=${pattern#./}; pattern=${pattern%/}
+    case $1 in $pattern|$pattern/*) echo yes; break ;; esac
+  done | grep -q yes
+}
 [ -f docs/blueprint.md ] && note "blueprint: $(sed -n 's/^\*\*Version \([^*]*\)\*\*.*/version \1/p' docs/blueprint.md | head -n 1)" || note "MISSING: docs/blueprint.md"
 [ -f CLAUDE.md ] || note "MISSING: CLAUDE.md"
 for w in 'Every question is a choice' 'public without asking' 'Push to `main`' 'Never delete, weaken, skip or retry a test' 'docs/project.md' 'ask and send a notification'; do
   grep -qF "$w" CLAUDE.md 2> /dev/null || note "MISSING in CLAUDE.md: \"$w\""
 done
-for f in AGENTS.md LICENSE README.md .gitignore docs/project.md tools/project.sh tools/ship-pr.sh tools/allowed-authors tools/protect-main.json .github/workflows/ci.yml .github/workflows/deploy.yml .github/pull_request_template.md; do
-  [ -e "$f" ] || note "MISSING: $f"
+for f in AGENTS.md LICENSE README.md .gitignore docs/project.md tools/project.sh tools/ship-pr.sh tools/allowed-authors tools/protect-main.json .github/workflows/ci.yml .github/pull_request_template.md; do
+  [ -e "$f" ] || skipped "$f" || note "MISSING: $f"
 done
 if [ -f tools/project.sh ]; then sed -n 's/.*todo \([a-z-]*\) ;;.*/- not filled in yet: tools\/project.sh \1/p' tools/project.sh; fi
 [ ! -f docs/blueprint.md ] || awk '/^<!-- file: / { print $3 }' docs/blueprint.md | while read -r f; do
@@ -1625,6 +1645,8 @@ done
 echo "## Open work"
 gh api "$api/pulls?state=open&per_page=100" --jq '.[]|"- pull request \(.number): \(.title)"' 2> /dev/null || true
 ```
+
+The files marked `stage: release` above are not part of stage 1. `apply.sh release` copies them when the first release is near (part 4.7).
 
 ### 8.2 Stage 2
 

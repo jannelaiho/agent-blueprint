@@ -20,8 +20,8 @@ repo() { mkdir -p "$t/$1"; cd "$t/$1"; git init -q; git commit -q --allow-empty 
 # The command in part 8 and apply.sh give the same files, and each file is well formed.
 mkdir -p "$t/awk/docs"; cd "$t/awk"; cp "$root/agent-blueprint.md" docs/blueprint.md
 sed -n "/^awk -v stage=1/,/docs\/blueprint.md\$/p" docs/blueprint.md > "$t/part8.sh"
-for s in 1 2 3; do sed "1s/stage=1/stage=$s/" "$t/part8.sh" | sh > /dev/null; done
-repo apply; for s in 1 2 3; do sh "$root/apply.sh" $s > /dev/null; save "stage $s"; done
+for s in 1 release 2 3; do sed "1s/stage=1/stage=$s/" "$t/part8.sh" | sh > /dev/null; done
+repo apply; for s in 1 release 2 3; do sh "$root/apply.sh" $s > /dev/null; save "stage $s"; done
 diff -r -x .git "$t/awk" "$t/apply" || bad "part 8 and apply.sh differ"
 n=$(grep -c '^<!-- file: ' docs/blueprint.md); [ "$(git ls-files | wc -l)" -eq $((n + 1)) ] || bad "expected $n files"
 for f in $(git ls-files '*.sh') "$root/apply.sh" "$root/tests/fakegh/new.sh"; do sh -n "$f" || bad "$f"; done
@@ -37,17 +37,24 @@ sh tools/doctor.sh > "$t/doctor" 2> /dev/null || true; grep -q '^## Rules and fi
 ok "the prompts and the rules template agree"
 
 # An update keeps the project's own changes.
-repo update; sh "$root/apply.sh" > /dev/null; save setup
+repo update; sh "$root/apply.sh" > /dev/null
+[ ! -e tools/release.sh ] && [ ! -e .github/workflows/deploy.yml ] || bad "the files for releases came unasked"
+[ ! -e tools/go-back.sh ] && [ ! -e tools/protect-tags.json ] || bad "the files for releases came unasked"
+sh tools/doctor.sh 2> /dev/null | grep -q 'MISSING: .github/workflows/deploy.yml' && bad "doctor.sh asks for a file that comes later"
+save setup; sh "$root/apply.sh" release > /dev/null; [ -f tools/release.sh ] && [ -f .github/workflows/deploy.yml ] || bad "apply.sh release"
+save release
 mkdir "$t/next"; cp "$root/apply.sh" "$t/next/"
 sed -e 's/^merge_as=squash .*/merge_as=squash # NEWER/' -e 's/^api=.*/api=NEWER/' -e 's/^# claim.sh <issue> <branch>:/# NEWER claim.sh/' \
+  -e 's/^# release.sh/# NEWER release.sh/' \
   -e 's/install) todo install ;;/install) NEWER ;;/' -e 's/^\*\*Version [^ ]*/**Version 99/' "$root/agent-blueprint.md" > "$t/next/agent-blueprint.md"
 printf '\n# our own line\n' >> tools/lib.sh
-sed -i.bak 's/install) todo install ;;/install) npm ci ;;/' tools/project.sh; rm tools/project.sh.bak tools/go-back.sh; save own
+sed -i.bak 's/install) todo install ;;/install) npm ci ;;/' tools/project.sh; rm tools/project.sh.bak tools/test-pr.sh; save own
 out=$(sh "$t/next/apply.sh")
 grep -q 'our own line' tools/lib.sh && grep -q NEWER tools/lib.sh || bad "lib.sh was not merged"
+grep -q NEWER tools/release.sh || bad "a file for releases that the project has was not updated"
 grep -q NEWER tools/claim.sh || bad "an untouched file was not updated"
 grep -q 'npm ci' tools/project.sh && ! grep -q NEWER tools/project.sh && [ -f tools/project.sh.new ] || bad "a clash must leave the project's file alone"
-[ ! -e tools/go-back.sh ] && echo "$out" | grep -q 'not here tools/go-back.sh' || bad "a file the project left out came back"
+[ ! -e tools/test-pr.sh ] && echo "$out" | grep -q 'not here tools/test-pr.sh' || bad "a file the project left out came back"
 [ ! -e .github/workflows/release.yml ] || bad "a stage 3 file came unasked"
 sh tools/doctor.sh 2> /dev/null | grep -q 'UNFINISHED: merge tools/project.sh.new' || bad "doctor.sh does not see the unmerged file"
 grep -q 'Version 99' docs/blueprint.md || bad "docs/blueprint.md is old"
@@ -60,6 +67,26 @@ ok "an update merges, and leaves clashes to the project"
 repo older; echo mine > CLAUDE.md; save own; sh "$root/apply.sh" > /dev/null
 [ "$(cat CLAUDE.md)" = mine ] && [ -f CLAUDE.md.new ] || bad "an existing CLAUDE.md was touched"
 ok "an existing project keeps its own files"
+
+# A project with its own tools names the files it doesn't want, now and in every update.
+repo own; mkdir docs; printf '# ours do this\n./tools/\r\n.claude our own hooks\nno/such.file\n.github/workflows/c*.yml' > docs/blueprint-skip
+refuses_none() { [ ! -e tools ] && [ ! -e .claude ] && [ ! -e .github/workflows/ci.yml ] || bad "a file on the skip list came"; }
+out=$(sh "$root/apply.sh"); echo "$out" | grep -q 'skipped  tools/ship-pr.sh' || bad "apply.sh does not say what it skips"
+[ "$(echo "$out" | grep '^CHECK ')" = "CHECK    'no/such.file' in docs/blueprint-skip matches no file of the blueprint" ] || bad "apply.sh must name the lines that match nothing, and only those"
+refuses_none; [ -f CLAUDE.md ] && [ -f docs/project.md ] || bad "the other files are missing"
+save setup; echo ours >> CLAUDE.md; save ours; sed -i.bak 's/^\(# <Project>.*\)/\1 NEWER/' "$t/next/agent-blueprint.md"
+out=$(sh "$t/next/apply.sh" release); refuses_none; echo "$out" | grep -q '^From version' || bad "an update with a skip list is not seen as one"
+grep -q NEWER CLAUDE.md && grep -q '^ours' CLAUDE.md || bad "an update with a skip list does not merge"
+[ -f .github/workflows/deploy.yml ] || bad "a file that is not on the list is missing"
+save updated; mkdir tools; cp "$t/apply/tools/lib.sh" "$t/apply/tools/doctor.sh" tools/
+sh tools/doctor.sh > "$t/doctor" 2> /dev/null || true; ! grep 'MISSING: tools/' "$t/doctor" || bad "doctor.sh misses a file on the skip list"
+grep -q 'MISSING: LICENSE' "$t/doctor" || bad "doctor.sh does not miss a file that is not on the list"
+echo '*' > docs/blueprint-skip; save all; refuses "leaves nothing to copy" sh "$t/next/apply.sh"
+echo tools/lib.sh > docs/blueprint-skip; rm -r tools; save back; sh "$t/next/apply.sh" 1 > /dev/null
+[ -f tools/ship-pr.sh ] && [ ! -e tools/lib.sh ] || bad "a file taken off the skip list does not come back"
+repo third; sh "$root/apply.sh" 3 > /dev/null
+for f in tools/release.sh tools/go-back.sh .github/workflows/deploy.yml .github/workflows/release.yml; do [ -f "$f" ] || bad "stage 3 lacks $f"; done
+ok "a project with its own tools gets only the files it wants"
 
 # Saving the blueprint before the first run does no harm, and somebody else's file stays.
 repo saved; mkdir docs; cp "$root/agent-blueprint.md" docs/blueprint.md; sh "$root/apply.sh" > /dev/null
@@ -185,10 +212,16 @@ sed -i.bak 's/todo [a-z-]* ;;/true ;;/' tools/project.sh; rm tools/project.sh.ba
 printf 'o@users.noreply.github.com\nno AI mention\n' > tools/allowed-authors
 save "chore: first version"; git push -q origin main
 refuses "could not set the 'gate' status" sh tools/setup-github.sh
+mv tools/ship-pr.sh "$t/ship"; refuses "which sets it, is not here" sh tools/setup-github.sh; mv "$t/ship" tools/ship-pr.sh
 ! grep -q '"Protect main"' "$t/gh2/state.json" || bad "rules were made that nothing can pass"
 sed -i.bak -e '/"context": "gate"/d' -e 's/\("integration_id": 15368 }\),/\1/' tools/protect-main.json; rm tools/protect-main.json.bak
 jq . tools/protect-main.json > /dev/null; save "chore: no gate status"; git push -q origin main
 sh tools/setup-github.sh > "$t/log" || { cat "$t/log"; bad "setup-github.sh without gate"; }
+mv tools/ship-pr.sh "$t/ship"; sh tools/setup-github.sh > "$t/log" || bad "a project with its own merge tool can't be set up"; mv "$t/ship" tools/ship-pr.sh
+! grep 'ruleset $' "$t/log" || bad "setup-github.sh reads the tag rules before they are there"
+sh "$root/apply.sh" release > /dev/null; sh tools/setup-github.sh > "$t/log" || { cat "$t/log"; bad "setup-github.sh with the files for releases"; }
+[ "$(jq '[.rulesets[]|select(.target == "tag")]|length' "$FAKE_GH/state.json")" = 1 ] || bad "the version tags are not protected"
+git checkout -q .; git clean -fdq
 sh tools/create-issue.sh feature medium "Say hello" "$t/spec.md" > /dev/null
 branch feat/one; echo 1 > one; save "feat: one"; n=$(change "feat: one"); pass "$n"
 sh tools/ship-pr.sh "$n" > "$t/log" 2>&1 || { cat "$t/log"; bad "ship-pr.sh with a footer and without gate"; }
