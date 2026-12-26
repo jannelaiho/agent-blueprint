@@ -109,3 +109,14 @@ sh tools/test-pr.sh 2 > /dev/null
 sh tools/ship-pr.sh 2 > "$t/log" 2>&1 || { cat "$t/log"; bad ship-pr.sh; }
 grep -q 'MAIN IS GREEN' "$t/log" || bad "no green main"
 ok "a change goes from issue to merge, and only with a review"
+
+# A shallow copy stops instead of giving every change the same id, and works once it has the history.
+repo deep; echo 1 > a; save "feat: a"; git switch -qc feat/x; echo x > x; save "feat: x"; git switch -q main; echo 2 > b; save "feat: b"
+git update-ref refs/remotes/origin/main main; mkdir tools; cp "$t/apply/tools/lib.sh" tools/; real=$(. tools/lib.sh; change_id feat/x)
+git clone -q --depth 1 "file://$t/deep" "$t/thin"; cd "$t/thin"; git fetch -q origin +refs/heads/feat/x:refs/ship/1
+mkdir tools; cp "$t/apply/tools/lib.sh" "$t/apply/tools/affected-tests.sh" "$t/apply/tools/affected-tests.map" tools/
+refuses "lacks the history" sh -c '. tools/lib.sh; change_id refs/ship/1'
+refuses "lacks the history" sh tools/affected-tests.sh refs/ship/1
+[ "$(. tools/lib.sh; whole; change_id refs/ship/1)" = "$real" ] || bad "a shallow copy names the change differently"
+[ "$(sh tools/affected-tests.sh refs/ship/1)" = smoke ] || bad "the slow tests of a change are not found"
+ok "a shallow copy fetches its history before it names a change"

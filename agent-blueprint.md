@@ -1,10 +1,10 @@
 # Agent blueprint
 
-**Version 2.3 (2026-12-26)**
+**Version 2.4 (2026-12-26)**
 
 **Newest version:** <https://github.com/jannelaiho/agent-blueprint>. MIT licence, at the end of this file.
 
-Version 2.3 lets the setup script switch on the blocking of secrets. A running project takes it in with part 3.9 and then runs `sh tools/setup-github.sh` once more. Version 2.2 works from that link, and part 3.9 updates a running project. Version 2.1 added that the owner is notified the moment an agent needs them. Older versions asked questions in running text, had no steps for releases, and only described the scripts. The first ones also lacked public repositories, a protected `main`, a safe commit author and saved decisions. Part 3.3 repairs projects started with them.
+Version 2.4 makes the scripts fetch missing history themselves: in a shallow copy every change got the same id, slow tests were skipped without a word and a release could be called "nothing to do". The prompts and the rules file now also say what goes on after the first release. A running project takes it in with part 3.9. Version 2.3 lets the setup script switch on the blocking of secrets. A running project takes it in with part 3.9 and then runs `sh tools/setup-github.sh` once more. Version 2.2 works from that link, and part 3.9 updates a running project. Version 2.1 added that the owner is notified the moment an agent needs them. Older versions asked questions in running text, had no steps for releases, and only described the scripts. The first ones also lacked public repositories, a protected `main`, a safe commit author and saved decisions. Part 3.3 repairs projects started with them.
 
 How to run a software project where one person sets the direction and AI agents do the building, testing, reviewing and shipping. It fits any codebase. Replace everything in `<angle brackets>` and drop what you don't need.
 
@@ -145,6 +145,9 @@ Set up the project in this order:
 6. Turn the first version into issues. Take the smallest one through the whole flow in part 4.1.
    That ends the first setup. Tell me what was awkward.
 7. Build the first version issue by issue, then prepare the first release as in part 4.7.
+8. After the first release, go on without a new prompt: turn feedback into issues, try the real
+   product each working day with changes (template 7.10), tell me the state as in part 4.12, add a
+   stage of part 3.7 when you feel the problem it solves, and follow part 3.8 when little is built.
 ```
 
 ### 3.3 Prompt for a project that already started
@@ -218,7 +221,8 @@ Go in this order:
    "sh tools/setup-github.sh". This one merge belongs to the setup and needs no question. If main is
    protected already, use the flow it has. Prove the protection as in part 3.6.
 7. Run doctor.sh again. Then tell me in a short table: what was wrong, what you fixed, what you kept
-   as it was and why, and what waits for me.
+   as it was and why, and what waits for me. From then on the routines in parts 3.7, 3.8 and 4.8
+   apply here too.
 ```
 
 ### 3.4 From idea to plan
@@ -707,6 +711,8 @@ This file loads on every call, so it is short. Read a part of the blueprint when
 | release, go back a version or change stored data | blueprint 4.7 |
 | write to the owner | blueprint 4.12 and 7.7 |
 | save something for later agents | blueprint 4.13 and 7.8 |
+| plan a day or a week, or little is being built | blueprint 3.7, 3.8, 4.8 and 7.10 |
+| update the blueprint | blueprint 3.9 |
 
 ## Map
 `<folder>`: <what lives there>. Never edit <generated files> by hand: change <the tool that writes them>.
@@ -1184,11 +1190,18 @@ issues_of() { grep -oiE '(close[sd]?|fix(e[sd])?|resolve[sd]?|related to):? +#[0
 checks() { sed -n 's/.*"context": *"\([^"]*\)".*/\1/p' tools/protect-main.json | grep -vx gate; }
 # Names the content of a change, so that taking in a newer main keeps its review and test record.
 change_id() {
+  from=$(git merge-base origin/main "$1") || fail "this copy lacks the history between main and $1: run git fetch --unshallow origin"
   git diff --binary --full-index --no-renames --no-color --no-ext-diff --no-textconv -U3 --diff-algorithm=myers \
-    --src-prefix=a/ --dst-prefix=b/ "$(git merge-base origin/main "$1")" "$1" |
+    --src-prefix=a/ --dst-prefix=b/ "$from" "$1" |
     sed '/^index /d; s/^@@ .*/@@/' | git hash-object --stdin
 }
+# A shallow copy can't compare a branch with main: every change would get the same id.
+whole() {
+  [ "$(git rev-parse --is-shallow-repository)" = false ] || git fetch -q --unshallow origin ||
+    fail "this copy lacks old history and could not fetch it: run git fetch --unshallow origin"
+}
 fetch_pull() {
+  whole
   git fetch -q origin +refs/heads/main:refs/remotes/origin/main
   if [ "$(pull "$1" '.head.repo.full_name == .base.repo.full_name')" = true ]; then
     git fetch -q origin "+refs/heads/$(pull "$1" .head.ref):refs/ship/$1"
@@ -1292,7 +1305,9 @@ esac
 #   src/booking/* booking calendar      docs/* none
 # "*" also matches subfolders. A file that no line covers gets "smoke".
 set -eu
-git diff --name-only --no-renames "origin/main...${1:-HEAD}" | while IFS= read -r file; do
+from=$(git merge-base origin/main "${1:-HEAD}") ||
+  { echo "STOPPED: this copy lacks the history between main and ${1:-HEAD}: run git fetch --unshallow origin" >&2; exit 1; }
+git diff --name-only --no-renames "$from" "${1:-HEAD}" | while IFS= read -r file; do
   hit=
   while read -r pattern tests; do
     case $pattern in ''|'#'*) continue ;; esac
@@ -1320,11 +1335,11 @@ set -eu; . tools/lib.sh
 [ -z "$(git status --porcelain)" ] || fail "commit your work first"
 fetch_pull "$1"; head=$(git rev-parse HEAD)
 [ "$head" = "$(git rev-parse "refs/ship/$1")" ] || fail "check out the newest commit of pull request $1, and push yours"
-tests=$(sh tools/affected-tests.sh HEAD)
+id=$(change_id HEAD); tests=$(sh tools/affected-tests.sh HEAD)
 for t in $tests; do
   echo "== $t"; sh tools/project.sh slow "$t" || fail "slow test '$t' failed"
 done
-gh api -X POST "$api/issues/$1/comments" --jq .html_url -f body="Slow tests passed: $(change_id HEAD)
+gh api -X POST "$api/issues/$1/comments" --jq .html_url -f body="Slow tests passed: $id
 Ran: $(echo ${tests:-none needed})"
 ```
 
@@ -1341,7 +1356,7 @@ state_of() { # the required checks of commit $1: "gone <name>" (cancelled), "red
   gh api "$api/commits/$1/check-runs?per_page=100" --jq '.check_runs[]|"\(.name)=\(.conclusion)"' > "$tmp/runs"
   checks | while IFS= read -r c; do
     if grep -qxF "$c=success" "$tmp/runs"; then continue; fi
-    case $(grep -F "$c=" "$tmp/runs" | sed 's/.*=//' | sort | head -n 1) in
+    case $(awk -v p="$c=" 'index($0, p) == 1 { print substr($0, length(p) + 1) }' "$tmp/runs" | sort | head -n 1) in
       cancelled) echo "gone $c" ;; failure|timed_out|action_required|skipped) echo "red $c" ;; *) echo "wait $c" ;;
     esac
   done > "$tmp/state"
@@ -1356,7 +1371,7 @@ issues=$(pull "$pr" '.body // ""' | issues_of)
 for u in $(gh api "$api/issues?state=open&labels=priority:%20urgent&per_page=100" --jq '.[]|select(.title=="Urgent: CI failed").number'); do
   echo "$issues" | grep -qx "$u" || no "main is broken: help with issue $u, or wait for it"
 done
-i=0
+i=0; refused=0
 while [ $((i += 1)) -le 90 ]; do
   [ $i = 1 ] || sleep "${WAIT:-20}"
   fetch_pull "$pr"; sha=$(git rev-parse "refs/ship/$pr"); id=$(change_id "$sha")
@@ -1382,7 +1397,8 @@ while [ $((i += 1)) -le 90 ]; do
   state=$(state_of "$sha")
   case $state in red*) no "check '${state#red }' failed" ;; gone*) no "check '${state#gone }' was cancelled: start it again" ;; wait*) continue ;; esac
   gh api -X POST "$api/statuses/$sha" -f state=success -f context=gate -f description="review, tests and rules hold" > /dev/null
-  merged=$(gh api -X PUT "$api/pulls/$pr/merge" -f merge_method="$merge_as" -f sha="$sha" -f commit_title="$title (#$pr)" -f commit_message= --jq .sha) || continue
+  merged=$(gh api -X PUT "$api/pulls/$pr/merge" -f merge_method="$merge_as" -f sha="$sha" -f commit_title="$title (#$pr)" -f commit_message= --jq .sha) ||
+    { [ $((refused += 1)) -lt 3 ] || no "GitHub refused the merge three times: its answer is above"; continue; }
   echo "MERGED: pull request $pr as $merged. Waiting for the checks on main"
   while [ $((i += 1)) -le 180 ]; do
     state=$(state_of "$merged")
@@ -1429,7 +1445,7 @@ esac
 set -eu; . tools/lib.sh
 draft=; commit=
 for a in "$@"; do case $a in --draft) draft=1 ;; *) commit=$a ;; esac; done
-git fetch -q --tags origin +refs/heads/main:refs/remotes/origin/main
+whole; git fetch -q --tags origin +refs/heads/main:refs/remotes/origin/main
 commit=$(git rev-parse "${commit:-origin/main}")
 git merge-base --is-ancestor "$commit" origin/main || fail "$commit is not on main"
 checks | while IFS= read -r c; do
