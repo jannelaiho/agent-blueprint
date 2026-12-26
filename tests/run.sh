@@ -111,9 +111,19 @@ seen=$(sh tools/review-pr.sh show 2 | sed -n 's/^Commit: //p')
 git clone -q --depth 1 --branch feat/hello "file://$(git remote get-url origin | sed 's|^file://||')" "$t/thin-pr"
 [ "$(cd "$t/thin-pr" && sh tools/review-pr.sh show 2 | sed -n 's/^Commit: //p')" = "$seen" ] || bad "review-pr.sh does not work in a shallow copy"
 for v in 'blocking findings' 'no blocking findings'; do
-  review 2 "$v" "$seen" > /dev/null
+  printf '## Independent review\nVerdict: %s\nCommit: %s\n' "$v" "$seen" > "$t/review.md"
+  case $v in no*)
+    refuses "earlier reviews had blocking findings" sh tools/review-pr.sh post 2 "$t/review.md"
+    sh tools/review-pr.sh show 2 > "$t/log"; [ "$(grep -c 'Verdict: blocking findings' "$t/log")" = 2 ] && grep -q 'a second finding' "$t/log" && [ "$(grep -c '^Commit: ' "$t/log")" = 1 ] || bad "review-pr.sh does not show all earlier findings"
+    cp "$t/review.md" "$t/copy.md"; echo "Settled: <finding>, <how>" >> "$t/copy.md"
+    refuses "earlier reviews had blocking findings" sh tools/review-pr.sh post 2 "$t/copy.md"
+    echo "Settled: the greeting, fixed in the description" >> "$t/review.md" ;; esac
+  sh tools/review-pr.sh post 2 "$t/review.md" > /dev/null
+  [ "$v" != 'blocking findings' ] || { echo "a second finding" >> "$t/review.md"; sh tools/review-pr.sh post 2 "$t/review.md" > /dev/null; }
   case $v in no*) refuses "run test-pr.sh" sh tools/ship-pr.sh 2 ;; *) refuses "fix the findings" sh tools/ship-pr.sh 2 ;; esac
 done
+grep -v '^Settled' "$t/review.md" > "$t/copy.md"; sh tools/review-pr.sh post 2 "$t/copy.md" > /dev/null || bad "a settled finding came back"
+! sh tools/review-pr.sh show 2 | grep 'Blocking findings since' || bad "review-pr.sh shows settled findings"
 sh tools/test-pr.sh 2 > /dev/null
 sh tools/ship-pr.sh 2 > "$t/log" 2>&1 || { cat "$t/log"; bad ship-pr.sh; }
 grep -q 'MAIN IS GREEN' "$t/log" || bad "no green main"
