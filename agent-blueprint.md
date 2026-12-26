@@ -1,10 +1,10 @@
 # Agent blueprint
 
-**Version 2.4 (2026-12-26)**
+**Version 2.5 (2026-12-27)**
 
 **Newest version:** <https://github.com/jannelaiho/agent-blueprint>. MIT licence, at the end of this file.
 
-Version 2.4 makes the scripts fetch missing history themselves: in a shallow copy every change got the same id, slow tests were skipped without a word and a release could be called "nothing to do". The prompts and the rules file now also say what goes on after the first release. A running project takes it in with part 3.9. Version 2.3 lets the setup script switch on the blocking of secrets. A running project takes it in with part 3.9 and then runs `sh tools/setup-github.sh` once more. Version 2.2 works from that link, and part 3.9 updates a running project. Version 2.1 added that the owner is notified the moment an agent needs them. Older versions asked questions in running text, had no steps for releases, and only described the scripts. The first ones also lacked public repositories, a protected `main`, a safe commit author and saved decisions. Part 3.3 repairs projects started with them.
+Version 2.5 lets only Markdown under `docs/` or in the top folder merge without a review. A site or a script under `docs/` and Markdown elsewhere, such as a prompt, counted as documents too, and merged unreviewed and unreleased. A running project takes it in with part 3.9. If its product is itself Markdown in those places, it narrows `docs` in `tools/lib.sh`. Version 2.4 makes the scripts fetch missing history themselves: in a shallow copy every change got the same id, slow tests were skipped without a word and a release could be called "nothing to do". The prompts and the rules file now also say what goes on after the first release. A running project takes it in with part 3.9. Version 2.3 lets the setup script switch on the blocking of secrets. A running project takes it in with part 3.9 and then runs `sh tools/setup-github.sh` once more. Version 2.2 works from that link, and part 3.9 updates a running project. Version 2.1 added that the owner is notified the moment an agent needs them. Older versions asked questions in running text, had no steps for releases, and only described the scripts. The first ones also lacked public repositories, a protected `main`, a safe commit author and saved decisions. Part 3.3 repairs projects started with them.
 
 How to run a software project where one person sets the direction and AI agents do the building, testing, reviewing and shipping. It fits any codebase. Replace everything in `<angle brackets>` and drop what you don't need.
 
@@ -436,7 +436,7 @@ sh tools/ship-pr.sh 13
 - **Blocking** means a fault a user or developer would hit, a broken project rule, a test that doesn't test what it claims, or a false statement about what was checked.
 - No findings about style. A formatter does that.
 - One review is normal. Add a second for risky changes (security, saved data, payments, how versions talk to each other, CI and release tools), or when the first found blocking faults that needed real changes.
-- Changes to documents alone need green CI but no review. Changes to the agents' own rules do need one.
+- Changes to documents alone need green CI but no review. A document is a Markdown file under `docs/` or in the top folder. Anything else under `docs/`, such as a site or a script, is code, and so is Markdown elsewhere, such as a prompt. The pattern is `docs` in `tools/lib.sh`. Changes to the agents' own rules do need a review.
 - A reviewer that can post does so itself with `review-pr.sh post`. A reviewer without access hands its file over, and it is posted unchanged.
 - After solving a conflict by hand, compare the result with both sides, because a lost line can pass every check. A solution that changes code gets a review of that part.
 - After fixes, the reviewer reads only what changed and posts a new verdict. The author never writes or carries over a verdict.
@@ -1168,6 +1168,9 @@ esac
 # Shared by the other scripts. Uses only GitHub's REST API, because some agent machines allow nothing else.
 api='repos/{owner}/{repo}'
 merge_as=squash # or merge, if the project keeps every commit. After a change run setup-github.sh again
+# Documents: they merge without a review or slow tests, and make no release. Other files under docs/ are code, and
+# so is Markdown elsewhere. Narrow this if the product itself is Markdown under docs/ or in the top folder.
+docs='^docs/.*\.md$|^[^/]*\.md$'
 trusted='select(.author_association|IN("OWNER","MEMBER","COLLABORATOR"))|.body'
 fail() { echo "STOPPED: $*" >&2; exit 1; }
 pull() { gh api "$api/pulls/$1" --jq "$2"; }
@@ -1303,7 +1306,7 @@ esac
 ```sh
 #!/bin/sh
 # Prints the slow tests for the files that changed since main. tools/affected-tests.map has one pattern a line:
-#   src/booking/* booking calendar      docs/* none
+#   src/booking/* booking calendar      docs/*.md none
 # "*" also matches subfolders. A file that no line covers gets "smoke".
 set -eu
 from=$(git merge-base origin/main "${1:-HEAD}") ||
@@ -1323,7 +1326,7 @@ done | grep -vx none | sort -u || true
 ```text
 # pattern, then slow tests, or none
 *.md none
-docs/* none
+docs/*.md none
 .github/* none
 ```
 
@@ -1382,8 +1385,8 @@ while [ $((i += 1)) -le 90 ]; do
   if grep -vx tools/affected-tests.map "$tmp/files" | grep -qE '^(\.github|\.claude|tools)/' || [ "$(pull "$pr" '.head.repo.full_name == .base.repo.full_name')" != true ]; then
     [ "$ok" = "$id" ] || no "the owner decides this one. After a yes: ship-pr.sh $pr --owner-ok $id"
   fi
-  # Documents need no review or slow tests, but the agents' own rules do.
-  if grep -qvE '^docs/|\.md$' "$tmp/files" || grep -qE '(CLAUDE|AGENTS)\.md$|^\.claude/|^docs/(blueprint|project)\.md$' "$tmp/files"; then
+  # Documents need no review or slow tests, but the agents' own rules do. lib.sh says what a document is.
+  if grep -qvE "$docs" "$tmp/files" || grep -qE '(CLAUDE|AGENTS)\.md$|^\.claude/|^docs/(blueprint|project)\.md$' "$tmp/files"; then
     gh api "$api/pulls/$pr/reviews?per_page=100" --jq "[.[]|$trusted|select(startswith(\"## Independent review\"))]|last // \"\"" | tr -d '\r' > "$tmp/review"
     grep -qxF "Change: $id" "$tmp/review" || no "it needs an independent review of change $id"
     grep -qx 'Verdict: no blocking findings' "$tmp/review" || no "fix the findings, then get a new verdict"
@@ -1457,7 +1460,7 @@ last=$(gh api "$api/releases?per_page=100" --jq '[.[]|select(.draft|not)|.tag_na
 if [ -n "$last" ]; then
   git rev-parse -q --verify "refs/tags/$last" > /dev/null || fail "tag $last is missing here"
   if ! git merge-base --is-ancestor "$last" "$commit"; then echo "$last is newer than $commit: nothing to do"; exit 0; fi
-  if [ -z "${NEXT:-}" ] && ! git diff --name-only "$last" "$commit" | grep -qvE '^(docs|tests|tools|\.github|\.claude)/|\.md$'; then
+  if [ -z "${NEXT:-}" ] && ! git diff --name-only "$last" "$commit" | grep -qvE "$docs|^(tests|tools|\.github|\.claude)/"; then
     echo "nothing for users since $last. If $last is not live, start deploy.yml with it"; exit 0
   fi
   next=${NEXT:-${last%.*}.$((${last##*.} + 1))}
