@@ -132,3 +132,13 @@ git switch -q --detach origin/main; echo newer > newer.txt; save "feat: somethin
 sh tools/ship-pr.sh "$pr" --owner-ok "$seen" > "$t/log" 2>&1 || { cat "$t/log"; bad "a newer main must keep the review, the test record and the yes"; }
 grep -q 'took in the newest main' "$t/log" || bad "the newer main was not taken in"
 ok "records survive a newer main, but not moved code"
+
+# What the comparison says about odd commits, in a copy that has only main.
+git clone -q "file://$t/gh/repo.git" "$t/fresh"; cd "$t/fresh"; . "$t/gh/work/tools/lib.sh"
+! git cat-file -e "$seen" 2> /dev/null || bad "this copy should not have the reviewed commit yet"
+covers "$seen" "$(git rev-parse HEAD)" || bad "a commit that is only on GitHub was not fetched"
+for c in '' HEAD "$(printf '%040d' 0)"; do ! covers "$c" "$(git rev-parse HEAD)" || bad "'$c' is not a reviewed commit"; done
+git switch -qc mine; echo mine > both.txt; save mine; mine=$(git rev-parse HEAD)
+git switch -q --detach origin/main; echo theirs > both.txt; save theirs; git update-ref refs/remotes/origin/main HEAD
+! covers "$mine" "$(git rev-parse HEAD)" || bad "a conflict needs a new review"
+ok "odd commits and conflicts do not count as reviewed"

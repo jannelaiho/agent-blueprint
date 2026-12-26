@@ -4,7 +4,7 @@
 
 **Newest version:** <https://github.com/jannelaiho/agent-blueprint>. MIT licence, at the end of this file.
 
-Version 2.4 closes a hole in the merge gate: code moved to a similar place after the review still counted as reviewed. A running project takes it in with part 3.9. Its open pull requests then need one more review and test record, because those now name a commit. The scripts need git 2.38 or newer. Version 2.3 lets the setup script switch on the blocking of secrets. A running project takes it in with part 3.9 and then runs `sh tools/setup-github.sh` once more. Version 2.2 works from that link, and part 3.9 updates a running project. Version 2.1 added that the owner is notified the moment an agent needs them. Older versions asked questions in running text, had no steps for releases, and only described the scripts. The first ones also lacked public repositories, a protected `main`, a safe commit author and saved decisions. Part 3.3 repairs projects started with them.
+Version 2.4 closes a hole in the merge gate: code moved to a similar place after the review still counted as reviewed. A running project takes it in with part 3.9. Its open branches then merge the newest `main` before anything else, and get one more review and test record, because those now name a commit. The scripts need git 2.38 or newer. Version 2.3 lets the setup script switch on the blocking of secrets. A running project takes it in with part 3.9 and then runs `sh tools/setup-github.sh` once more. Version 2.2 works from that link, and part 3.9 updates a running project. Version 2.1 added that the owner is notified the moment an agent needs them. Older versions asked questions in running text, had no steps for releases, and only described the scripts. The first ones also lacked public repositories, a protected `main`, a safe commit author and saved decisions. Part 3.3 repairs projects started with them.
 
 How to run a software project where one person sets the direction and AI agents do the building, testing, reviewing and shipping. It fits any codebase. Replace everything in `<angle brackets>` and drop what you don't need.
 
@@ -339,7 +339,8 @@ new=$(mktemp -d) && git clone -q --depth 1 https://github.com/jannelaiho/agent-b
 2. Merge each `.new` file it names into the project's own one, then delete it. Look at `git diff`: a merge without a conflict can still be wrong. The project's decisions win over the blueprint.
 3. If `tools/setup-github.sh` changed, run it again on `main` after the merge. If the check names or protection rules changed, `setup-github.sh` won't change a ruleset that already exists. Compare it with `tools/protect-main.json`, and ask the owner before loosening anything.
 4. Run `sh tools/doctor.sh` and `sh tools/project.sh check`, and send the update through the normal flow in a pull request of its own. If it changes `tools/`, `.claude/` or `.github/`, the owner gives a yes, as always.
-5. Tell the owner in a few lines what is new for them.
+5. After the merge, every open branch merges the newest `main` before its next step. Until then it runs the old scripts, and their records may not count.
+6. Tell the owner in a few lines what is new for them.
 
 To change the blueprint itself, open a pull request in its repository, not in the project's copy. The update compares with that copy, so an edit there can hide a change of yours and lose it.
 
@@ -1376,7 +1377,8 @@ while [ $((i += 1)) -le 90 ]; do
     covers "$(sed -n 's/^Commit: //p' "$tmp/review" | head -n 1)" "$sha" || no "it needs an independent review of commit $sha"
     grep -qx 'Verdict: no blocking findings' "$tmp/review" || no "fix the findings, then get a new verdict"
     gh api "$api/issues/$pr/comments?per_page=100" --jq ".[]|$trusted" | tr -d '\r' | sed -n 's/^Slow tests passed: //p' > "$tmp/tested"
-    tested=; while IFS= read -r c; do ! covers "$c" "$sha" || tested=1; done < "$tmp/tested"
+    tested=; ! grep -qxF "$sha" "$tmp/tested" || tested=1
+    [ -n "$tested" ] || while IFS= read -r c; do ! covers "$c" "$sha" || tested=1; done < "$tmp/tested"
     [ -n "$tested" ] || no "run test-pr.sh $pr"
   fi
   if ! git merge-base --is-ancestor origin/main "$sha"; then
@@ -1503,6 +1505,7 @@ set -eu; . tools/lib.sh
 note() { echo "- $*"; }
 git fetch -q --tags origin 2> /dev/null || note "could not reach the repository's origin"
 [ "$(git rev-parse --is-shallow-repository)" = false ] && all=1 || { all=; note "this copy lacks old history: run git fetch --unshallow, then this again"; }
+git merge-tree --write-tree HEAD HEAD > /dev/null 2>&1 || note "RISK: this git is too old to compare commits: install 2.38 or newer"
 echo "## Repository"
 gh api "$api" --jq '"- \(.full_name) is \(if .private then "PRIVATE" else "public" end), main branch \(.default_branch)"' 2> /dev/null || note "GitHub did not answer"
 active=$(gh api "$api/rules/branches/main" --jq '.[].type' 2> /dev/null || true)
