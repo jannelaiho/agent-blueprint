@@ -1415,7 +1415,7 @@ while [ $((i += 1)) -le 90 ]; do
     gh api "$api/pulls/$pr/reviews?per_page=100" --jq "[.[]|$trusted|select(startswith(\"## Independent review\"))]|last // \"\"" | tr -d '\r' > "$tmp/review"
     covers "$(sed -n 's/^Commit: //p' "$tmp/review" | head -n 1)" "$sha" || no "it needs an independent review of commit $sha"
     grep -qx 'Verdict: no blocking findings' "$tmp/review" || no "fix the findings, then get a new verdict"
-    comments "$pr" | sed -n 's/^Slow tests passed: //p' > "$tmp/tested"
+    comments "$pr" > "$tmp/comments"; sed -n 's/^Slow tests passed: //p' "$tmp/comments" > "$tmp/tested"
     tested=; ! grep -qxF "$sha" "$tmp/tested" || tested=1
     [ -n "$tested" ] || while IFS= read -r c; do ! covers "$c" "$sha" || tested=1; done < "$tmp/tested"
     [ -n "$tested" ] || no "run test-pr.sh $pr"
