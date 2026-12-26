@@ -12,7 +12,7 @@ place where it is edited. Projects hold copies as `docs/blueprint.md` and update
 - **Commits:** `type: what changed`. Use the author of the existing commits. No mention of AI, no co-author lines.
 - **Never push to `main`.** One branch and one pull request per change. An agent that didn't write the change reviews
   it. Then squash merge when the `check` job is green.
-- **Every change raises the version** at the top of `agent-blueprint.md`, with a line on what is new for a project
+- **Every change to `agent-blueprint.md` or `apply.sh` raises the version** at the top of `agent-blueprint.md`, with a line on what is new for a project
   that updates.
 - **Scripts live only inside `agent-blueprint.md`,** under `<!-- file: PATH stage: N -->`. No line in them may start
   with three backticks.
