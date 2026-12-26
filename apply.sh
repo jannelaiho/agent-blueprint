@@ -54,7 +54,7 @@ if [ -f docs/blueprint.md ]; then
   [ "$(head -n 1 docs/blueprint.md)" = "# Agent blueprint" ] || fail "docs/blueprint.md is something else: give it another name first"
   from=$(version docs/blueprint.md)
   if ! grep -q '^<!-- file: ' docs/blueprint.md; then echo "The saved blueprint is from before version 2: follow part 3.3 of the new one, not 3.9"
-  elif grep -qs '^change_id() {' tools/lib.sh; then
+  elif grep -qs '^fetch_pull() {' tools/lib.sh; then
     known=1; clean
     if cmp -s docs/blueprint.md "$src/agent-blueprint.md" && [ -z "$want" ]; then
       echo "Already at version $to. If its files were never copied, delete docs/blueprint.md, commit and run this again"; exit 0
