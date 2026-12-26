@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Stand-in for GitHub: `gh api` over a local bare repository. State: $FAKE_GH/state.json, repo: $FAKE_GH/repo.git"""
+"""Stand-in for GitHub: `gh api` over a local bare repository. State: $FAKE_GH/state.json, repo: $FAKE_GH/repo.git
+Trouble a test can order in the state:
+  refuse: a list with an answer for each coming merge: "ok", "no", "no+main" (refused while main moves on),
+          "replaced" or "cancelled" (merged, but its check on main is cancelled, with or without a newer commit)
+  older:  {commit: conclusions of earlier runs of its check}     slow: {commit: reads until its check is done}
+  a workflow run with "left": reads until it is completed"""
 import sys,os,json,re,subprocess,tempfile,shutil,time,fcntl
 import yaml
 R=os.environ['FAKE_GH'];G=R+'/repo.git';SF=R+'/state.json'
@@ -71,6 +76,13 @@ def sync():
             t=git('show',f'{h}:.github/workflows/release.yml',check=False)
             if not t.returncode and 'release.yml' not in S['disabled'] and res=='success':
                 run_wf('release.yml',{'github.event.workflow_run.head_sha':h,'event':'workflow_run'},h)
+def move_main(msg,cwd=None):
+    """a commit on main that does not come through this pull request"""
+    d=tempfile.mkdtemp(); git('clone','-q',G,d+'/w',cwd=R); w=d+'/w'
+    open(w+'/moved.txt','a').write(msg+'\n'); git('add','-A',cwd=w)
+    git('-c','user.email=o@users.noreply.github.com','-c','user.name=Owner','commit','-qm',msg,cwd=w)
+    r=git('push','-q','origin','HEAD:main',cwd=w,check=False,env={'FAKE_SERVER':'1'}); assert not r.returncode,r.stderr
+    shutil.rmtree(d)
 def pullj(n):
     p=S['pulls'][str(n)]
     return dict(number=int(n),state=p['state'],draft=p.get('draft',False),title=p['title'],body=p['body'],user={'login':p['user']},html_url=f'https://github.com/o/r/pull/{n}',head={'ref':p['branch'],'sha':p.get('sha'),'repo':{'full_name':p.get('repo','o/r')}},base={'ref':'main','repo':{'full_name':'o/r'}},merged=p.get('merged',False))
@@ -105,13 +117,13 @@ def api(m,path,f):
             out.append(dict(number=int(n),title=i['title'],body=i['body'],state=i['state'],labels=[{'name':l} for l in i['labels']]))
         return out[::-1]
     if a[0]=='issues' and len(a)==2:
-        i=S['issues'].get(a[1]) or die(404,'Not Found')
+        i=S['issues'].get(a[1]) or S['pulls'].get(a[1]) or die(404,'Not Found')
         if m=='PATCH': i.update(f)
-        return dict(number=int(a[1]),title=i['title'],body=i['body'],state=i['state'],html_url=f"https://github.com/o/r/issues/{a[1]}")
+        return dict(number=int(a[1]),title=i['title'],body=i['body'],state=i['state'],comments=len(i.get('comments',[])),html_url=f"https://github.com/o/r/issues/{a[1]}")
     if a[0]=='issues' and a[2]=='comments':
         i=S['issues'].get(a[1]) or S['pulls'].get(a[1]) or die(404,'Not Found'); i.setdefault('comments',[])
         if m=='POST': i['comments'].append(f['body']); return dict(html_url=f"https://github.com/o/r/issues/{a[1]}#c{len(i['comments'])}")
-        return [dict(body=b,author_association='OWNER',user={'login':'owner'}) for b in i['comments']]
+        return [dict(body=b,author_association='OWNER',user={'login':'owner'}) for b in i['comments'][(int(q.get('page',1))-1)*int(q.get('per_page',30)):][:min(100,int(q.get('per_page',30)))]]
     if a[0]=='pulls' and len(a)==1:
         if m=='POST':
             if any(x['state']=='open' and x['branch']==f['head'] for x in S['pulls'].values()): die(422,'A pull request already exists')
@@ -135,6 +147,10 @@ def api(m,path,f):
                 have={c for c in ctx if (c=='gate' and S['status'].get(h)) or (c==job(h) and S['runs'].get('pr:'+h)=='success')}
                 if set(ctx)-have: die(405,f'Required status check "{(set(ctx)-have).pop()}" is expected.')
                 if git('merge-base','--is-ancestor','main',h,check=False).returncode: die(405,'branch is not up to date')
+            order=S['refuse'].pop(0) if sq and S.get('refuse') else 'ok'
+            if order.startswith('no'):
+                if order=='no+main': move_main('chore: something else')
+                die(405,'Base branch was modified. Review and try the merge again.')
             d=tempfile.mkdtemp(); git('clone','-q',G,d+'/w',cwd=R); w=d+'/w'; git('config','user.email','o@users.noreply.github.com',cwd=w); git('config','user.name','Owner',cwd=w)
             git('checkout','-q','main' if sq else x['branch'],cwd=w)
             r=git('merge','--no-edit',*(['--squash'] if sq else []),'origin/'+(x['branch'] if sq else 'main'),cwd=w,check=False)
@@ -146,10 +162,18 @@ def api(m,path,f):
                 x.update(state='closed',merged=True); git('update-ref','-d','refs/heads/'+x['branch'])
                 for k in re.findall(r'(?i)(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):? +#(\d+)',x['body'] or ''): 
                     if k in S['issues']: S['issues'][k]['state']='closed'
+                if order in('replaced','cancelled'): S['runs']['main:'+sha]='cancelled'
+                if order=='replaced': move_main('fix: merged right after')
             sync(); return dict(sha=sha,merged=True)
     if a[0]=='commits':
-        h=ref(a[1]) or a[1]; out=[dict(name=job(h),app={'id':15368,'slug':'github-actions'},status='completed',conclusion=S['runs'][k+h]) for k in('main:','pr:') if k+h in S['runs']][:1]
-        return dict(check_runs=out)
+        h=ref(a[1]) or a[1]
+        if len(a)==2: return dict(sha=h)
+        done=next((S['runs'][k+h] for k in('main:','pr:') if k+h in S['runs']),None)
+        if done is None: return dict(check_runs=[])
+        left=S.get('slow',{}).get(h,0)
+        if left: S['slow'][h]=left-1; done=None
+        ends=S.get('older',{}).get(h,[])+[done]
+        return dict(check_runs=[dict(id=i,name=job(h),app={'id':15368,'slug':'github-actions'},status='completed' if c else 'in_progress',conclusion=c) for i,c in enumerate(ends,1)][::-1])
     if a[0]=='statuses': S['status'][a[1]]=f['state']; return f
     if a[0]=='releases':
         rel=lambda r:dict(r,html_url='https://github.com/o/r/releases/tag/'+r['tag_name'])
@@ -172,9 +196,17 @@ def api(m,path,f):
         if ref('main') and git('cat-file','-e',f'main:.github/workflows/{wf}',check=False).returncode: die(404,'Not Found')
         if a[3]=='disable': S['disabled'].append(wf); return None
         if a[3]=='enable': S['disabled']=[x for x in S['disabled'] if x!=wf]; return None
-        if a[3]=='runs': return dict(workflow_runs=[r for r in S['wruns'] if r['path']==wf])
+        if a[3]=='runs':
+            for x in S['wruns']:
+                if x['path']==wf and x.get('left'):
+                    x['left']-=1
+                    if not x['left']: x.update(status='completed',conclusion='success')
+            return dict(workflow_runs=[r for r in S['wruns'] if r['path']==wf])
         if a[3]=='dispatches':
-            i=f.get('inputs',{}); save(); run_wf(wf,{'inputs.version':i.get('version'),'inputs.going_back':i.get('going_back'),'event':'workflow_dispatch','main':True},ref('main')); return None
+            i=f.get('inputs',{})
+            if not all(isinstance(v,str) for v in i.values()): die(422,'inputs are sent as strings here')
+            if 'going_back' in i: i['going_back']=i['going_back']=='true'
+            save(); run_wf(wf,{'inputs.version':i.get('version'),'inputs.going_back':i.get('going_back'),'event':'workflow_dispatch','main':True},ref('main')); return None
     if p=='actions/runs': return dict(workflow_runs=S['wruns'])
     die(404,'fake gh does not know '+m+' '+p)
 def main():

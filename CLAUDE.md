@@ -12,6 +12,10 @@ place where it is edited. Projects hold copies as `docs/blueprint.md` and update
 - **Commits:** `type: what changed`. Use the author of the existing commits. No mention of AI, no co-author lines.
 - **Never push to `main`.** One branch and one pull request per change. An agent that didn't write the change reviews
   it. Then squash merge when the `check` job is green.
+- **Use the blueprint's own scripts here,** from the top folder: `sh tests/own.sh open-pr 12 "fix: ..." body.md`, then
+  `review-pr show 13`, `review-pr post 13 review.md`, `test-pr 13` and `ship-pr 13` in the same way. It writes them to
+  `tools/`, which git ignores in your copy. `ship-pr` lets a change to other documents through without a review, but
+  the rule above still holds for them.
 - **Every change to `agent-blueprint.md` or `apply.sh` raises the version** at the top of `agent-blueprint.md`, with a line on what is new for a project
   that updates.
 - **Scripts live only inside `agent-blueprint.md`,** under `<!-- file: PATH stage: N -->`. No line in them may start

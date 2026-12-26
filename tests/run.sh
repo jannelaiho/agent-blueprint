@@ -112,6 +112,95 @@ sh tools/ship-pr.sh 2 > "$t/log" 2>&1 || { cat "$t/log"; bad ship-pr.sh; }
 grep -q 'MAIN IS GREEN' "$t/log" || bad "no green main"
 ok "a change goes from issue to merge, and only with a review"
 
+# A claim counts also behind a hundred other comments.
+fake() { jq "$1" "$t/gh/state.json" > "$t/state"; cp "$t/state" "$t/gh/state.json"; } # changes what GitHub holds
+now() { jq -r "$1" "$t/gh/state.json"; }
+sh tools/create-issue.sh bug low "Much talk" "$t/spec.md" > /dev/null; n=$(now .n)
+fake ".issues[\"$n\"].comments = [range(100) | \"talk\"]"
+sh tools/claim.sh "$n" fix/first > /dev/null || bad "a claim behind 100 comments does not count"
+refuses "already claimed by fix/first" sh tools/claim.sh "$n" fix/second
+sh tools/claim.sh "$n" fix/first release > /dev/null; sh tools/claim.sh "$n" fix/second > /dev/null || bad "a claim that was given back still counts"
+ok "claims are found behind a hundred comments"
+
+# A refused merge, and a check on main that was replaced.
+ready() { # name: a reviewed and tested pull request, its number in $pr
+  sh tools/create-issue.sh feature medium "$1" "$t/spec.md" > /dev/null; issue=$(now .n)
+  git fetch -q origin; git switch -qc "feat/$1" origin/main; echo "$1" > "$1.txt"; save "feat: $1"
+  sh tools/open-pr.sh "$issue" "feat: $1" "$t/spec.md" > /dev/null; pr=$(now .n)
+  printf '## Independent review\nVerdict: no blocking findings\nChange: %s\n' "$(sh tools/review-pr.sh show "$pr" | sed -n 's/^Change: //p')" > "$t/review.md"
+  sh tools/review-pr.sh post "$pr" "$t/review.md" > /dev/null; sh tools/test-pr.sh "$pr" > /dev/null
+}
+ships() { sh tools/ship-pr.sh "$pr" > "$t/log" 2>&1 && grep -q 'MAIN IS GREEN' "$t/log" || { cat "$t/log"; bad "$*"; }; }
+ready refused; fake '.refuse = ["no", "no", "no", "ok"]'
+refuses "refused the merge three times" sh tools/ship-pr.sh "$pr"
+[ "$(now .refuse[0])" = ok ] && [ "$(now ".pulls[\"$pr\"].state")" = open ] || bad "it did not stop after three refusals"
+fake '.refuse = ["no", "no+main", "no", "no"]'; ships "refusals before a newer main still count"
+grep -q 'took in the newest main' "$t/log" || bad "it did not take in the newer main"
+ready again; h=$(git rev-parse HEAD)
+fake ".older[\"$h\"] = [\"cancelled\"] | .slow[\"$h\"] = 2"; ships "a cancelled run hides the new one"
+ready newest; h=$(git rev-parse HEAD); fake ".older[\"$h\"] = [\"failure\", \"success\", \"cancelled\"] | .slow[\"$h\"] = 0"; ships "an older failure still counts"
+ready replaced; fake '.refuse = ["replaced"]'; ships "it did not follow the newer main"
+grep -q 'following' "$t/log" || bad "the check on main was not replaced"
+ready cancelled; fake '.refuse = ["cancelled"]'; refuses "Start the CI workflow on main again" sh tools/ship-pr.sh "$pr"
+ok "a refused merge stops, and a replaced check is followed to the newest main"
+
+# Releases, from the first draft to going back a version.
+land() { git switch -q main; git fetch -q origin; git reset -q --hard origin/main; echo "$2" > "$1"; save "$2"; FAKE_SERVER=1 git push -q origin main; gh api 'repos/{owner}/{repo}' > /dev/null; }
+runs() { now "[.wruns[] | select(.path == \"$1\")] | $2"; }
+versions() { now '[.releases[] | select(.draft | not).tag_name] | join(" ")'; }
+land start.txt "feat: start"
+sh tools/release.sh --draft > /dev/null; sh tools/release.sh --draft > /dev/null
+[ "$(now '[.releases[] | "\(.tag_name) \(.draft)"] | join(",")')" = "v0.1.0 true" ] || bad "expected one draft of v0.1.0"
+[ "$(runs deploy.yml length)" = 0 ] || bad "a draft went live"
+gh api -X PATCH "repos/{owner}/{repo}/releases/$(now '.releases[0].id')" -F draft=false > /dev/null
+[ "$(runs deploy.yml 'last.display_title')" = "Deploy v0.1.0" ] || bad "the published draft was not deployed"
+mkdir -p docs; land docs/note.md "docs: a note"
+sh tools/release.sh | grep -q '^nothing for users since v0.1.0' || bad "documents alone made a release"
+land one.txt "feat: one"; land two.txt "feat: two"
+git clone -q --depth 1 "file://$t/gh/repo.git" "$t/thin-release"
+(cd "$t/thin-release" && sh tools/release.sh) > "$t/log" 2>&1 || { cat "$t/log"; bad "release.sh in a shallow copy"; }
+[ "$(versions)" = "v0.1.0 v0.1.1" ] || { cat "$t/log"; bad "a shallow copy did not release v0.1.1"; }
+[ "$(now '.releases[-1].body')" = "$(printf -- '- docs: a note\n- feat: one\n- feat: two')" ] || bad "the notes of v0.1.1 are not what was merged"
+[ "$(runs deploy.yml 'last | "\(.display_title) \(.conclusion)"')" = "Deploy v0.1.1 success" ] || bad "v0.1.1 was not deployed"
+sh tools/release.sh | grep -q '^nothing for users since v0.1.1' || bad "the same commit was released twice"
+fake '.releases += [{tag_name: "v0.1.9", draft: false, id: 9}, {tag_name: "v0.1.10", draft: false, id: 10}]'
+git tag v0.1.9 v0.1.1; git tag v0.1.10 v0.1.1; git push -q origin v0.1.9 v0.1.10; land three.txt "feat: three"
+sh tools/release.sh --draft > /dev/null; [ "$(now '.releases[-1].tag_name')" = v0.1.11 ] || bad "v0.1.11 comes after v0.1.10"
+NEXT=v0.2.0 sh tools/release.sh > /dev/null; [ "$(runs deploy.yml 'last.display_title')" = "Deploy v0.2.0" ] || bad "NEXT does not choose the number"
+land red.txt "feat: red"; fake ".runs[\"main:$(git rev-parse HEAD)\"] = \"failure\""; refuses "has not passed" sh tools/release.sh
+ok "a release takes the next number, and only for users and with green checks"
+
+refuses "Not Found" sh tools/go-back.sh v9.9.9
+sh tools/go-back.sh v0.1.0 > "$t/log"; grep -q 'no automatic releases to pause' "$t/log" || bad "go-back.sh without automatic releases"
+git switch -q main; sh "$root/apply.sh" 3 > /dev/null; save "chore: automatic releases"; FAKE_SERVER=1 git push -q origin main
+land four.txt "feat: four"; [ "$(runs deploy.yml 'last.display_title')" = "Deploy v0.2.1" ] || bad "a merge was not released by itself"
+fake '.wruns += [{id: 900, path: "release.yml", status: "in_progress", left: 2}, {id: 901, path: "deploy.yml", status: "in_progress", left: 3}]'
+sh tools/go-back.sh v0.1.1 > /dev/null
+[ "$(now '[.wruns[] | select(.id == 900 or .id == 901).status] | join(" ")')" = "completed completed" ] || bad "go-back.sh did not wait for running releases"
+[ "$(runs deploy.yml 'last | "\(.display_title) \(.conclusion)"')" = "Deploy v0.1.1 success" ] || bad "the older version was not deployed"
+runs deploy.yml 'last.log' | grep -q 'project.sh deploy production' || bad "nothing was deployed"
+if runs deploy.yml 'last.log' | grep -q 'project.sh migrate'; then bad "going back changed the data"; fi
+[ "$(now '.disabled | join(" ")')" = release.yml ] || bad "automatic releases were not paused"
+before=$(versions); land fix.txt "fix: the fault"; [ "$(versions)" = "$before" ] || bad "a release went out during the pause"
+sh tools/go-back.sh resume > /dev/null
+[ "$(now '.disabled | length')" = 0 ] && [ "$(runs deploy.yml 'last.display_title')" = "Deploy v0.2.2" ] || bad "resume did not release the fix"
+n=$(runs deploy.yml length); fake '.wruns += [{id: 902, path: "deploy.yml", status: "in_progress", left: 999}]'
+refuses "deploy.yml is still running" sh tools/go-back.sh v0.1.1; [ "$(runs deploy.yml length)" = $((n + 1)) ] || bad "it deployed beside a running deployment"
+ok "going back pauses releases, waits, and leaves the data alone"
+
+# The blueprint's repository uses its own scripts.
+sh "$root/tests/fakegh/new.sh" "$t/own"; cd "$t/own/work"; export FAKE_GH="$t/own"
+mkdir -p tests .github/workflows; cp "$root/agent-blueprint.md" "$root/apply.sh" .; cp "$root/tests/own.sh" tests/; cp "$root/.github/protect-main.json" .github/
+printf 'name: CI\non: push\njobs:\n  check:\n    steps:\n      - run: "true"\n' > .github/workflows/ci.yml
+save "docs: start"; git push -q origin main; own() { sh tests/own.sh "$@"; }
+own create-issue bug low "A typo" "$t/spec.md" > /dev/null; own claim 1 fix/typo > /dev/null
+git switch -qc fix/typo; echo more >> agent-blueprint.md; save "fix: a typo"; own open-pr 1 "fix: a typo" "$t/spec.md" > /dev/null
+refuses "needs an independent review" own ship-pr 2
+printf '## Independent review\nVerdict: no blocking findings\nChange: %s\n' "$(own review-pr show 2 | sed -n 's/^Change: //p')" > "$t/review.md"
+own review-pr post 2 "$t/review.md" > /dev/null; own test-pr 2 > /dev/null; own ship-pr 2 > "$t/log" 2>&1 || { cat "$t/log"; bad "own.sh ship-pr"; }
+grep -q 'MAIN IS GREEN' "$t/log" && [ -z "$(git status --porcelain)" ] || bad "the scripts were left in the repository"
+ok "the blueprint's repository reviews and merges with its own scripts"
+
 # A shallow copy stops instead of giving every change the same id, and works once it has the history.
 repo deep; echo 1 > a; save "feat: a"; git switch -qc feat/x; echo x > x; save "feat: x"; git switch -q main; echo 2 > b; save "feat: b"
 git update-ref refs/remotes/origin/main main; mkdir tools; cp "$t/apply/tools/lib.sh" tools/; real=$(. tools/lib.sh; change_id feat/x)

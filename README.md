@@ -44,7 +44,7 @@ Read the file itself, from a clone or the raw file. Web tools often return a sum
 
 ## Change the blueprint
 
-Edit `agent-blueprint.md`. The scripts live inside it, each under a line that names its path, so there is no second copy to keep in step. Raise the version, run `sh tests/run.sh` (needs git, jq, Python with PyYAML) and open a pull request. [CLAUDE.md](CLAUDE.md) has the rules.
+Edit `agent-blueprint.md`. The scripts live inside it, each under a line that names its path, so there is no second copy to keep in step. Raise the version, run `sh tests/run.sh` (needs git, jq, Python with PyYAML) and open a pull request with the scripts themselves (`sh tests/own.sh`). [CLAUDE.md](CLAUDE.md) has the rules.
 
 ## Licence
 
