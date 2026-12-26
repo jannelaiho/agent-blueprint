@@ -1290,8 +1290,9 @@ set -eu; . tools/lib.sh
 fetch_pull "$2"; head=$(git rev-parse "refs/ship/$2")
 case $1 in
   show)
+    from=$(git merge-base origin/main "$head") || fail "main and this pull request share no history here: run git fetch --unshallow origin"
     echo "Commit: $head"
-    echo "Read:   git diff $(git merge-base origin/main "$head") $head"
+    echo "Read:   git diff $from $head"
     gh api "$api/pulls/$2/reviews?per_page=100" --jq ".[]|$trusted" | tr -d '\r' | sed -n 's/^Commit: /Reviewed before: /p' ;;
   post)
     [ "$(head -n 1 "$3")" = "## Independent review" ] || fail "the first line must be '## Independent review'"
