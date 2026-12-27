@@ -18,7 +18,7 @@ Then run `/agent-blueprint:blueprint` and say what you want.
 
 ## What it runs and fetches
 
-The plugin holds the whole blueprint, `agent-blueprint.md`, and its script `apply.sh`. The agent reads and follows that copy, and fetches no instructions from elsewhere. `apply.sh` copies rules, scripts and CI workflows into your project, and commits nothing. While following the blueprint, the agent creates or uses a GitHub repository, issues and pull requests in your account. In the first setup it also changes that repository's settings and protects its `main` branch, without asking first. New repositories are public unless you say otherwise.
+The plugin holds the whole blueprint, `agent-blueprint.md`, and its script `apply.sh`. The agent reads and follows that copy, and the plugin fetches no instructions from elsewhere. The copy saved in your project, `docs/blueprint.md`, does name this repository as the place for a later update without the plugin. `apply.sh` copies rules, scripts and CI workflows into your project, and commits nothing. While following the blueprint, the agent creates or uses a GitHub repository, issues and pull requests in your account. In the first setup it also changes that repository's settings and protects its `main` branch, without asking first. New repositories are public unless you say otherwise.
 
 You get a newer blueprint when you update the plugin: `claude plugin update agent-blueprint@jannelaiho`.
 

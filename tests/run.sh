@@ -50,7 +50,11 @@ leads() { # words of the skill, part, how the heading of that part begins
 leads "nothing of its own in the folder:" 3.2 "Prompt for a new project"
 leads "Any other project that has already started:" 3.3 "Prompt for a project that already started"
 leads "is version 2 or later:" 3.9 "Update to the newest blueprint"
-! grep -rqE 'git clone|https?://' "$p/SKILL.md" || bad "the skill fetches something"
+[ "$(ls "$root/plugin/skills")" = blueprint ] || bad "a skill is not tested"
+! grep -qE 'git clone|https?://' "$p/SKILL.md" || bad "the skill fetches something"
+for words in 'use this folder instead' 'run `sh apply.sh here` there instead' 'may not be the newest' "is older than the project's, stop"; do
+  tr '\n' ' ' < "$p/SKILL.md" | tr -s ' ' | grep -qF "$words" || bad "the skill no longer says '$words'"
+done
 grep -q '^/agent-blueprint:blueprint ' "$root/README.md" || bad "README.md does not name the command"
 repo plugin; sh "$p/apply.sh" > /dev/null; [ -f tools/ship-pr.sh ] || bad "the plugin's apply.sh does not work"; cd "$t/apply"
 ok "the plugin carries this blueprint and leads to the right parts"
