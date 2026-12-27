@@ -4,7 +4,7 @@
 
 **Newest version:** <https://github.com/jannelaiho/agent-blueprint>. MIT licence, at the end of this file.
 
-Version 2.21 asks the owner, once the first release is live and works, whether later releases should be automatic. Until they choose that, they publish each one, and the setup wizard asks nothing new. If they choose it, automatic releases still start only when the list in part 4.7 is met. A running project takes this in with part 3.9. If it has a release, publishes by hand and has no choice about this in `docs/project.md`, ask its owner after the next release. What older versions brought is in part 9.
+Version 2.21 asks the owner, once the first release is live and works, whether later releases should be automatic. Until they choose that, they publish each one, and the setup wizard asks nothing new. If they choose it, automatic releases still start only when the list in part 4.7 is met. A running project takes this in with part 3.9. If it publishes by hand and has a release, ask its owner after the next one, unless `docs/project.md` says that the owner has chosen. A line from before 2.21 that says only that the owner publishes is the old default, not a choice. What older versions brought is in part 9.
 
 How to run a software project where one person sets the direction and AI agents do the building, testing, reviewing and shipping. It fits any codebase. Replace everything in `<angle brackets>` and drop what you don't need.
 
@@ -81,7 +81,7 @@ If the owner doesn't answer, park the task: label its issue `waiting-for-owner`,
 | **2. Plan** | Technology, a trial of the riskiest part, the first issues | The first version is a list of small issues in order | 3.4 |
 | **3. Setup** | Repository, rules, checks, protection | A small change has gone through the whole flow | 3.2, 3.5, 3.6, stage 1 |
 | **4. First version** | Issues are built one by one | The first version's list is empty and the product was tried as a user would | 4.1 to 4.6 |
-| **5. First release** | The owner publishes, agents check that it is live | It is live, going back has been tried, and the owner has chosen how later ones go out | 4.7 |
+| **5. First release** | The owner publishes, agents check that it is live | It is live, going back has been tried, and the owner was asked how later ones go out | 4.7 |
 | **6. Growing** | Feedback becomes issues. More agents, previews, automatic releases | Never: this is the normal state | Stages 2 to 4 |
 | **7. Maintained** | Errors, updates and backups are looked after, with little new work | The weekly routine is quiet | 3.8 |
 | **8. Ended** | The product is closed in an orderly way | Users were told, data is handled, nothing costs money | 3.8 |
@@ -293,7 +293,7 @@ Go in this order:
 7. Run doctor.sh again. Then tell me in a short table: what was wrong, what you fixed, what you kept
    as it was and why, and what waits for me. From then on the routines in parts 3.7, 3.8 and 4.8
    apply here too. Once a release is live and works, ask me whether later ones should be automatic, as
-   in part 4.7, unless docs/project.md already has my choice.
+   in part 4.7, unless docs/project.md says that I have chosen.
 ```
 
 ### 3.4 From idea to plan
@@ -565,7 +565,9 @@ A release is a numbered version of `main` that users get.
 2. **Automatic, and agents may go back alone:** each finished change goes live by itself once the checks pass. If the live check fails, agents put the last good version back without waiting for you.
 3. **Automatic, but ask before going back:** the same, but a broken version stays live until you answer.
 
-Write the answer in `docs/project.md`, on the line about releases. No answer means that the owner publishes. After "You publish each one", don't ask again: tell them that they can say so whenever they want automatic ones. Don't ask in the YOLO way of working (part 3.10), because each release there waits for a review.
+Say with options 2 and 3 that automatic releases start later, without another question, once a few things are done, and name those that are missing from the list below. Leave out what can't work: a library or a store app can't be put back, and without `deploy.yml` nothing goes live by itself. If only the first option is left, don't ask.
+
+Write the answer in `docs/project.md`, on the line about releases. No answer means that the owner publishes. Note there that they were asked, and don't ask again. After "You publish each one", don't ask again either. Tell them that they can say so whenever they want automatic ones. Don't ask in the YOLO way of working (part 3.10), because each release there waits for a review. Ask after the next release if the project leaves YOLO.
 
 After the first release, publish a second small one and go back to the first, once, for real. Then go forward again, by running the same script with the newer version. Then you know that it works before you need it.
 
@@ -576,13 +578,17 @@ After the first release, publish a second small one and go back to the first, on
 - [ ] Going back has been done once for real.
 - [ ] Unfinished work is behind flags.
 
-Say right after the choice what is still missing, and make an issue of it. Until the list is met, the owner publishes. Then copy `release.yml` alone, with the command in part 8 and `one=.github/workflows/release.yml`, and send it through the normal flow. The owner's choice is also their yes to this one change of the release settings. Tell them when it is on, and how to pause it (below).
+After the choice, make an issue of what is still missing. Until the list is met, the owner publishes, and agents go back only after the owner's yes. Then switch them on:
+
+1. Let the owner publish what is already merged, so that nothing they haven't seen goes live at the moment of the switch.
+2. Copy `release.yml` alone, with the command in part 8 and `one=.github/workflows/release.yml`. Change the line in `docs/project.md` in the same pull request, and send it through the normal flow. The owner's choice is also their yes to this one pull request, for `ship-pr.sh` too, as long as `release.yml` is the blueprint's own and nothing else in the tools or CI changes. Other changes there, such as a new check in CI, need their own yes as always (part 4.6).
+3. Tell the owner when it is on, and how to pause it (below).
 
 **Version numbers.** The first release is `v0.1.0`, and `v1.0.0` is the first one the owner calls finished. After that the last number goes up by one each time. Raise the middle number for something users will notice, and the first when users must change something themselves: `NEXT=v0.2.0 sh tools/release.sh --draft`. For a library, follow that strictly, because other people's code depends on it. Never move or reuse a published version.
 
 **When a release is bad**
 
-1. Go back, after the owner's yes: `sh tools/go-back.sh <last good version>`. It pauses automatic releases, waits for running ones, and deploys the older version without touching the data. Name the last *good* version: the one just before the live one may have the same fault.
+1. Go back, after the owner's yes, or without it if automatic releases are on, the live check failed and `docs/project.md` lets agents do it: `sh tools/go-back.sh <last good version>`. It pauses automatic releases, waits for running ones, and deploys the older version without touching the data. Name the last *good* version: the one just before the live one may have the same fault.
 2. File an urgent issue for the fault. The one about the failed deployment closes itself when the older version is live, but the fault is still on `main`.
 3. Fix it through the normal flow, with a test that would have caught it.
 4. Release the fix: `sh tools/release.sh --draft`, or `sh tools/go-back.sh resume` when releases are automatic.
@@ -771,9 +777,10 @@ Fill in every line. The answers and defaults of the setup wizard (part 3.2) come
 - **Repository:** <account/name>, <public | private>, because <reason>. `main` is <protected, with no exceptions | not protected yet, because the plan lacks it>.
 - **Merging:** threads merge their own pull requests when `tools/ship-pr.sh` allows it. Changes to tools
   and CI: <the owner gives a yes | the independent review is enough>.
-- **Releases:** <the owner publishes drafts that agents prepare | automatic after the checks on main | automatic
-  once this is done, and until then the owner publishes: what is missing>. The owner <has chosen this | is asked after the first release>.
-  Going back a version: <only with the owner's yes | agents may do it when the live check fails>.
+- **Releases:** <the owner publishes drafts that agents prepare | automatic after the checks on main | the owner
+  publishes until this is done, then automatic: what is missing>. The owner <has chosen this | was asked and didn't
+  answer | is asked after the first release>.
+  Going back a version: <only with the owner's yes | agents may do it when releases are automatic and the live check fails>.
 - **Reviews:** one independent review, and two for <risky areas>.
 - **Models:** <strongest> for design, hard faults and reviews, <cheaper> for searches and simple edits.
 - **Backlog:** when out of work, agents <take the next issue by priority | ask>.
@@ -1690,7 +1697,7 @@ fi
 
 ```sh
 #!/bin/sh
-# go-back.sh <version>: put an older version live and pause automatic releases. Only after the owner's yes.
+# go-back.sh <version>: put an older version live and pause automatic releases. Only after the owner's yes, or as docs/project.md allows.
 # go-back.sh resume: turn automatic releases on again, once the fix is on main and its checks passed.
 set -eu; . tools/lib.sh
 [ $# = 1 ] || fail "usage: go-back.sh <version>|resume"
