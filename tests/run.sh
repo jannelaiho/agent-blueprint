@@ -196,7 +196,7 @@ PAGE
   # What goes wrong only after a while: a request that fails, and an error after the last step.
   mkdir "$t/late"; echo '<!doctype html><meta name="viewport" content="width=device-width"><title>Late</title><button onclick="setTimeout(() => lost(), 400)">Go</button><script>setTimeout(() => fetch("none.json"), 300)</script>' > "$t/late/index.html"
   printf 'click "Go"\n' > "$t/steps.txt"; refuses 'lost is not defined' tries "$t/late" "$t/steps.txt" "$t/taken"; grep -q none.json "$t/log" || bad "try-page.mjs misses a request that fails late"
-  mkdir "$t/tmp"; TMPDIR="$t/tmp" tries "$t/site" '' "$t/taken" > /dev/null; [ -z "$(ls -A "$t/tmp")" ] || { ls -A "$t/tmp"; bad "try-page.mjs leaves files behind"; }
+  mkdir "$t/tmp"; (TMPDIR="$t/tmp"; export TMPDIR; tries "$t/site" '' "$t/taken" > /dev/null); [ -z "$(ls -A "$t/tmp")" ] || { ls -A "$t/tmp"; bad "try-page.mjs leaves files behind"; }
   ok "try-page.mjs tries a page, and sees an error that only flashes while typing"
 fi
 ) > "$t/five.out" 2>&1 & five=$!
@@ -303,7 +303,7 @@ ln -s "$t/template" "$t/link"; cd "$t/link"; sh apply.sh here > /dev/null; cd "$
 [ -z "$(git check-ignore tools/ship-pr.sh)" ] && [ ! -e tools/.from-blueprint ] || bad "traces of own.sh are left"
 [ -f tools/ship-pr.sh ] && [ -f docs/blueprint.md ] && grep -q '^# <Project>' CLAUDE.md || bad "the project's files are missing"
 sh "$root/tests/fakegh/new.sh" "$t/early"; git remote set-url origin "$t/early/repo.git"; git push -q origin HEAD:main
-FAKE_GH="$t/early" PATH="$root/tests/fakegh:$PATH" refuses "does not have the project's files yet" sh tools/setup-github.sh
+refuses "does not have the project's files yet" env FAKE_GH="$t/early" PATH="$root/tests/fakegh:$PATH" sh tools/setup-github.sh
 ok "a copy of the template becomes a project"
 
 # One change goes from issue to merge.
@@ -371,7 +371,7 @@ done
 printf 'xxeXIfMM\0Screenshot' > "$t/shots/mac.png"; sh tools/pictures.sh "$t/shots/mac.png" > /dev/null || bad "a screenshot with harmless data is refused"
 mkdir "$t/shots/old" "$t/shots/new"; for w in old new; do echo $w > "$t/shots/$w/start.png"; done
 sh tools/pictures.sh "$t/shots/old/start.png" "$t/shots/new/start.png" > "$t/log"; grep -q '^!\[old-start\].*/old-start.png' "$t/log" && grep -q '^!\[new-start\].*/new-start.png' "$t/log" || { cat "$t/log"; bad "pictures with the same name in two folders"; }
-echo four > "$t/shots/after.png"; GIT_AUTHOR_EMAIL=else@example.org refuses "not allowed" sh tools/pictures.sh "$t/shots/after.png"
+echo four > "$t/shots/after.png"; refuses "not allowed" env GIT_AUTHOR_EMAIL=else@example.org sh tools/pictures.sh "$t/shots/after.png"
 { echo "Closes #1"; cat "$t/credit.md"; } > "$t/edited.md"
 gh api -X PATCH 'repos/{owner}/{repo}/pulls/2' -F body=@"$t/edited.md" > /dev/null; refuses "credit an AI.*from the description" sh tools/ship-pr.sh 2
 sh tools/open-pr.sh 1 "feat: say hello" "$t/spec.md" > /dev/null
@@ -582,7 +582,7 @@ done
 latin=$(printf 'tools/k\344ytt\366.sh') # a name in an older encoding, which some systems can't store
 git switch -qc latin origin/main; if (echo text > "$latin") 2> /dev/null; then
   pr=$((pr + 1)); save "chore: a tool"; sh tools/open-pr.sh 1 "chore: a tool" "$t/spec.md" > /dev/null
-  LC_ALL=C.UTF-8 refuses "the owner decides" sh tools/ship-pr.sh $pr
+  refuses "the owner decides" env LC_ALL=C.UTF-8 sh tools/ship-pr.sh $pr
 fi
 refuses "could not compare" sh -c 'set -eu; . tools/lib.sh; files=$(changed no-such-commit HEAD); echo went on'
 cp tools/lib.sh "$t/lib.sh"; sed '/^docs=/d' "$t/lib.sh" > tools/lib.sh; refuses "older than this script" sh tools/affected-tests.sh; cp "$t/lib.sh" tools/lib.sh
