@@ -135,6 +135,8 @@ done
 patch '*** Begin Patch\r\n  *** Add File:   .env  \r\n+a\r\n*** End Patch' | guard $x 2 "Codex, a patch with other white space"
 patch '*** Begin Patch\n*** Add File: .env.example\n+a\n*** Update File: src/env.js\n@@\n-a\n+*** Add File: .env\n+b\\\\n*** Add File: .env\n*** End Patch' | guard $x 0 "Codex, files that are fine"
 edit /p/.env.example | guard $c 0 "Claude Code, an example"; edit /p/a.md "$(patch '*** Begin Patch\n*** Add File: .env\n*** End Patch')" | guard $c 0 "Claude Code, a text about a patch"
+cp .claude/hooks/protect-files.sh "$t/hook"; echo 'case x in y) ;; esac' >> .claude/hooks/protect-files.sh
+edit /p/.env | guard $c 2 "Claude Code, with a project's own lines at the end"; cp "$t/hook" .claude/hooks/protect-files.sh
 rmdir src
 rm -f AGENTS.md; ln -s CLAUDE.md AGENTS.md; sh tools/doctor.sh > "$t/doctor" 2> /dev/null || true; ! grep Codex "$t/doctor" || bad "doctor.sh finds fault with a linked AGENTS.md"
 rm AGENTS.md; head -c 40000 /dev/zero | tr '\0' a > AGENTS.md; touch AGENTS.override.md; sh tools/doctor.sh > "$t/doctor" 2> /dev/null || true
