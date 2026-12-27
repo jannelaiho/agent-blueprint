@@ -40,7 +40,7 @@ ok "the prompts and the rules template agree"
 # A new project begins with the wizard, and no text lets an agent choose public or private by itself.
 part32=$(sed -n '/^### 3.2 /,/^### 3.3 /p' docs/blueprint.md)
 for w in 'run the setup wizard' 'publish nothing on GitHub before I have confirmed' '- I choose whether a new repository is public or private.' '#### The setup wizard' '**Setup 1 of 2' 'Should the repository be public or private?' '**Setup 2 of 2'; do
-  printf '%s\n' "$part32" | grep -qF "$w" || bad "part 3.2 lacks '$w'"
+  printf '%s\n' "$part32" | grep -qF -e "$w" || bad "part 3.2 lacks '$w'"
 done
 for f in README.md plugin/skills/blueprint-start/SKILL.md; do
   grep -q 'setup wizard, and create nothing on GitHub' "$root/$f" || bad "$f does not begin with the wizard"
