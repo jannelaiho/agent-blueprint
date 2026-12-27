@@ -1,0 +1,12 @@
+{
+  "name": "jannelaiho",
+  "description": "The agent blueprint: one person sets the direction, AI agents build, test, review and ship",
+  "owner": { "name": "Janne Laiho" },
+  "plugins": [
+    {
+      "name": "agent-blueprint",
+      "source": "./plugin",
+      "description": "Start a project with the agent blueprint, bring in one that has already started, or update one"
+    }
+  ]
+}
