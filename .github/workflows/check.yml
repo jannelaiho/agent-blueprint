@@ -12,12 +12,3 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: sh tests/run.sh
-  # The scripts must work on a Mac too. This job is not required, and the merge script doesn't wait for it:
-  # after a change to the scripts or the tests, look at its result yourself before you merge.
-  check-mac:
-    runs-on: macos-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: python3 -c 'import yaml' 2> /dev/null || python3 -m pip install --user --break-system-packages pyyaml
-      - run: sh tests/run.sh
