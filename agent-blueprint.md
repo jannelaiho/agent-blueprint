@@ -1710,7 +1710,9 @@ for f in "$@"; do
   [ -s "$f" ] || fail "$f is missing or empty"; name=$(called "$f")
   case $name in *[!A-Za-z0-9._-]*) fail "'$name': use only letters, digits, '.', '_' and '-' in the name" ;; esac
   case $name in *.png|*.jpg|*.jpeg|*.gif|*.webp) ;; *) fail "'$name' is not a png, jpg, gif or webp" ;; esac
-  ! LC_ALL=C grep -aqE 'Exif|eXIf' "$f" || fail "'$name' holds data of the camera, which may name a place: save it without that, for example as a screenshot"
+  # Photos may say where they were taken: a GPS entry in the camera's data, in either byte order, or as text.
+  ! { od -An -v -tx1 "$f" | tr -d ' \n' | grep -qE '8825000400000001|2588040001000000' || LC_ALL=C grep -aq 'GPSLatitude' "$f"; } ||
+    fail "'$name' says where it was taken: save it without that place"
   ! grep -qxF "$name" "$tmp/names" || fail "two pictures are named '$name'"
   echo "$name" >> "$tmp/names"
 done
@@ -1806,7 +1808,7 @@ const out = picturesTo ? resolve(picturesTo) : mkdtempSync(join(tmpdir(), 'pictu
 mkdirSync(out, { recursive: true })
 const profile = mkdtempSync(join(tmpdir(), 'try-page-'))
 const browser = spawn(chrome, ['--headless', '--remote-debugging-pipe', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
-  '--disable-background-networking', '--disable-dev-shm-usage', '--hide-scrollbars', '--mute-audio', ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), 'about:blank'],
+  '--disable-background-networking', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-dev-shm-usage', '--hide-scrollbars', '--mute-audio', ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), 'about:blank'],
 { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] })
 let said = ''; browser.stderr.on('data', d => { said = (said + d).slice(-2000) })
 let ended = false
@@ -1857,10 +1859,10 @@ const find = (what, typing) => {
   } else hits = [...document.querySelectorAll(what)].filter(shown)
   let no = 'is not on the page'
   for (const hit of hits) {
-    if (hit.disabled) { no = 'is switched off'; continue }
+    if (hit.matches(':disabled')) { no = 'is switched off'; continue }
     hit.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' })
     const r = hit.getClientRects()[0], x = r.x + r.width / 2, y = r.y + r.height / 2, top = document.elementFromPoint(x, y)
-    if (!top || !(hit.contains(top) || top.contains(hit) && top.matches('label') || [...hit.labels ?? []].some(l => l.contains(top)))) { no = 'is covered by something else'; continue }
+    if (!top || !(hit.contains(top) || top.contains(hit) && (top.matches('label') || getComputedStyle(hit).pointerEvents === 'none') || [...hit.labels ?? []].some(l => l.contains(top)))) { no = 'is covered by something else'; continue }
     const link = hit.closest('a[target]'); if (link) link.target = '_self'
     window.__tried = hit
     return { x, y }
@@ -1871,7 +1873,7 @@ const find = (what, typing) => {
 const fill = text => {
   const e = window.__tried, plain = s => s.replace(/\s+/g, ' ').trim().toLowerCase()
   if (!(e.matches('select') || /^(date|time|month|week|datetime-local|color|range)$/.test(e.type))) return false
-  let value = text
+  let value = e.type === 'color' ? text.toLowerCase() : text
   if (e.matches('select')) {
     const all = [...e.options], choice = all.find(o => plain(o.label) === plain(text)) ?? all.find(o => o.value === text)
     if (!choice || choice.disabled) throw new Error(`has no choice "${text}"`)
@@ -1896,18 +1898,23 @@ for (const [device, size] of devices) {
   let loaded = 0
   const running = new Map() // requests that wait for an answer, and since when
   const hear = m => {
-    if (m.sessionId !== sessionId) return
     const p = m.params
+    // A new window would put this page in the background, where it stands still.
+    if (m.method === 'Target.targetCreated' && p.targetInfo.openerId === targetId) {
+      send('Target.closeTarget', { targetId: p.targetInfo.targetId }).catch(() => {}).then(() => send('Target.activateTarget', { targetId })).catch(() => {})
+    }
+    if (m.sessionId !== sessionId) return
     if (m.method === 'Page.loadEventFired') loaded++
     if (m.method === 'Network.requestWillBeSent' && p.type !== 'EventSource') running.set(p.requestId, Date.now())
     if (m.method === 'Network.loadingFinished' || m.method === 'Network.loadingFailed') running.delete(p.requestId)
-    if (m.method === 'Page.windowOpen') { console.log(`note     ${device}: the page opened a new window, which is not looked at: ${p.url}`); page('Page.bringToFront').catch(() => {}) }
+    if (m.method === 'Page.windowOpen') { console.log(`note     ${device}: the page opened a new window, which is not looked at: ${p.url}`) }
     if (m.method === 'Page.javascriptDialogOpening') { console.log(`note     ${device}: the page asked "${p.message}", answered OK`); page('Page.handleJavaScriptDialog', { accept: true }).catch(() => {}) }
     if (m.method === 'Runtime.exceptionThrown') problem(`error: ${(p.exceptionDetails.exception?.description ?? p.exceptionDetails.text).split('\n')[0]}`)
     if (m.method === 'Runtime.consoleAPICalled' && p.type === 'error') problem(`error: ${p.args.map(a => a.value ?? a.description).join(' ').split('\n')[0]}`)
     if (m.method === 'Log.entryAdded' && p.entry.level === 'error' && !/\/favicon\.ico$/.test(p.entry.url ?? '')) problem(`error: ${p.entry.text} ${p.entry.url ?? ''}`)
   }
   listeners.add(hear)
+  await send('Target.setDiscoverTargets', { discover: true })
   for (const domain of ['Page', 'Runtime', 'Log', 'Network']) await page(`${domain}.enable`)
   await page('Emulation.setDeviceMetricsOverride', size)
   await page('Emulation.setTouchEmulationEnabled', { enabled: size.mobile })
@@ -1960,7 +1967,7 @@ for (const [device, size] of devices) {
     },
     click: async (what, _, typing = false) => {
       const at = { ...await place(what, typing), button: 'left', clickCount: 1 }
-      for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await page('Input.dispatchMouseEvent', { type, ...at })
+      for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await Promise.race([page('Input.dispatchMouseEvent', { type, ...at }), wait(2000)]) // no answer comes when the click opens a window
     },
     type: async (line, where) => {
       const [, what, , text = ''] = line.match(/^(.+?) =( (.*))?$/)
@@ -1974,9 +1981,9 @@ for (const [device, size] of devices) {
         e.select ? e.select() : getSelection().selectAllChildren(e)
         return e.value ?? e.textContent
       })) await press('Backspace')
-      const empty = await run(holds); let typed = ''
-      for (const key of text) { await press(key, key); typed += key; await look(`after typing "${typed}", ${where}`) }
-      if (text && loaded === before && await run(holds) === empty) throw new Error('the text does not arrive in the field')
+      const empty = await run(holds); let typed = '', arrived = false
+      for (const key of text) { await press(key, key); typed += key; arrived ||= loaded !== before || await run(holds) !== empty; await look(`after typing "${typed}", ${where}`) }
+      if (text && !arrived) throw new Error('the text does not arrive in the field')
     },
     press: key => press(key, key === 'Enter' ? '\r' : ''),
     see: async text => { if (!await until(() => has(text))) throw new Error(`"${text}" does not show`) },

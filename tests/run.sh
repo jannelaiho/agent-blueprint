@@ -127,6 +127,16 @@ PAGE
   tries "$t/full" "$t/steps.txt" "$t/taken" > "$t/log" 2>&1 || { cat "$t/log"; bad "try-page.mjs fails on a good page with more in it"; }
   printf 'type "Fixed" = y\n' > "$t/steps.txt"; refuses 'the text does not arrive' tries "$t/full" "$t/steps.txt" "$t/taken"
   printf 'click "Menu"\n' > "$t/steps.txt"; refuses '"Menu" is not on the page' tries "$t/full" "$t/steps.txt" "$t/taken"
+  # A new window doesn't stop the page, a field may empty itself, and what a fieldset switches off is off.
+  mkdir "$t/odd"; cat > "$t/odd/index.html" <<'PAGE'
+<!doctype html><meta name="viewport" content="width=device-width"><title>Odd</title>
+<button onclick="window.open('/?x'); said.textContent = 'still here'">Window</button> <button id="b" onclick="said.textContent = 'icon'"><svg id="icon" width="20" height="20" style="pointer-events: none"></svg></button>
+<label>Tags <input oninput="if (value.endsWith(',')) { said.textContent = 'tag ' + value; value = '' }"></label> <label>Colour <input type="color" oninput="said.textContent = value"></label>
+<fieldset disabled><button>Off</button></fieldset><p id="said"></p>
+PAGE
+  printf 'click "Window"\nsee still here\nclick "Window"\npicture after\nclick #icon\nsee icon\ntype "Tags" = red,\nsee tag red,\ntype "Colour" = #FF0000\nsee #ff0000\n' > "$t/steps.txt"
+  for i in 1 2 3; do tries "$t/odd" "$t/steps.txt" "$t/taken" > "$t/log" 2>&1 || { cat "$t/log"; bad "try-page.mjs fails on a page that opens a window"; }; done
+  printf 'click "Off"\n' > "$t/steps.txt"; refuses 'is switched off' tries "$t/odd" "$t/steps.txt" "$t/taken"
   # What goes wrong only after a while: a request that fails, and an error after the last step.
   mkdir "$t/late"; echo '<!doctype html><meta name="viewport" content="width=device-width"><title>Late</title><button onclick="setTimeout(() => lost(), 400)">Go</button><script>setTimeout(() => fetch("none.json"), 300)</script>' > "$t/late/index.html"
   printf 'click "Go"\n' > "$t/steps.txt"; refuses 'lost is not defined' tries "$t/late" "$t/steps.txt" "$t/taken"; grep -q none.json "$t/log" || bad "try-page.mjs misses a request that fails late"
@@ -299,7 +309,10 @@ second=$(git rev-parse FETCH_HEAD); sh tools/pictures.sh "$t/shots/after.png" > 
 [ "$(git rev-list --count FETCH_HEAD)" = 2 ] && [ "$(git rev-parse HEAD)" = "$at" ] && [ -z "$(git status --porcelain)" ] || bad "pictures.sh touched the branch"
 refuses "is not a png" sh tools/pictures.sh "$t/shots/notes.txt"; refuses "use only letters" sh tools/pictures.sh "$t/shots/my shot.png"
 refuses "missing or empty" sh tools/pictures.sh "$t/shots/none.png"; refuses "two pictures" sh tools/pictures.sh "$t/shots/after.png" "$t/shots/../shots/after.png"
-printf 'xxExif\0\0place' > "$t/shots/photo.jpg"; refuses "data of the camera" sh tools/pictures.sh "$t/shots/photo.jpg"
+for gps in '\210\045\000\004\000\000\000\001' '\045\210\004\000\001\000\000\000' 'exif:GPSLatitude='; do
+  printf "xxExif\\0\\0$gps" > "$t/shots/photo.jpg"; refuses "where it was taken" sh tools/pictures.sh "$t/shots/photo.jpg"
+done
+printf 'xxeXIfMM\0Screenshot' > "$t/shots/mac.png"; sh tools/pictures.sh "$t/shots/mac.png" > /dev/null || bad "a screenshot with harmless data is refused"
 mkdir "$t/shots/old" "$t/shots/new"; for w in old new; do echo $w > "$t/shots/$w/start.png"; done
 sh tools/pictures.sh "$t/shots/old/start.png" "$t/shots/new/start.png" > "$t/log"; grep -q '^!\[old-start\].*/old-start.png' "$t/log" && grep -q '^!\[new-start\].*/new-start.png' "$t/log" || { cat "$t/log"; bad "pictures with the same name in two folders"; }
 echo four > "$t/shots/after.png"; GIT_AUTHOR_EMAIL=else@example.org refuses "not allowed" sh tools/pictures.sh "$t/shots/after.png"
