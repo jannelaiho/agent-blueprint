@@ -99,6 +99,15 @@ done
 ! grep -nE 'read (it|the agent blueprint|.?agent-blueprint.md.?) in full|there in full' docs/blueprint.md "$p/SKILL.md" "$root/README.md" || bad "a prompt has the whole file read"
 ok "the prompts leave the scripts unread"
 
+# The reviewer has a brief that Claude Code can load, and both rules templates say to use it, at once and to the end.
+python3 -c 'import sys, yaml; d = yaml.safe_load(open(sys.argv[1]).read().split("---\n")[1]); assert d["name"] == "reviewer" and d["description"] and d["model"] and d["effort"] and "Bash" in d["tools"] and "Edit" not in d["tools"]' .claude/agents/reviewer.md || bad "the front matter of the reviewer"
+for w in '## Independent review' 'Verdict: no blocking findings' 'Commit: ' 'Settled: review ' "Owner's case: "; do grep -q "^$w" .claude/agents/reviewer.md || bad "the reviewer's form lacks '$w'"; done
+for f in CLAUDE.md "$t/small/CLAUDE.md"; do
+  for w in 'start the review at once, while CI runs' '`reviewer`' "continue it, don't start a new one"; do tr '\n' ' ' < "$f" | tr -s ' ' | grep -qF "$w" || bad "$f no longer says '$w'"; done
+done
+grep -qF 'A simple review may use a cheaper model' docs/blueprint.md && grep -q 'Not simple: ' .claude/agents/reviewer.md || bad "nothing keeps the cheaper model to simple reviews"
+ok "the reviewer is set up, and stays the same one for the fixes"
+
 # The try-out of a web page, beside the others. It needs Node and Chrome, which the check on GitHub has.
 mkdir "$t/five" "$t/five/apply"; cp -R tools "$t/five/apply/"
 (
@@ -220,7 +229,7 @@ repo light; sh "$root/apply.sh" light > /dev/null; save setup
 left='tools/create-issue.sh tools/claim.sh tools/affected-tests.sh tools/affected-tests.map tools/test-pr.sh .github/pull_request_template.md'
 none() { for f in $left; do [ ! -e "$f" ] || bad "a light project has $f"; done; }
 none; grep -q '^mode=light ' tools/lib.sh && grep -q 'works in one of two light ways' CLAUDE.md || bad "apply.sh light"
-[ "$(git ls-files | grep -c .)" -eq 17 ] || bad "a light project should have 16 files and the blueprint"
+[ "$(git ls-files | grep -c .)" -eq 18 ] || bad "a light project should have 17 files and the blueprint"
 echo '- ours' >> CLAUDE.md; save ours; sh "$t/next/apply.sh" > /dev/null; none
 grep -q '^mode=light ' tools/lib.sh && grep -q NEWER tools/lib.sh && grep -q '^- ours' CLAUDE.md && [ ! -e CLAUDE.md.new ] || bad "an update changed the way of working"
 save updated; sh "$t/next/apply.sh" yolo > /dev/null; none; [ ! -e CLAUDE.md.new ] && grep -q '^mode=yolo ' tools/lib.sh || bad "from light to yolo"
