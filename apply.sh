@@ -25,6 +25,10 @@ if [ "$want" = here ]; then
     fail "this repository has changed since it was made. Delete what belongs to the blueprint yourself, then run apply.sh from a clone of the blueprint"
   copy=$(mktemp -d); cp apply.sh agent-blueprint.md "$copy/"
   git rm -rq --ignore-unmatch README.md LICENSE CLAUDE.md AGENTS.md apply.sh agent-blueprint.md tests .github
+  # What tests/own.sh leaves behind would keep the project's own tools/ out of git.
+  [ ! -f tools/.from-blueprint ] || rm -r tools
+  exclude=$(git rev-parse --git-path info/exclude)
+  if grep -qsx '/tools/' "$exclude"; then grep -vx '/tools/' "$exclude" > "$copy/exclude" || true; cat "$copy/exclude" > "$exclude"; fi
   echo "removed  the blueprint's own files"
   APPLY_COPY=$copy exec sh "$copy/apply.sh" 1
 fi
