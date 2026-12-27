@@ -1557,6 +1557,7 @@ esac
 # release.sh [commit] [--draft]: turn a checked commit of main into the next version. Without --draft it also goes live.
 # NEXT=v1.0.0 chooses the number. Otherwise the last number of the newest version goes up by one.
 set -eu; . tools/lib.sh
+[ -n "${docs:-}" ] && command -v changed > /dev/null && command -v state_of > /dev/null || fail "tools/lib.sh is older than this script: merge tools/lib.sh.new into it first"
 draft=; commit=
 for a in "$@"; do case $a in --draft) draft=1 ;; *) commit=$a ;; esac; done
 whole; git fetch -q --tags origin +refs/heads/main:refs/remotes/origin/main
@@ -1568,7 +1569,6 @@ last=$(gh api "$api/releases?per_page=100" --jq '[.[]|select(.draft|not)|.tag_na
 if [ -n "$last" ]; then
   git rev-parse -q --verify "refs/tags/$last" > /dev/null || fail "tag $last is missing here"
   if ! git merge-base --is-ancestor "$last" "$commit"; then echo "$last is newer than $commit: nothing to do"; exit 0; fi
-  [ -n "${docs:-}" ] && command -v changed > /dev/null || fail "tools/lib.sh is older than this script: merge tools/lib.sh.new into it first"
   files=$(changed "$last" "$commit")
   if [ -z "${NEXT:-}" ] && ! printf '%s\n' "$files" | LC_ALL=C grep -qvE "^\$|$docs|^(tests|tools|\.github|\.claude)/"; then
     echo "nothing for users since $last. If $last is not live, start deploy.yml with it"; exit 0

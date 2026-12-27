@@ -328,7 +328,7 @@ mkdir prompts; echo "a long enough prompt" > prompts/system.md; land "feat: a pr
 mkdir -p docs; echo text > docs/käyttö.md; echo text > NOTES.md; land "docs: notes"
 sh tools/release.sh > "$t/log"; grep -q "nothing for users since v0.1.0" "$t/log" || bad "documents alone made a release"
 git mv prompts/system.md docs/system.md; land "feat: drop the prompt"
-cp tools/lib.sh "$t/lib.sh"; sed '/^docs=/d' "$t/lib.sh" > tools/lib.sh; refuses "older than this script" sh tools/release.sh; cp "$t/lib.sh" tools/lib.sh
+cp tools/lib.sh "$t/lib.sh"; for w in '/^docs=/d' '/^state_of() {/,/^}/d'; do sed "$w" "$t/lib.sh" > tools/lib.sh; refuses "older than this script" sh tools/release.sh; done; cp "$t/lib.sh" tools/lib.sh
 sh tools/release.sh > "$t/log"; grep -q "published v0.1.1" "$t/log" || { cat "$t/log"; bad "a prompt that moved into docs/ made no release"; }
 )
 ok "documents alone make no release"
