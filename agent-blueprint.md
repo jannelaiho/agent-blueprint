@@ -416,7 +416,7 @@ For a project whose `docs/blueprint.md` is version 2 or later. An older one need
 new=$(mktemp -d) && git clone -q --depth 1 https://github.com/jannelaiho/agent-blueprint "$new" && sh "$new/apply.sh"
 ```
 
-1. The script compares the saved version, the newest one and the project's own files. It takes in what is new and keeps what the project changed. It never edits a ruleset on GitHub, never commits, and never adds the files for releases or of stages 2 and 3 unasked (`apply.sh release` and `apply.sh 2` do).
+1. The script compares the saved version, the newest one and the project's own files. It takes in what is new and keeps what the project changed. It never edits a ruleset on GitHub, never commits, and never adds the files for releases or of stages 2 and 3 unasked (`apply.sh release` and `apply.sh 2` do). A project that already has the files for releases does get new ones that belong to them.
 2. Merge each `.new` file it names into the project's own one, then delete it. Look at `git diff`: a merge without a conflict can still be wrong. The project's decisions win over the blueprint. Then read the top of the new blueprint and its part 9 down to the version you came from, and do what they ask of a running project.
 3. If `tools/setup-github.sh` changed, run it again on `main` after the merge. If the check names or protection rules changed, `setup-github.sh` won't change a ruleset that already exists. Compare it with `tools/protect-main.json`, and ask the owner before loosening anything.
 4. Run `sh tools/doctor.sh` and `sh tools/project.sh check`, and send the update through the normal flow in a pull request of its own. If it changes `tools/`, `.claude/` or `.github/`, the owner gives a yes, unless they have left such changes to the review (part 4.6).
@@ -475,7 +475,7 @@ If you never release, nobody reviews the code: tell the owner so when they start
 1. Run `apply.sh full`, `apply.sh light` or `apply.sh yolo` from a fresh clone of the blueprint. Merge `CLAUDE.md.new` by hand if there is one, and write the choice in `docs/project.md`, also in its lines on merging, reviews and the backlog.
 2. Send it through the flow you have now. It needs the owner's yes, also where the review is enough for other changes to the tools, and it counts from the merge on.
 3. Going to full: make an issue of each line in `docs/todo.md`, and fill in `slow` in `tools/project.sh` and `tools/affected-tests.map`. Going to light or YOLO: keep the files that `apply.sh` names as dropped until this change has merged, because it still needs them. After that they do nothing, so delete them with a later change to the tools.
-4. After YOLO, the next release still needs the review above, because older code went in without one.
+4. After YOLO, the next release still needs the review above, because older code went in without one. If no release is coming, tell the owner that nobody has reviewed that code, and offer the review now.
 
 
 ---
@@ -1700,7 +1700,7 @@ while [ $((i += 1)) -le 90 ]; do
   # This setting counts as it is on main, so switching it needs the owner's yes too.
   git show origin/main:tools/lib.sh 2> /dev/null | grep -qE '^tool_changes=review( |$)' && by=review || by=owner
   # Switching the way of working is the owner's decision in any case.
-  ! grep -qx tools/lib.sh "$tmp/files" || [ "$(mode_at "$sha")" = "$way" ] || by=owner
+  ! grep -qx tools/lib.sh "$tmp/files" || [ "$(mode_at "$sha")" = "$(mode_at "$(git merge-base origin/main "$sha")")" ] || by=owner
   # So does the pattern for documents. Otherwise a branch could widen it and skip its own review. Not
   # exactly one line docs='...' there: no document is let through.
   docs=$(git show origin/main:tools/lib.sh 2> /dev/null | sed -n '/^[[:space:]]*#/d; /docs=/p')
@@ -1860,6 +1860,7 @@ case ${1:-} in
     review_ok "$2" "$head" "$open"
     [ -n "$n" ] || n=$(gh api -X POST "$api/issues" -f title="Review of everything since ${last:-the start}" -f 'labels[]=release review' \
       -f body="Reviews of the code that was merged without one. release.sh reads the newest." --jq .number)
+    [ "$(release_issue "$last")" = "$n" ] || fail "issue $n lacks the label 'release review', so release.sh won't find it: this login may not set labels. Ask the owner to add it, then run this again"
     gh api -X POST "$api/issues/$n/comments" -F body=@"$2" --jq .html_url
     # Those of earlier releases are done.
     for old in $(gh api "$api/issues?state=open&labels=release%20review&per_page=100" --jq ".[]|select(.number != $n).number"); do

@@ -153,7 +153,8 @@ refuses "second word" sh "$root/apply.sh" light yolo; refuses "usage" sh "$root/
 awk '/^<!-- file: tools\/review-release.sh/ { skip = 1 } /^<!-- file: tools\/go-back.sh/ { skip = 0 } !skip' "$root/agent-blueprint.md" > "$t/before-light.md"
 mkdir "$t/norelease"; cp "$root/apply.sh" "$t/norelease/"; cp "$t/before-light.md" "$t/norelease/agent-blueprint.md"
 repo hasrelease; sh "$t/norelease/apply.sh" > /dev/null; save setup; sh "$t/next/apply.sh" > /dev/null; [ ! -e tools/review-release.sh ] || bad "a file for releases came unasked"
-git checkout -q .; git clean -fdq; sh "$t/norelease/apply.sh" release > /dev/null; save release; [ ! -e tools/review-release.sh ] || bad "the test is wrong"
+git checkout -q .; git clean -fdq; echo 'echo ours' > tools/release.sh; save ours; sh "$t/next/apply.sh" > /dev/null; [ ! -e tools/review-release.sh ] || bad "a release.sh of the project's own counts as the blueprint's"
+git checkout -q .; git clean -fdq; git rm -q tools/release.sh; git commit -qm back; sh "$t/norelease/apply.sh" release > /dev/null; save release; [ ! -e tools/review-release.sh ] || bad "the test is wrong"
 sh "$t/next/apply.sh" > /dev/null; [ -f tools/review-release.sh ] || bad "release.sh names a script that the update left out"
 ok "a light project gets fewer files, stays light and can switch"
 
@@ -590,7 +591,8 @@ for m in yolo full; do
   branch "go-$m"; sed -i.bak "s/^mode=[a-z]*/mode=$m/" tools/lib.sh; rm tools/lib.sh.bak; save "chore: $m"; n=$(sh tools/open-pr.sh - "chore: $m" "$t/spec.md" | sed 's/.*\///'); clean
   refuses "the owner decides" sh tools/ship-pr.sh "$n"
 done
-ship "$n" --owner-ok "$(git rev-parse HEAD)"; new nine.txt "feat: nine" > "$t/log" 2>&1 || true
+branch chore/note; echo '# a note' >> tools/lib.sh; save "chore: a note"; note=$(sh tools/open-pr.sh - "chore: a note" "$t/spec.md" | sed 's/.*\///')
+git switch -q go-full; ship "$n" --owner-ok "$(git rev-parse HEAD)"; git switch -q chore/note; n=$note; gh api -X PATCH "repos/{owner}/{repo}/pulls/$n" -f body="Closes #1" > /dev/null; refuses "needs an independent review" sh tools/ship-pr.sh "$n"; new nine.txt "feat: nine" > "$t/log" 2>&1 || true
 refuses "name the issue" sh tools/open-pr.sh - "feat: nine" "$t/spec.md"
 git switch -q --detach origin/main; sed -i.bak 's/^mode=full/mode=light/' tools/lib.sh; rm tools/lib.sh.bak; save "chore: light"; FAKE_SERVER=1 git push -q origin HEAD:main
 # With merge commits, a branch from before yolo can't hide that main was in it.
