@@ -196,7 +196,7 @@ PAGE
   # What goes wrong only after a while: a request that fails, and an error after the last step.
   mkdir "$t/late"; echo '<!doctype html><meta name="viewport" content="width=device-width"><title>Late</title><button onclick="setTimeout(() => lost(), 400)">Go</button><script>setTimeout(() => fetch("none.json"), 300)</script>' > "$t/late/index.html"
   printf 'click "Go"\n' > "$t/steps.txt"; refuses 'lost is not defined' tries "$t/late" "$t/steps.txt" "$t/taken"; grep -q none.json "$t/log" || bad "try-page.mjs misses a request that fails late"
-  mkdir "$t/tmp"; (TMPDIR="$t/tmp"; export TMPDIR; tries "$t/site" '' "$t/taken" > /dev/null); [ -z "$(ls -A "$t/tmp")" ] || { ls -A "$t/tmp"; bad "try-page.mjs leaves files behind"; }
+  mkdir "$t/tmp"; (TMPDIR="$t/tmp"; export TMPDIR; tries "$t/site" '' "$t/taken" > /dev/null) || bad "try-page.mjs fails with a temporary folder of its own"; [ -z "$(ls -A "$t/tmp")" ] || { ls -A "$t/tmp"; bad "try-page.mjs leaves files behind"; }
   ok "try-page.mjs tries a page, and sees an error that only flashes while typing"
 fi
 ) > "$t/five.out" 2>&1 & five=$!
