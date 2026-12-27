@@ -232,7 +232,7 @@ def main():
         elif x in('-f','-F','--field','--raw-field'):
             k,_,v=a[i+1].partition('=')
             if x in('-F','--field'):
-                if v.startswith('@'): v=open(v[1:]).read()
+                if v.startswith('@'): v=open(v[1:],newline='').read() # keeps CR LF
                 elif v in('true','false'): v=v=='true'
                 elif v.isdigit(): v=int(v)
             put(k,v);i+=2
@@ -242,6 +242,7 @@ def main():
         elif x in('--paginate','--silent'): i+=1
         else: path=x;i+=1
     m=m or('POST' if f else 'GET')
+    if os.environ.get('FAKE_NO_REDUCE') and 'reduce' in (jq or ''): die(502,'Bad Gateway')
     sync(); out=api(m,path,f); save()
     if out is None: return
     if jq: sys.exit(subprocess.run(['jq','-r',jq],input=json.dumps(out),text=True).returncode)
