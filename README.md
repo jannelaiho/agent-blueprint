@@ -6,7 +6,7 @@
 
 *From a test run on GitHub.*
 
-You answer up to three questions, look over a summary and press Start. Agents then plan the work, write the code and test it, and a separate agent reviews the code before it goes in. You are asked before anything that costs money, reaches other people or can't be undone.
+You answer up to three questions, look over a summary and press Start. Agents then plan the work, write the code and test it, and a separate agent reviews the code before it goes in. The rules tell them to ask you before anything that costs money, reaches other people or can't be undone.
 
 It is free and open source, and made for Claude Code and GitHub.
 
@@ -14,7 +14,9 @@ It is free and open source, and made for Claude Code and GitHub.
 
 You need [Claude Code](https://code.claude.com/docs/en/quickstart), a GitHub account, git 2.38 or newer, and GitHub's `gh` command, logged in. [Never used GitHub?](#never-used-github) The steps are below.
 
-1. Open Claude Code in an empty folder and install the plugin:
+The agents work with your GitHub login. They merge their own changes: code after another agent's review, most documents without one. Read [what they do with your logins](#what-the-agents-do-with-your-logins) first.
+
+1. Open a terminal in an empty folder, run `claude`, and install the plugin:
 
    ```text
    /plugin install agent-blueprint --marketplace jannelaiho/agent-blueprint
@@ -27,8 +29,6 @@ You need [Claude Code](https://code.claude.com/docs/en/quickstart), a GitHub acc
    ```
 
 3. Answer the questions, and press Start when the summary looks right. Nothing is created on GitHub before that.
-
-After that, the agents work with your GitHub login and merge their own reviewed changes. Read [what they do with your logins](#what-the-agents-do-with-your-logins) before you press Start.
 
 **Already have a project?** Run `/agent-blueprint:blueprint` in its folder and leave the text out. It brings the project in, or updates it if it already uses version 2 or later of the blueprint.
 
@@ -43,7 +43,7 @@ GitHub keeps your project's files and their history, and the agents do their wor
    | --- | --- |
    | `brew install git gh` | `winget install Git.Git GitHub.cli` |
 
-3. **Log in.** Open a new window and run `gh auth login`. Choose GitHub.com, then HTTPS, then to log in with a web browser.
+3. **Log in.** Open a new window and run `gh auth login`. Choose GitHub.com, then HTTPS, answer yes when it asks about Git, and log in with a web browser.
 4. **Check that it worked.** `git --version` shows 2.38 or newer, and `gh auth status` shows your user name.
 
 If a step fails, paste the message to Claude Code and ask what to do. The blueprint itself has not been tried on Windows yet.
