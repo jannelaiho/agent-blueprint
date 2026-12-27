@@ -74,9 +74,11 @@ Read the file itself, from a clone or the raw file. Web tools often return a sum
 
 ## Change the blueprint
 
+This is for the authors of this repository. Everybody else finds the way in [CONTRIBUTING.md](.github/CONTRIBUTING.md).
+
 Edit `agent-blueprint.md`. The scripts live inside it, each under a line that names its path, so there is no second copy to keep in step. Raise the version, run `sh tests/run.sh` (needs git, jq, Python with PyYAML) and open a pull request with the scripts themselves (`sh tests/own.sh`). [CLAUDE.md](CLAUDE.md) has the rules.
 
-Found a security fault? See [SECURITY.md](.github/SECURITY.md). Outside changes: [CONTRIBUTING.md](.github/CONTRIBUTING.md).
+Found a security fault? See [SECURITY.md](.github/SECURITY.md).
 
 ## Licence
 

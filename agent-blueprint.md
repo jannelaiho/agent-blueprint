@@ -4,7 +4,7 @@
 
 **Newest version:** <https://github.com/jannelaiho/agent-blueprint>. MIT licence, at the end of this file.
 
-Version 2.15 closes two gaps in the merge gate. A review that blocks but also quotes a clean verdict counted as clean, and a branch could widen `docs` in `tools/lib.sh` and so skip its own review. Each `Settled:` line must now end with how: `, fixed`, `, withdrawn` or `, decided`. A running project takes it in with part 3.9. If it changed `docs`, it keeps the pattern on one line in single quotes, or every document needs a review. What older versions brought is in part 9.
+Version 2.15 closes two gaps in the merge gate. A review that blocks but also quotes a clean verdict counted as clean, and a branch could widen `docs` in `tools/lib.sh` and so skip its own review. Each `Settled:` line must now end with how: `, fixed`, `, withdrawn` or `, decided`. A running project takes it in with part 3.9. If it changed `docs`, it sets it once, on one line in single quotes, or every document needs a review. What older versions brought is in part 9.
 
 How to run a software project where one person sets the direction and AI agents do the building, testing, reviewing and shipping. It fits any codebase. Replace everything in `<angle brackets>` and drop what you don't need.
 
@@ -1402,7 +1402,8 @@ case $1 in
     covers "$(sed -n 's/^Commit: //p' "$3" | head -n 1)" "$head" || fail "the change is now at $head: review what is new, then name it as 'Commit: $head'"
     no_ai_credit "the review" < "$3"
     if [ -n "$open" ] && [ "$verdict" = 'Verdict: no blocking findings' ]; then
-      grep -q '^Settled:' "$3" && ! grep '^Settled:' "$3" | grep -qviE '^Settled: .*[^ ,].*, *(fixed|withdrawn|decided)' || fail "earlier reviews had blocking findings. Add a line 'Settled: <finding>, <how>' for each: fixed, withdrawn by its reviewer, or decided by the owner. Another opinion doesn't settle one"
+      grep -q '^Settled:' "$3" && ! grep '^Settled:' "$3" | grep -qviE '^Settled: .*[^ ,].*, *(fixed|withdrawn|decided)([ ,.:;]|$)' &&
+        ! grep -qE '^Settled:.*<(finding|an earlier|how|fixed)' "$3" || fail "earlier reviews had blocking findings. Add a line 'Settled: <finding>, <how>' for each: fixed, withdrawn by its reviewer, or decided by the owner. Another opinion doesn't settle one"
     fi
     gh api -X POST "$api/pulls/$2/reviews" -f event=COMMENT -f commit_id="$head" -F body=@"$3" --jq .html_url ;;
   *) fail "usage: review-pr.sh show|post <pr> [review.md]" ;;
@@ -1484,8 +1485,11 @@ while [ $((i += 1)) -le 90 ]; do
   [ "$bot" = true ] || { authors_ok "$sha"; pull "$pr" '.body // ""' | without_footer | no_ai_credit "the description"; }
   # This setting counts as it is on main, so switching it needs the owner's yes too.
   git show origin/main:tools/lib.sh 2> /dev/null | grep -qE '^tool_changes=review( |$)' && by=review || by=owner
-  # So does the pattern for documents. Otherwise a branch could widen it and skip its own review. Not found: no document is let through.
-  docs=$(git show origin/main:tools/lib.sh 2> /dev/null | sed -n "s/^docs='\([^']*\)'.*/\1/p" | tail -n 1)
+  # So does the pattern for documents. Otherwise a branch could widen it and skip its own review. Not
+  # exactly one line docs='...' there: no document is let through.
+  docs=$(git show origin/main:tools/lib.sh 2> /dev/null | sed -n '/^[[:space:]]*#/d; /docs=/p')
+  [ "$(printf '%s\n' "$docs" | wc -l)" -eq 1 ] || docs=
+  docs=$(printf '%s\n' "$docs" | sed -n "s/^docs='\([^']*\)'\([[:space:]]\{1,\}#.*\)\{0,1\}[[:space:]]*\$/\1/p")
   [ -n "$docs" ] || docs='^$'
   if [ "$(pull "$pr" '.head.repo.full_name == .base.repo.full_name')" != true ] ||
     { [ $by = owner ] && LC_ALL=C grep -vx tools/affected-tests.map "$tmp/files" | LC_ALL=C grep -qE '^(\.github|\.claude|tools)/'; }; then

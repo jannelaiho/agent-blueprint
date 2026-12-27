@@ -193,7 +193,7 @@ for v in 'blocking findings' 'no blocking findings'; do
     sh tools/review-pr.sh show 2 > "$t/log"; [ "$(grep -c 'Verdict: blocking findings' "$t/log")" = 2 ] && grep -q 'a second finding' "$t/log" && [ "$(grep -c '^Commit: ' "$t/log")" = 1 ] || bad "review-pr.sh does not show all earlier findings"
     cp "$t/review.md" "$t/copy.md"; echo "Settled: <finding>, <how>" >> "$t/copy.md"
     refuses "earlier reviews had blocking findings" sh tools/review-pr.sh post 2 "$t/copy.md"
-    for how in '' 'the greeting, still open' 'the greeting, not fixed' 'the fixed greeting, still open'; do
+    for how in '' '<finding>, fixed' 'the greeting, fixed-width still open' 'the greeting, still open' 'the greeting, not fixed' 'the fixed greeting, still open'; do
       cp "$t/review.md" "$t/copy.md"; echo "Settled: $how" >> "$t/copy.md"; [ -z "$how" ] || echo "Settled: the rest, fixed" >> "$t/copy.md"
       refuses "earlier reviews had blocking findings" sh tools/review-pr.sh post 2 "$t/copy.md"
     done
@@ -452,10 +452,14 @@ branch chore/old-lib; sed -i.bak '/^has_gate()/d' tools/lib.sh; rm tools/lib.sh.
 refuses "older than this script" sh tools/ship-pr.sh "$n"; refuses "older than this script" sh tools/setup-github.sh; git checkout -q tools/lib.sh
 sed -i.bak '/^verdict_of()/d' tools/lib.sh; rm tools/lib.sh.bak
 refuses "older than this script" sh tools/ship-pr.sh "$n"; refuses "older than this script" sh tools/review-pr.sh show "$n"; git checkout -q tools/lib.sh
-# Without a pattern on main nothing counts as a document, whatever the branch says.
+# Without one clear pattern on main nothing counts as a document, whatever the branch says.
 branch docs/plain; echo text > PLAIN.md; save "docs: plain"; n=$(change "docs: plain")
-git switch -q --detach origin/main; sed -i.bak '/^docs=/d' tools/lib.sh; rm tools/lib.sh.bak; save "chore: no pattern"; FAKE_SERVER=1 git push -q origin HEAD:main; git switch -q docs/plain
-refuses "needs an independent review" sh tools/ship-pr.sh "$n"
+git show origin/main:tools/lib.sh > "$t/lib.sh"
+for how in '/^docs=/d' "s/^docs=.*/docs='^'\"P\"'LAIN'/" "s/^docs=.*/docs='.'; docs=x/" "s/^\(docs=.*\)/\1@docs=x/"; do
+  git switch -q --detach origin/main; sed "$how" "$t/lib.sh" | tr '@' '\n' > "$t/lib.new"; cp "$t/lib.new" tools/lib.sh
+  save "chore: another pattern"; FAKE_SERVER=1 git push -q origin HEAD:main; git switch -q docs/plain
+  refuses "needs an independent review" sh tools/ship-pr.sh "$n"
+done
 unset FAKE_NO_STATUS FAKE_FOOTER
 ok "the owner can leave changes to tools to the review, but no change can do that for itself"
 

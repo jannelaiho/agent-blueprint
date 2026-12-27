@@ -2,8 +2,10 @@
 
 **Is `origin` another repository than `jannelaiho/agent-blueprint`?** Then this is a new project made from the template,
 and the rules below are not for you. Follow part 3.2 of `agent-blueprint.md`. Its step 3 is `sh apply.sh here`, which
-replaces this file. Only a fork made to propose a change to the blueprint stays as it is: there,
-[.github/CONTRIBUTING.md](.github/CONTRIBUTING.md) says which rules count.
+replaces this file.
+
+**Do you want to propose a change to the blueprint, but are not one of this repository's authors?** Then the rules below are
+not for you either, in a fork or in a clone: follow [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
 One Markdown file that tells agents how to run a project, with the scripts inside it. This repository is the only
 place where it is edited. Projects hold copies as `docs/blueprint.md` and update them with `apply.sh`.
