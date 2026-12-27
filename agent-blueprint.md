@@ -1,10 +1,10 @@
 # Agent blueprint
 
-**Version 2.15 (2026-12-27)**
+**Version 2.16 (2026-12-27)**
 
 **Newest version:** <https://github.com/jannelaiho/agent-blueprint>. MIT licence, at the end of this file.
 
-Version 2.15 closes two gaps in the merge gate. A review that blocks but also quotes a clean verdict counted as clean, and a branch could widen `docs` in `tools/lib.sh` and so skip its own review. Each `Settled:` line must now end with how: `, fixed`, `, withdrawn` or `, decided`. A running project takes it in with part 3.9. If it changed `docs`, it sets it once, on one line in single quotes, or every document needs a review. What older versions brought is in part 9.
+Version 2.16 puts the blueprint itself inside the plugin, which now has one command for all three uses and fetches no instructions. A running project needs nothing from it. What older versions brought is in part 9.
 
 How to run a software project where one person sets the direction and AI agents do the building, testing, reviewing and shipping. It fits any codebase. Replace everything in `<angle brackets>` and drop what you don't need.
 
@@ -1933,6 +1933,7 @@ updates:
 
 What each version brought, newest first. A project that updates reads from the top down to its own version, and does what the entries ask of it.
 
+- **2.15** closes two gaps in the merge gate. A review that blocks but also quotes a clean verdict counted as clean, and a branch could widen `docs` in `tools/lib.sh` and so skip its own review. Each `Settled:` line must now end with how: `, fixed`, `, withdrawn` or `, decided`. A running project takes it in with part 3.9. If it changed `docs`, it sets it once, on one line in single quotes, or every document needs a review.
 - **2.14** adds a plugin that starts, brings in or updates a project with one command. The README behind the link at the top says how to install it. A running project needs nothing from it: `apply.sh` only changed in what it removes from a repository made with "Use this template".
 - **2.13** mends what a review of versions 2.5 to 2.7 found. A product file that moves into `docs/` now makes a release, a file under `tools/` with a letter such as "ä" in its name needs the owner's yes like any other, and Markdown that is not a document gets slow tests. The check for AI credits knows more kinds of links, and issues and reviews go through it too. A running project takes it in with part 3.9. If its own `tools/affected-tests.map` still says `*.md none` afterwards, it takes that line out, unless no Markdown outside `docs/` and the top folder is part of the product. Where it changed `merge_as` or `docs` in `tools/lib.sh`, it may have to merge `tools/lib.sh.new` by hand, and keeps its own values.
 - **2.12** mends faults found in a first run on real GitHub and in a read-through. `setup-github.sh` waits for the project's own first commit, `ship-pr.sh` follows a newer `main` when its own check there was replaced, checks count by their newest run, `claim.sh` reads every comment, and `go-back.sh` explains what it refuses. The prompts now also ask for security and contributing notes and for the shared memory. A running project takes it in with part 3.9, and `doctor.sh` then says if the two notes are missing.
