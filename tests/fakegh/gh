@@ -155,7 +155,7 @@ def api(m,path,f):
         if a[2]=='reviews':
             r=S['reviews'].setdefault(n,[])
             if m=='POST': r.append(f['body']); return dict(html_url=f'https://github.com/o/r/pull/{n}#r{len(r)}')
-            return [dict(id=100+k,body=b,author_association='OWNER',state='COMMENTED') for k,b in enumerate(r,1)]
+            return [dict(id=100+k,body=b,author_association='OWNER',state='COMMENTED') for k,b in enumerate(r,1)][(int(q.get('page',1))-1)*int(q.get('per_page',30)):][:min(100,int(q.get('per_page',30)))]
         if a[2] in('update-branch','merge'):
             h=ref('refs/heads/'+x['branch'])
             sq=a[2]=='merge'
@@ -260,7 +260,7 @@ def main():
         elif x in('--paginate','--silent'): i+=1
         else: path=x;i+=1
     m=m or('POST' if f else 'GET')
-    if os.environ.get('FAKE_NO_REDUCE') and 'reduce' in (jq or ''): die(502,'Bad Gateway')
+    if os.environ.get('FAKE_NO_REVIEWS') and os.environ['FAKE_NO_REVIEWS'] in (jq or ''): die(502,'Bad Gateway') # 'page' fails the list, 'select(.id' one text
     sync(); out=api(m,path,f); save()
     if out is None: return
     if jq: sys.exit(subprocess.run(['jq','-r',jq],input=json.dumps(out),text=True).returncode)

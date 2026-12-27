@@ -1,10 +1,10 @@
 # Agent blueprint
 
-**Version 2.23 (2026-12-27)**
+**Version 2.24 (2026-12-27)**
 
 **Newest version:** <https://github.com/jannelaiho/agent-blueprint>. MIT licence, at the end of this file.
 
-Version 2.23 makes the blueprint work in Codex too. **The reviewer:** `.codex/agents/reviewer.toml` starts it there with the same brief. **File protection:** `.codex/hooks.json` runs the hook that guards secrets and lock files, and the hook now understands Codex's patches. If the project added its own lines to `.claude/hooks/protect-files.sh`, move them into the `case` inside the loop: after the loop they block nothing. **The merge gate:** changes to `.codex/` and `.agents/` need the owner's yes like those to `.claude/`, and `AGENTS.override.md`, which replaces the rules in Codex, needs a review. **Part 4.15** says what is different there, and part 4.12 how Codex notifies the owner. A running project takes this in with part 3.9. If `docs/blueprint-skip` names `.claude`, add `.codex`, unless the project's own hook and reviewer are to work in Codex too. If anyone uses Codex, follow part 4.15 once. What older versions brought is in part 9.
+Version 2.24 closes two gaps in the merge gate and says what the gate can't do. **Every review counts:** the scripts read all reviews of a pull request, where they used to stop at the first hundred, so a later rejection went unseen. **A rejected document waits:** a review with blocking findings now stops a change to documents alone too, until it is settled. **Honest limits:** part 3.6 says which files the gate reads from your checkout and not from `main`. A running project takes this in with part 3.9, and merges `tools/lib.sh.new` first if there is one. What older versions brought is in part 9.
 
 How to run a software project where one person sets the direction and AI agents do the building, testing, reviewing and shipping. It fits any codebase. Replace everything in `<angle brackets>` and drop what you don't need.
 
@@ -366,6 +366,7 @@ It first compares your check names with the checks that really ran on `main`, be
 **Limits and traps**
 
 - **This stops mistakes, not a determined administrator.** An agent with the owner's login could still delete the rule or set the `gate` status by hand. So "never go around it" stays a written rule too.
+- **The gate runs from your checkout.** Only `mode`, `docs` and `tool_changes` count as they are on `main`. `ship-pr.sh` itself, `tools/allowed-authors` and `tools/protect-main.json` are read from the branch you have checked out, the owner's yes is a word that the agent types, and a reviewer says of itself that it is independent. So a change to those files needs the owner's yes or a review like any other, and the rest is the written rule.
 - **Required approvals stay at 0** when agents use the owner's login, because GitHub lets nobody approve their own pull request. The merge script checks for the independent review instead.
 - **If your access can't set a commit status,** `setup-github.sh` says so before it makes the rules. Take the `gate` line out of `tools/protect-main.json` then, with the comma before it. The merge script checks everything just the same, but the merge button is no longer blocked, so "never use the merge button" rests on the written rule. If `gate` is already in the rules on GitHub, taking it out there is the owner's decision.
 - **A workflow skipped by a path filter** leaves the pull request waiting forever, and a job skipped by an `if:` counts as passed. So put neither on a required job, and use its name in one workflow only.
@@ -438,7 +439,7 @@ To change the blueprint itself, open a pull request in its repository, not in th
 
 ### 3.10 Light and YOLO, for small projects
 
-Full is made for several agents and many users. These two leave out the steps that a small project doesn't need. `mode` in `tools/lib.sh` says which one a project uses, and the scripts read it from `main`, so no change can loosen its own checks.
+Full is made for several agents and many users. These two leave out the steps that a small project doesn't need. `mode` in `tools/lib.sh` says which one a project uses, and the merge script reads it from `main`, so no change can switch its own way of working. The script itself runs from your checkout: part 3.6 says what that can't stop.
 
 | | Full | Light | YOLO |
 | --- | --- | --- | --- |
@@ -588,7 +589,7 @@ sh tools/ship-pr.sh 13
 - **A simple review may use a cheaper model** (in Claude Code, start `reviewer` with the model `sonnet`; in Codex, name a cheaper one that `list_agent_models` shows), and the task then says "This is a simple review". A change is simple only if all of this holds: it is not risky (see the next line), it touches none of the agents' rules, tools or CI, it adds or changes no rule, limit or calculation, and it has fewer than about 100 changed lines, tests left out. Examples are a wording, a colour, or an obvious fix in one place. When in doubt, it is not simple. The reviewer checks this first. If it doesn't hold, it posts nothing and says so, and the strong model reviews.
 - One review is normal. A risky change (security, saved data, payments, how versions talk to each other, CI and release tools) gets two. **Start both at the same moment,** on the same commit, each a fresh agent in its own copy that doesn't know what the other found. Wait for both verdicts, also when the first is clean: the merge script can't know that a second one is on its way.
 - **After fixes one verdict is enough,** on what changed. The reviewer who found the fault gives it. **Continue that same agent** instead of starting a new one, because it has read the change already (in Claude Code, `SendMessage` to the id it returned, so keep that id; in Codex, `followup_task` to its task name): "Fixed in <commit>: look at what changed, and post a new verdict." Start a new one only if it is gone or your tool can't continue it, or if the fixes made a simple change into one that isn't. If both found some, one of them may confirm the fixes for both. Collect all fixes before you ask again: in a small project that we measured, three reviewers used 30% of all tokens and almost half of the cost.
-- Changes to documents alone need green CI but no review. A document is a Markdown file under `docs/` or in the top folder. Anything else under `docs/`, such as a site or a script, is code, and so is Markdown elsewhere, such as a prompt. The pattern is `docs` in `tools/lib.sh`. Documents get no slow tests either, unless a line in `tools/affected-tests.map` names some. Changes to the agents' own rules do need a review.
+- Changes to documents alone need green CI but no review. If somebody posts a review with blocking findings on one anyway, it must be settled like any other. A document is a Markdown file under `docs/` or in the top folder. Anything else under `docs/`, such as a site or a script, is code, and so is Markdown elsewhere, such as a prompt. The pattern is `docs` in `tools/lib.sh`. Documents get no slow tests either, unless a line in `tools/affected-tests.map` names some. Changes to the agents' own rules do need a review.
 - A reviewer that can post does so itself with `review-pr.sh post`. A reviewer without access hands its file over, and it is posted unchanged.
 - **The review runs while CI does.** If CI fails first, don't push a fix yet: the script refuses a verdict on an older commit. Wait for the verdict, fix everything together, and let the same reviewer look at what changed.
 - After solving a conflict by hand, compare the result with both sides, because a lost line can pass every check. A solution that changes code gets a review of that part.
@@ -603,7 +604,7 @@ sh tools/ship-pr.sh 13
 
 1. The pull request names its issue, and its title looks like `fix: say what changed`. That title becomes the commit on `main`. The types are feat, fix, refactor, perf, test, docs, chore, build, ci and revert.
 2. The commit authors are on the list in `tools/allowed-authors`, and AI is mentioned only if the owner wants that. Some agents' GitHub access adds the footer "Generated by Claude Code" to every description and puts it back after an edit. The script lets that one last line pass. Tell the owner about it when they choose "no AI mention".
-3. An independent review without blocking findings exists for this change, and a clean review with a `Settled:` line that names it followed every one that had some.
+3. An independent review without blocking findings exists for this change, and a clean review with a `Settled:` line that names it followed every one that had some, also on a change that needs no review. However many reviews there are, all of them are read.
 4. A record shows that the slow tests passed on this change.
 5. The branch contains the newest `main`, and every required check passed on exactly that commit.
 6. `main` itself is not broken, unless this change mends it.
@@ -1575,16 +1576,38 @@ pull() { gh api "$api/pulls/$1" --jq "$2"; }
 mode=full # full, light or yolo: how much each change goes through (part 3.10 of the blueprint). The value on main counts
 # How a "Settled:" line must look, and the words of the template that nobody filled in.
 settled='^Settled: review [0-9]+[,:] *[^ ,].*, *(fixed|withdrawn|decided)([ ,.:;]|$)'; unfilled='<(finding|an earlier|how|fixed)'
+# Every independent review of pull request $1, or in the comments of issue $2, oldest first, one a line: its number, the page
+# it is on, and "open" (blocking findings), "void" (clean, but a "Settled:" line is not in form) or "clean" with the numbers
+# of the reviews it settles. GitHub gives at most 100 at a time, so this reads every page.
+reviews() {
+  r_from="$api/${2:+issues/$2/comments}${1:+pulls/$1/reviews}"; r_page=1
+  while :; do
+    r_got=$(gh api "$r_from?per_page=100&page=$r_page" --jq "\"page \(length)\", (.[]|(.id|tostring) as \$id|$trusted|select(startswith(\"## Independent review\"))|gsub(\"\r\"; \"\")|split(\"\n\") as \$l|(\$l|map(select(startswith(\"Settled:\")))) as \$s|
+      if (\$l|map(select(startswith(\"Verdict:\")))|unique) != [\"Verdict: no blocking findings\"] then \"\(\$id) $r_page open\"
+      elif (\$s|all(test(\"$settled\"; \"i\") and (test(\"$unfilled\")|not))) then \"\(\$id) $r_page clean \(\$s|map(capture(\"^Settled: review (?<n>[0-9]+)\"; \"i\").n)|join(\" \"))\"
+      else \"\(\$id) $r_page void\" end)") || fail "could not read the earlier reviews: try again"
+    printf '%s\n' "$r_got" | sed 1d
+    [ "$(printf '%s\n' "$r_got" | sed -n '1s/^page //p')" = 100 ] || break; r_page=$((r_page + 1))
+  done
+}
+review_text() { # the text of review $3 on page $4 of pull request $1, or of the comments of issue $2
+  gh api "$api/${2:+issues/$2/comments}${1:+pulls/$1/reviews}?per_page=100&page=$4" --jq ".[]|select(.id == $3)|.body|gsub(\"\r\"; \"\")" ||
+    fail "could not read the earlier reviews: try again"
+}
 # The reviews of pull request $1, or in the comments of issue $2, with blocking findings that no later clean review
 # settles. It has to name each by its number, so two reviewers can work at the same time and neither hides what the other found.
 unsettled() {
-  gh api "$api/${2:+issues/$2/comments}${1:+pulls/$1/reviews}?per_page=100" --jq "reduce (.[]|(.id|tostring) as \$id|$trusted|select(startswith(\"## Independent review\"))|{id: \$id, text: gsub(\"\r\"; \"\")}) as \$r
-    ([]; (\$r.text|split(\"\n\")) as \$l | (\$l|map(select(startswith(\"Settled:\")))) as \$s |
-      if (\$l|map(select(startswith(\"Verdict:\")))|unique) != [\"Verdict: no blocking findings\"] then . + [\$r]
-      elif (\$s|all(test(\"$settled\"; \"i\") and (test(\"$unfilled\")|not))) then
-        (\$s|map(capture(\"^Settled: review (?<n>[0-9]+)\"; \"i\").n)) as \$done | map(select(.id as \$i | \$done|index(\$i)|not))
-      else . end) | map(\"Review \(.id):\n\(.text)\n\n\")|add // \"\"" ||
-    fail "could not read the earlier reviews: try again"
+  r_all=$(reviews "$1" "${2:-}") || exit 1
+  printf '%s\n' "$r_all" | awk '$3 == "open" { at[$1] = ++n; id[n] = $1; page[n] = $2 } $3 == "clean" { for (i = 4; i <= NF; i++) delete at[$i] }
+    END { for (i = 1; i <= n; i++) if (id[i] in at) print id[i], page[i] }' | while read -r r_id r_on; do
+    r_text=$(review_text "$1" "${2:-}" "$r_id" "$r_on") || exit 1
+    printf 'Review %s:\n%s\n\n' "$r_id" "$r_text"
+  done
+}
+newest_review() { # the text of the newest independent review of pull request $1, or in the comments of issue $2. Nothing if there is none
+  r_all=$(reviews "$1" "${2:-}") || exit 1
+  set -- "$1" "${2:-}" $(printf '%s\n' "$r_all" | awk 'NF { last = $1 " " $2 } END { print last }')
+  [ $# -lt 4 ] || review_text "$@"
 }
 still_open() { # what unsettled printed, in one line
   [ -z "$1" ] || echo "Not settled yet: $(printf '%s\n' "$1" | sed -n 's/^\(Review [0-9]*\):$/\1/p' | tr '\n' ' ')"
@@ -2169,7 +2192,7 @@ Ran: $(echo ${tests:-none needed})"
 # ship-pr.sh <pr> [--owner-ok <commit>]: merge when every rule holds, or say what is missing.
 set -eu; . tools/lib.sh
 pr=$1; ok=; [ "${2:-}" != --owner-ok ] || ok=$3
-command -v has_gate > /dev/null && command -v state_of > /dev/null && command -v without_footer > /dev/null && command -v changed > /dev/null && command -v verdict_of > /dev/null && command -v unsettled > /dev/null && command -v mode_at > /dev/null && command -v still_open > /dev/null || fail "tools/lib.sh is older than this script: merge tools/lib.sh.new into it"
+command -v has_gate > /dev/null && command -v state_of > /dev/null && command -v without_footer > /dev/null && command -v changed > /dev/null && command -v verdict_of > /dev/null && command -v unsettled > /dev/null && command -v mode_at > /dev/null && command -v still_open > /dev/null && command -v newest_review > /dev/null || fail "tools/lib.sh is older than this script: merge tools/lib.sh.new into it"
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 no() { echo "NOT MERGED: $*" >&2; exit 1; }
 [ "$(pull "$pr" .state)" = open ] || no "it is not open"
@@ -2209,14 +2232,13 @@ while [ $((i += 1)) -le 90 ]; do
   # In yolo mode the code of the project itself waits for the review before the release. Findings that somebody posted still count.
   [ "$way $own $needs" != "yolo true code" ] || needs=later
   if [ "$needs" = rules ] || [ "$needs" = code ]; then
-    gh api "$api/pulls/$pr/reviews?per_page=100" --jq "[.[]|$trusted|select(startswith(\"## Independent review\"))]|last // \"\"" | tr -d '\r' > "$tmp/review"
+    newest_review "$pr" > "$tmp/review" || exit 1
     covers "$(sed -n 's/^Commit: //p' "$tmp/review" | head -n 1)" "$sha" || no "it needs an independent review of commit $sha"
     [ "$(verdict_of "$tmp/review")" = 'Verdict: no blocking findings' ] || no "fix the findings, then get a new verdict"
   fi
-  if [ -n "$needs" ]; then
-    open=$(unsettled "$pr") || exit 1
-    [ -z "$open" ] || no "a review had blocking findings that nobody settled. Get a new verdict with a 'Settled:' line for each: review-pr.sh show $pr lists them. $(still_open "$open")"
-  fi
+  # A rejection counts for every change, also for one that needs no review, such as a document.
+  open=$(unsettled "$pr") || exit 1
+  [ -z "$open" ] || no "a review had blocking findings that nobody settled. Get a new verdict with a 'Settled:' line for each: review-pr.sh show $pr lists them. $(still_open "$open")"
   if [ -n "$needs" ] && [ "$way" = full ]; then
     comments "$pr" > "$tmp/comments"; sed -n 's/^Slow tests passed: //p' "$tmp/comments" > "$tmp/tested"
     tested=; ! grep -qxF "$sha" "$tmp/tested" || tested=1
@@ -2286,7 +2308,7 @@ esac
 # release.sh [commit] [--draft]: turn a checked commit of main into the next version. Without --draft it also goes live.
 # NEXT=v1.0.0 chooses the number. Otherwise the last number of the newest version goes up by one.
 set -eu; . tools/lib.sh
-[ -n "${docs:-}" ] && command -v changed > /dev/null && command -v state_of > /dev/null && command -v unreviewed > /dev/null || fail "tools/lib.sh is older than this script: merge tools/lib.sh.new into it first"
+[ -n "${docs:-}" ] && command -v changed > /dev/null && command -v state_of > /dev/null && command -v unreviewed > /dev/null && command -v newest_review > /dev/null || fail "tools/lib.sh is older than this script: merge tools/lib.sh.new into it first"
 draft=; commit=
 for a in "$@"; do case $a in --draft) draft=1 ;; *) commit=$a ;; esac; done
 whole; git fetch -q --tags origin +refs/heads/main:refs/remotes/origin/main
@@ -2308,7 +2330,7 @@ else
 fi
 if unreviewed "$last" "$commit"; then
   n=$(release_issue "$last"); [ -n "$n" ] || fail "code went in without a review since ${last:-the start}: get one of everything first, with review-release.sh show"
-  review=$(gh api "$api/issues/$n/comments?per_page=100" --jq "[.[]|$trusted|select(startswith(\"## Independent review\"))]|last // \"\"" | tr -d '\r')
+  review=$(newest_review '' "$n") || exit 1
   printf '%s\n' "$review" | grep -qxF "Commit: $commit" || fail "the review before the release is not of $commit: review what is new, with review-release.sh show"
   [ "$(printf '%s\n' "$review" | verdict_of /dev/stdin)" = 'Verdict: no blocking findings' ] || fail "the review before the release has blocking findings: fix them, then get a new verdict"
   open=$(unsettled '' "$n") || exit 1
@@ -2703,6 +2725,7 @@ updates:
 
 What each version brought, newest first. A project that updates reads from the top down to its own version, and does what the entries ask of it.
 
+- **2.23** makes the blueprint work in Codex too. **The reviewer:** `.codex/agents/reviewer.toml` starts it there with the same brief. **File protection:** `.codex/hooks.json` runs the hook that guards secrets and lock files, and the hook now understands Codex's patches. If the project added its own lines to `.claude/hooks/protect-files.sh`, move them into the `case` inside the loop: after the loop they block nothing. **The merge gate:** changes to `.codex/` and `.agents/` need the owner's yes like those to `.claude/`, and `AGENTS.override.md`, which replaces the rules in Codex, needs a review. **Part 4.15** says what is different there, and part 4.12 how Codex notifies the owner. A running project takes this in with part 3.9. If `docs/blueprint-skip` names `.claude`, add `.codex`, unless the project's own hook and reviewer are to work in Codex too. If anyone uses Codex, follow part 4.15 once.
 - **2.22** makes reviews cheaper and shortens the wait for them. **One reviewer to the end:** the agent that found a fault also looks at the fix, continued and not started anew. **A fixed reviewer:** `.claude/agents/reviewer.md` holds its brief, tools, model and thinking level. A cheaper model reviews only simple changes, and part 4.5 says which those are. **No waiting:** the review starts while CI runs. Part 4.14 on cost follows today's prices. A running project takes this in with part 3.9 and merges the new steps 4 and 5 (in light only 4) into its `CLAUDE.md`. `model` in the reviewer's file must be the one that its `docs/project.md` names for reviews in Claude Code. If it has a `reviewer` agent of its own, it compares the two.
 - **2.21** asks the owner, once the first release is live and works, whether later releases should be automatic. Until they choose that, they publish each one, and the setup wizard asks nothing new. If they choose it, automatic releases still start only when the list in part 4.7 is met. A running project takes this in with part 3.9. If it publishes by hand, has a release and doesn't work in YOLO, write in `docs/project.md` that the owner is asked after the next one, unless it says that they have chosen. A line from before 2.21 that says only that the owner publishes is the old default, not a choice. Leave for agents to go back a version alone now holds only while releases are automatic.
 - **2.20** mends what the first real test found. **Less to read:** for a setup an agent reads about a third of this file, and no scripts. **No needless question:** `setup-github.sh` looks whether the owner's address is hidden, and the owner is asked only if it isn't, or if nothing shows it. **Two reviews at once:** a risky change gets both at the same time, because each `Settled:` line now names the review it settles. **Two new scripts:** `tools/pictures.sh` puts pictures into a pull request, and `tools/try-page.mjs` tries a web page without a screen. A running project takes it in with part 3.9. An open pull request that was once rejected needs one more review, with the new form of those lines. If the product is no web page, delete `tools/try-page.mjs`, and updates leave it out.

@@ -424,7 +424,7 @@ sed 's/^Verdict: .*/& except a leak/' "$t/clean.md" > "$t/almost.md"; post "$t/a
 [ "$(sh tools/review-pr.sh show 2 all | grep -c 'except a leak')" = 1 ] || bad "a verdict with an exception counts as clean"
 { cat "$t/clean.md"; settle; } > "$t/copy.md"; sh tools/review-pr.sh post 2 "$t/copy.md" > /dev/null
 # When GitHub doesn't answer, nobody knows whether a finding is open.
-for do in 'review-pr.sh show' ship-pr.sh; do refuses "could not read the earlier reviews" env FAKE_NO_REDUCE=1 sh tools/$do 2; ! grep -q MERGED: "$t/log" || bad "$do went on without the earlier reviews"; done
+for do in 'review-pr.sh show' ship-pr.sh; do refuses "could not read the earlier reviews" env FAKE_NO_REVIEWS=page sh tools/$do 2; ! grep -q MERGED: "$t/log" || bad "$do went on without the earlier reviews"; done
 # Reviews written in the browser have CR LF line ends.
 crlf() { awk '{ printf "%s\r\n", $0 }' "$1" > "$t/crlf.md"; post "$t/crlf.md"; }
 crlf "$t/block.md"; { cat "$t/clean.md"; settle; } > "$t/copy.md"; crlf "$t/copy.md"
@@ -438,6 +438,14 @@ refuses "fix the findings" sh tools/ship-pr.sh 2
 [ "$(open_ones | wc -w)" -eq 2 ] || bad "a quoted verdict hides a blocking review"
 { cat "$t/clean.md"; settle; } > "$t/copy.md"; sh tools/review-pr.sh post 2 "$t/copy.md" > /dev/null
 sh tools/test-pr.sh 2 > /dev/null
+# GitHub gives 100 reviews at a time. What comes after the first hundred counts too: a rejection, and the verdict that settles it.
+jq '.reviews["2"] += [range(0; 100) | "looks fine"]' "$t/gh/state.json" > "$t/state"; cp "$t/state" "$t/gh/state.json"
+post "$t/block.md"; refuses "fix the findings" sh tools/ship-pr.sh 2
+far=$(open_ones); [ "$(echo $far | wc -w)" -eq 1 ] && [ "${far% }" -gt 200 ] || bad "a rejection after the first hundred reviews goes unseen: '$far'"
+sh tools/review-pr.sh show 2 all | grep -q "^  Commit: $seen" || bad "review-pr.sh does not show a finding after the first hundred reviews"
+post "$t/clean.md"; refuses "nobody settled.*Review ${far% }" sh tools/ship-pr.sh 2
+refuses "could not read the earlier reviews" env FAKE_NO_REVIEWS='select(.id' sh tools/ship-pr.sh 2
+{ cat "$t/clean.md"; settle; } > "$t/copy.md"; sh tools/review-pr.sh post 2 "$t/copy.md" > "$t/log"; ! grep 'Not settled' "$t/log" || bad "a verdict after the first hundred reviews settles nothing"
 sh tools/ship-pr.sh 2 > "$t/log" 2>&1 || { cat "$t/log"; bad ship-pr.sh; }
 grep -q 'MAIN IS GREEN' "$t/log" || bad "no green main"
 ok "a change goes from issue to merge, and only with a review"
@@ -560,6 +568,11 @@ for f in docs/site.js prompts/system.md docs/guide.md NOTES.md docs/käyttö.md 
   case $f in
     CLAUDE.md|AGENTS.override.md|docs/project.md|mixed.md) refuses "needs an independent review" sh tools/ship-pr.sh $pr ;;
     tools/*|.codex/*|.agents/*) refuses "the owner decides" sh tools/ship-pr.sh $pr ;;
+    docs/guide.md) # A rejection stops a document too, though it needs no review.
+      printf '## Independent review\nVerdict: blocking findings\nCommit: %s\n' "$(git rev-parse HEAD)" > "$t/review.md"; sh tools/review-pr.sh post $pr "$t/review.md" > /dev/null
+      refuses "nobody settled.*Review 101" sh tools/ship-pr.sh $pr
+      printf '## Independent review\nVerdict: no blocking findings\nCommit: %s\nSettled: review 101, the wording, fixed\n' "$(git rev-parse HEAD)" > "$t/review.md"; sh tools/review-pr.sh post $pr "$t/review.md" > /dev/null
+      sh tools/ship-pr.sh $pr > "$t/log" 2>&1 || { cat "$t/log"; bad "a document whose rejection is settled does not merge"; } ;;
     docs/*.md|NOTES.md) sh tools/ship-pr.sh $pr > "$t/log" 2>&1 || { cat "$t/log"; bad "$f is a document and needs no review"; } ;;
     *) refuses "needs an independent review" sh tools/ship-pr.sh $pr ;;
   esac
