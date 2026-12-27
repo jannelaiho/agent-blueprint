@@ -6,7 +6,7 @@ Everything is in one file: [agent-blueprint.md](agent-blueprint.md). Tool names 
 
 ## Before you start
 
-The plugin and the prompts below have your agent fetch the newest blueprint and follow it, so read [agent-blueprint.md](agent-blueprint.md) first if you want to know exactly what it says. With your logins, the agent then:
+The prompts below have your agent fetch the newest blueprint and follow it. The plugin has it follow the copy that you installed. Read [agent-blueprint.md](agent-blueprint.md) first if you want to know exactly what it says. With your logins, the agent then:
 
 - creates a **public** repository, unless you say in your first message that it should be private
 - opens issues and pull requests, posts reviews and merges its own work. Another agent reviews code first. Changes to most documents go in without a review
@@ -24,15 +24,17 @@ In Claude Code, run this in a session:
 
 Before version 2.1.275 it takes two commands: `/plugin marketplace add jannelaiho/agent-blueprint`, then `/plugin install agent-blueprint@jannelaiho`.
 
-Then start with one of these:
+Then run it in the folder of your project:
 
-- `/agent-blueprint:blueprint-start <what you want to build>` starts a new project.
-- `/agent-blueprint:blueprint-adopt` brings in a project that has already started.
-- `/agent-blueprint:blueprint-update` updates a project that already uses version 2 or later.
+```text
+/agent-blueprint:blueprint <what you want to build>
+```
 
-In Codex, Cursor and other agents, `npx skills add -g jannelaiho/agent-blueprint` installs the same three skills for all your projects, under the names `blueprint-start`, `blueprint-adopt` and `blueprint-update`. Without `-g` it adds files to the project you are in, and `sh apply.sh here` below then refuses to run.
+It starts a new project. In a project that has already started, leave the text out: it then brings that project in, or updates it if it already uses version 2 or later of the blueprint.
 
-The skills always fetch the newest blueprint. You can also use the prompts below, with nothing to install.
+In Codex, Cursor and other agents, `npx skills add -g jannelaiho/agent-blueprint` installs the same skill for all your projects, under the name `blueprint`. Keep the `-g`: without it, the skill's files land in the project you are in.
+
+The skill holds its own copy of the blueprint. For a newer one, run `claude plugin update agent-blueprint@jannelaiho`, or `npx skills update -g blueprint`. You can also use the prompts below, with nothing to install. They always fetch the newest one.
 
 ## Start a new project
 
@@ -76,7 +78,7 @@ Read the file itself, from a clone or the raw file. Web tools often return a sum
 
 This is for the authors of this repository. Everybody else finds the way in [CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
-Edit `agent-blueprint.md`. The scripts live inside it, each under a line that names its path, so there is no second copy to keep in step. Raise the version, run `sh tests/run.sh` (needs git, jq, Python with PyYAML) and open a pull request with the scripts themselves (`sh tests/own.sh`). [CLAUDE.md](CLAUDE.md) has the rules.
+Edit `agent-blueprint.md`. The scripts live inside it, each under a line that names its path, so nothing in them is kept twice by hand. The plugin holds a copy of the whole file, which `CLAUDE.md` says how to renew. Raise the version, run `sh tests/run.sh` (needs git, jq, Python with PyYAML) and open a pull request with the scripts themselves (`sh tests/own.sh`). [CLAUDE.md](CLAUDE.md) has the rules.
 
 Found a security fault? See [SECURITY.md](.github/SECURITY.md).
 
