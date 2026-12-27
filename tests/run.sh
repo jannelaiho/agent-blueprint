@@ -181,6 +181,14 @@ for v in 'blocking findings' 'no blocking findings'; do
 done
 grep -v '^Settled' "$t/review.md" > "$t/copy.md"; sh tools/review-pr.sh post 2 "$t/copy.md" > /dev/null || bad "a settled finding came back"
 ! sh tools/review-pr.sh show 2 | grep 'Blocking findings since' || bad "review-pr.sh shows settled findings"
+# A clean review that didn't go through review-pr.sh can't hide earlier findings either, nor can a second one.
+post() { gh api -X POST 'repos/{owner}/{repo}/pulls/2/reviews' -f event=COMMENT -F body=@"$1" > /dev/null; }
+review 2 'blocking findings' "$seen" > /dev/null; post "$t/copy.md"; post "$t/copy.md"
+refuses "nobody settled" sh tools/ship-pr.sh 2
+sh tools/review-pr.sh show 2 | grep -q 'Verdict: blocking findings' || bad "a clean review without a 'Settled:' line hides the earlier findings"
+refuses "earlier reviews had blocking findings" sh tools/review-pr.sh post 2 "$t/copy.md"
+(cat "$t/copy.md"; echo "Settled: the greeting, fixed in the description") > "$t/settled.md"; sh tools/review-pr.sh post 2 "$t/settled.md" > /dev/null
+! sh tools/review-pr.sh show 2 | grep 'Verdict: blocking findings' || bad "review-pr.sh shows settled findings"
 sh tools/test-pr.sh 2 > /dev/null
 sh tools/ship-pr.sh 2 > "$t/log" 2>&1 || { cat "$t/log"; bad ship-pr.sh; }
 grep -q 'MAIN IS GREEN' "$t/log" || bad "no green main"
