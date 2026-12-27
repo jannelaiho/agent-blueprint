@@ -6,13 +6,33 @@ Everything is in one file: [agent-blueprint.md](agent-blueprint.md). Tool names 
 
 ## Before you start
 
-The prompts below have your agent fetch the newest blueprint and follow it, so read [agent-blueprint.md](agent-blueprint.md) first if you want to know exactly what it says. With your logins, the agent then:
+The plugin and the prompts below have your agent fetch the newest blueprint and follow it, so read [agent-blueprint.md](agent-blueprint.md) first if you want to know exactly what it says. With your logins, the agent then:
 
 - creates a **public** repository, unless you say in your first message that it should be private
 - opens issues and pull requests, posts reviews and merges its own work. Another agent reviews code first. Changes to most documents go in without a review
 - protects the main branch and switches on GitHub's blocking of secrets
 
 It asks you before anything that costs money, reaches other people or can't be undone, and before each release until you choose automatic ones. Those are written rules, and an agent can still get one wrong, so give it only the access it needs. You need git 2.38 or newer and GitHub's `gh`, logged in.
+
+## Install it as a plugin
+
+In Claude Code, run this in a session:
+
+```text
+/plugin install agent-blueprint --marketplace jannelaiho/agent-blueprint
+```
+
+Before version 2.1.275 it takes two commands: `/plugin marketplace add jannelaiho/agent-blueprint`, then `/plugin install agent-blueprint@jannelaiho`.
+
+Then start with one of these:
+
+- `/agent-blueprint:blueprint-start <what you want to build>` starts a new project.
+- `/agent-blueprint:blueprint-adopt` brings in a project that has already started.
+- `/agent-blueprint:blueprint-update` updates a project that already uses version 2 or later.
+
+In Codex, Cursor and other agents, `npx skills add -g jannelaiho/agent-blueprint` installs the same three skills for all your projects, under the names `blueprint-start`, `blueprint-adopt` and `blueprint-update`. Without `-g` it adds files to the project you are in, and `sh apply.sh here` below then refuses to run.
+
+The skills always fetch the newest blueprint. You can also use the prompts below, with nothing to install.
 
 ## Start a new project
 

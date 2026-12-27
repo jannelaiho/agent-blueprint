@@ -24,7 +24,7 @@ if [ "$want" = here ]; then
   git diff --quiet "$(git rev-list --max-parents=0 HEAD | tail -n 1)" HEAD ||
     fail "this repository has changed since it was made. Delete what belongs to the blueprint yourself, then run apply.sh from a clone of the blueprint"
   copy=$(mktemp -d); cp apply.sh agent-blueprint.md "$copy/"
-  git rm -rq --ignore-unmatch README.md LICENSE CLAUDE.md AGENTS.md apply.sh agent-blueprint.md tests .github
+  git rm -rq --ignore-unmatch README.md LICENSE CLAUDE.md AGENTS.md apply.sh agent-blueprint.md tests .github plugin .claude-plugin
   # What tests/own.sh leaves behind would keep the project's own tools/ out of git.
   [ ! -f tools/.from-blueprint ] || rm -r tools
   exclude=$(git rev-parse --git-path info/exclude)

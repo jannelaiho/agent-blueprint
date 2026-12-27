@@ -1,0 +1,11 @@
+{
+  "name": "agent-blueprint",
+  "displayName": "Agent blueprint",
+  "version": "1.0.0",
+  "description": "Start a project with the agent blueprint, bring in one that has already started, or update one",
+  "author": { "name": "Janne Laiho" },
+  "homepage": "https://github.com/jannelaiho/agent-blueprint",
+  "repository": "https://github.com/jannelaiho/agent-blueprint",
+  "license": "MIT",
+  "keywords": ["workflow", "template", "code-review", "github", "project-setup"]
+}

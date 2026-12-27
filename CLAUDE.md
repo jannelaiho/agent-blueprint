@@ -21,6 +21,9 @@ place where it is edited. Projects hold copies as `docs/blueprint.md` and update
   that updates.
 - **Scripts live only inside `agent-blueprint.md`,** under `<!-- file: PATH stage: N -->`. No line in them may start
   with three backticks.
+- **The plugin in `plugin/` holds no rules of its own.** Its skills only point to parts 3.2, 3.3 and 3.9, as the prompts of
+  `README.md` do: change both. Raise `version` in `plugin/.claude-plugin/plugin.json` when anything in `plugin/` changes,
+  or nobody who installed it gets the change.
 - **Rules that must work from the first message** belong in the prompts (3.2 and 3.3), in the box at the top and in the
   prompts of `README.md`. The prompts in 3.2 and 3.3 hold the same rules: change both.
 - `tools/doctor.sh` searches a project's `CLAUDE.md` for exact phrases. If you reword one in template 7.2, change both.
