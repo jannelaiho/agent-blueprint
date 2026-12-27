@@ -1,10 +1,54 @@
 # Agent blueprint
 
-How to run a software project where one person sets the direction and AI agents build, test, review and ship. It covers the whole way from an idea to a maintained product, and contains working scripts for GitHub.
+**Say what you want to build. AI agents build it, check each other's work and get it ready to release. You make the decisions.**
 
-Everything is in one file: [agent-blueprint.md](agent-blueprint.md). Tool names assume Claude and GitHub.
+![From one sentence to a working page: agents build and test it, another agent stops the first version, and the fixed one is merged. Beside it, the finished page that splits a restaurant bill.](.github/example.png)
 
-## Before you start
+*From a test run on GitHub.*
+
+You answer up to three questions, look over a summary and press Start. Agents then plan the work, write the code and test it, and a separate agent reviews the code before it goes in. The rules tell them to ask you before anything that costs money, reaches other people or can't be undone.
+
+It is free and open source, and made for Claude Code and GitHub.
+
+## Get started
+
+You need [Claude Code](https://code.claude.com/docs/en/quickstart), a GitHub account, git 2.38 or newer, and GitHub's `gh` command, logged in. [Never used GitHub?](#never-used-github) The steps are below.
+
+The agents work with your GitHub login. They merge their own changes: code after another agent's review, most documents without one. Read [what they do with your logins](#what-the-agents-do-with-your-logins) first.
+
+1. Open a terminal in an empty folder, run `claude`, and install the plugin:
+
+   ```text
+   /plugin install agent-blueprint --marketplace jannelaiho/agent-blueprint
+   ```
+
+2. Say what you want to build:
+
+   ```text
+   /agent-blueprint:blueprint A web page that splits a restaurant bill between friends
+   ```
+
+3. Answer the questions, and press Start when the summary looks right. Nothing is created on GitHub before that.
+
+**Already have a project?** Run `/agent-blueprint:blueprint` in its folder and leave the text out. It brings the project in, or updates it if it already uses version 2 or later of the blueprint.
+
+## Never used GitHub?
+
+GitHub keeps your project's files and their history, and the agents do their work there. You need an account and two small tools.
+
+1. **Create a free account** at <https://github.com/signup>.
+2. **Install git and `gh`.** On a Mac, open Terminal. On Windows, open PowerShell. Then run:
+
+   | Mac, with [Homebrew](https://brew.sh) | Windows |
+   | --- | --- |
+   | `brew install git gh` | `winget install Git.Git GitHub.cli` |
+
+3. **Log in.** Open a new window and run `gh auth login`. Choose GitHub.com, HTTPS and a web browser, and answer yes when it asks about Git.
+4. **Check that it worked.** `git --version` shows 2.38 or newer, and `gh auth status` shows your user name.
+
+If a step fails, paste the message to Claude Code and ask what to do. The blueprint itself has not been tried on Windows yet.
+
+## What the agents do with your logins
 
 The prompts below have your agent fetch the newest blueprint and follow it. The plugin has it follow the copy that you installed. Read [agent-blueprint.md](agent-blueprint.md) first if you want to know exactly what it says. With your logins, the agent then:
 
@@ -12,31 +56,17 @@ The prompts below have your agent fetch the newest blueprint and follow it. The 
 - opens issues and pull requests, posts reviews and merges its own work. Another agent reviews code first. Changes to most documents go in without a review
 - protects the main branch and switches on GitHub's blocking of secrets. In a private repository GitHub may offer neither, and the summary says so
 
-It asks you before anything that costs money, reaches other people or can't be undone, and before each release until you choose automatic ones. Those are written rules, and an agent can still get one wrong, so give it only the access it needs. You need git 2.38 or newer and GitHub's `gh`, logged in.
+It asks you before anything that costs money, reaches other people or can't be undone, and before each release until you choose automatic ones. Those are written rules, and an agent can still get one wrong, so give it only the access it needs.
 
-## Install it as a plugin
+## Other ways to install it
 
-In Claude Code, run this in a session:
+- **Claude Code before version 2.1.275** takes two commands: `/plugin marketplace add jannelaiho/agent-blueprint`, then `/plugin install agent-blueprint@jannelaiho`.
+- **Codex, Cursor and other agents:** `npx skills add -g jannelaiho/agent-blueprint` installs the same skill for all your projects, under the name `blueprint`. Keep the `-g`: without it, the skill's files land in the project you are in.
+- **Nothing to install:** paste one of the prompts below. They always fetch the newest blueprint.
 
-```text
-/plugin install agent-blueprint --marketplace jannelaiho/agent-blueprint
-```
+The skill holds its own copy of the blueprint. For a newer one, run `claude plugin update agent-blueprint@jannelaiho`, or `npx skills update -g blueprint`.
 
-Before version 2.1.275 it takes two commands: `/plugin marketplace add jannelaiho/agent-blueprint`, then `/plugin install agent-blueprint@jannelaiho`.
-
-Then run it in the folder of your project:
-
-```text
-/agent-blueprint:blueprint <what you want to build>
-```
-
-It starts a new project. In a project that has already started, leave the text out: it then brings that project in, or updates it if it already uses version 2 or later of the blueprint.
-
-In Codex, Cursor and other agents, `npx skills add -g jannelaiho/agent-blueprint` installs the same skill for all your projects, under the name `blueprint`. Keep the `-g`: without it, the skill's files land in the project you are in.
-
-The skill holds its own copy of the blueprint. For a newer one, run `claude plugin update agent-blueprint@jannelaiho`, or `npx skills update -g blueprint`. You can also use the prompts below, with nothing to install. They always fetch the newest one.
-
-## Start a new project
+## Start a new project with a prompt
 
 Paste this to your agent and say what you want to build:
 
@@ -54,7 +84,7 @@ The agent starts with a short setup wizard: at most three questions, such as whe
 
 You can also press **Use this template** on GitHub first. Then paste the same prompt with a link to your new repository. The agent runs `sh apply.sh here`, which puts the scripts in place and removes the files that belong only to this one.
 
-## Bring in a project that has already started
+## Bring in a project with a prompt
 
 ```text
 Run "git clone --depth 1 https://github.com/jannelaiho/agent-blueprint" in a temporary folder, read
@@ -63,7 +93,9 @@ Ask me every question as a choice I can pick, with room for my own answer, and n
 when you need me.
 ```
 
-## Update a project that already uses version 2 or later
+## Update a project with a prompt
+
+For a project that already uses version 2 or later:
 
 ```text
 Update this project to the newest agent blueprint: run
