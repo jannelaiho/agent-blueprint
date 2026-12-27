@@ -32,7 +32,7 @@ It is free and open source, and made for Claude Code and GitHub. It is also set 
 **What it adds to plain Claude Code:**
 
 - **A second pair of eyes.** An agent that didn't write the code reviews it, and tries to find what is wrong.
-- **A script that says no.** Changes go into the project through a script that refuses code until the checks have passed, and, except in YOLO, until the review has too.
+- **A script that says no.** Changes go into the project through a script that refuses code until the checks have passed, and, except in YOLO, until the review has too. It catches mistakes. It can't stop an agent that sets out to go around it.
 - **Your say on what matters.** The rules tell the agents to ask you before anything that costs money, reaches other people or can't be undone.
 - **Notes for the next session.** The goal, the decisions and the rules are kept in the project, so a new agent can carry on where the last one stopped.
 
@@ -109,6 +109,8 @@ Codex works in a sandbox, so it asks you, or its automatic reviewer, before comm
 - **Codex:** see [Use it in Codex](#use-it-in-codex).
 - **Cursor and other agents:** `npx skills add -g jannelaiho/agent-blueprint` installs the same skill for all your projects, under the name `blueprint`. Keep the `-g`: without it, the skill's files land in the project you are in.
 - **Nothing to install:** paste one of the prompts below. They always fetch the newest blueprint.
+
+**You get the newest version, not the last release.** The prompts and the plugin both read the `main` branch, where every change has been reviewed and checked before it went in. A [release](https://github.com/jannelaiho/agent-blueprint/releases) is a note on what has changed since the one before.
 
 The skill holds its own copy of the blueprint. For a newer one, run `claude plugin update agent-blueprint@jannelaiho`. In Codex, run `codex plugin marketplace upgrade jannelaiho`. With `npx skills`, run `npx skills update -g blueprint`.
 
