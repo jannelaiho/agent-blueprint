@@ -53,7 +53,7 @@ leads "Any other project that has already started:" 3.3 "Prompt for a project th
 leads "is version 2 or later:" 3.9 "Update to the newest blueprint"
 [ "$(ls "$root/plugin/skills")" = blueprint ] || bad "a skill is not tested"
 ! grep -qE 'git clone|https?://' "$p/SKILL.md" || bad "the skill fetches something"
-for words in 'use this folder instead' 'run `sh apply.sh here` there instead' 'may not be the newest' "older than the project's: stop" 'the setup was never finished'; do
+for words in 'use this folder instead' 'run `sh apply.sh here` there instead' 'may not be the newest' "older than the project's: stop" 'the setup was never finished' 'the files were never copied: follow part 3.3'; do
   tr '\n' ' ' < "$p/SKILL.md" | tr -s ' ' | grep -qF "$words" || bad "the skill no longer says '$words'"
 done
 grep -q '^/agent-blueprint:blueprint ' "$root/README.md" || bad "README.md does not name the command"
