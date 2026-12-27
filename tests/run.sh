@@ -39,11 +39,13 @@ ok "the prompts and the rules template agree"
 
 # A new project begins with the wizard, and no text lets an agent choose public or private by itself.
 part32=$(sed -n '/^### 3.2 /,/^### 3.3 /p' docs/blueprint.md)
-for w in 'run the setup wizard' '#### The setup wizard' '**Setup 1 of 2' 'Should the repository be public or private?' '**Setup 2 of 2'; do
+for w in 'run the setup wizard' 'publish nothing on GitHub before I have confirmed' '- I choose whether a new repository is public or private.' '#### The setup wizard' '**Setup 1 of 2' 'Should the repository be public or private?' '**Setup 2 of 2'; do
   printf '%s\n' "$part32" | grep -qF "$w" || bad "part 3.2 lacks '$w'"
 done
-grep -q 'setup wizard, and create nothing on GitHub' "$root/README.md" || bad "the prompt in README.md does not begin with the wizard"
-! grep -nE 'public without asking|public by default|public unless' docs/blueprint.md "$root/README.md" "$root/plugin/README.md" || bad "a text still makes repositories public without asking"
+for f in README.md plugin/skills/blueprint-start/SKILL.md; do
+  grep -q 'setup wizard, and create nothing on GitHub' "$root/$f" || bad "$f does not begin with the wizard"
+done
+! grep -niE 'public without asking|public by default|public unless' docs/blueprint.md "$root/README.md" "$root/plugin/README.md" || bad "a text still makes repositories public without asking"
 ok "a new project begins with the setup wizard"
 
 # The plugin points to parts that exist, and the catalogue points to the plugin.

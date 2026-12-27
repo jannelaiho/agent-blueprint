@@ -10,6 +10,7 @@ build. If they wrote nothing, ask that first.
    Keep the clone: later steps run its `apply.sh`.
 2. Read `agent-blueprint.md` there in full, in parts if it doesn't fit in one read, and not a summary of it.
 3. Follow the prompt in its part 3.2 as if the user had written it here, with what they want to build in its first line.
+   Start with its setup wizard, and create nothing on GitHub before they have confirmed the summary.
    You already have the clone it asks for. If the working folder already holds a project of its own, ask whether they
    mean that one. If so, follow part 3.9 when its `docs/blueprint.md` is version 2 or later, otherwise part 3.3.
 
