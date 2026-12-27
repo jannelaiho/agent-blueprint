@@ -1,8 +1,8 @@
 #!/bin/sh
 # Checks the blueprint, its scripts and apply.sh on this machine, with a stand-in for GitHub (tests/fakegh).
 set -eu
-root=$(cd "$(dirname "$0")/.." && pwd); t=$(mktemp -d); t=$(cd "$t" && pwd -P); two=; three=
-trap 'kill $two $three 2> /dev/null || true; rm -rf "$t"' EXIT
+root=$(cd "$(dirname "$0")/.." && pwd); t=$(mktemp -d); t=$(cd "$t" && pwd -P); two=; three=; four=
+trap 'kill $two $three $four 2> /dev/null || true; rm -rf "$t"' EXIT
 for c in git jq python3; do command -v $c > /dev/null || { echo "FAILED: install $c first" >&2; exit 1; }; done
 python3 -c 'import yaml' 2> /dev/null || { echo "FAILED: install PyYAML for python3 first" >&2; exit 1; }
 unset GH_TOKEN GITHUB_TOKEN 2> /dev/null || true
@@ -24,7 +24,7 @@ sed -n "/^awk -v stage=1/,/docs\/blueprint.md\$/p" docs/blueprint.md > "$t/part8
 for s in 1 release 2 3; do sed "1s/stage=1/stage=$s/" "$t/part8.sh" | sh > /dev/null; done
 repo apply; for s in 1 release 2 3; do sh "$root/apply.sh" $s > /dev/null; save "stage $s"; done
 diff -r -x .git "$t/awk" "$t/apply" || bad "part 8 and apply.sh differ"
-n=$(grep -c '^<!-- file: ' docs/blueprint.md); [ "$(git ls-files | wc -l)" -eq $((n + 1)) ] || bad "expected $n files"
+n=$(grep '^<!-- file: ' docs/blueprint.md | grep -vc ' stage: light '); [ "$(git ls-files | wc -l)" -eq $((n + 1)) ] || bad "expected $n files"
 for f in $(git ls-files '*.sh') "$root/apply.sh" "$root/tests/fakegh/new.sh"; do sh -n "$f" || bad "$f"; done
 for f in $(git ls-files '*.json') "$root/.github/protect-main.json" "$root/.claude-plugin/marketplace.json" "$root/plugin/.claude-plugin/plugin.json"; do jq . "$f" > /dev/null || bad "$f"; done
 python3 -c 'import sys, yaml; [yaml.safe_load(open(f)) for f in sys.argv[1:]]' $(git ls-files '*.yml')
@@ -35,11 +35,16 @@ rules() { sed -n "/^### $1 /,/^### $2 /p" docs/blueprint.md | sed -n '/^These ru
 [ -n "$(rules 3.2 3.3)" ] && [ "$(rules 3.2 3.3)" = "$(rules 3.3 3.4)" ] || bad "the rules in 3.2 and 3.3 differ"
 sh tools/doctor.sh > "$t/doctor" 2> /dev/null || true; grep -q '^## Rules and files' "$t/doctor" || bad "doctor.sh stopped early"
 ! grep 'MISSING in CLAUDE.md' "$t/doctor" || bad "doctor.sh looks for words that template 7.2 lacks"
+never() { sed -n '/^## Never/,/^$/p' "$1" | grep -oE '^- (Never )?[A-Za-z]+ [^ ]+'; }
+repo small; sh "$root/apply.sh" light > /dev/null; [ "$(never CLAUDE.md)" = "$(never "$t/apply/CLAUDE.md")" ] || bad "the two rules templates forbid different things"
+sh tools/doctor.sh > "$t/doctor" 2> /dev/null || true; grep -q 'way of working: light' "$t/doctor" || bad "doctor.sh does not name the way of working"
+! grep -E 'MISSING in CLAUDE.md|MISSING: (SECURITY|CONTRIBUTING|.github/pull)' "$t/doctor" || bad "doctor.sh asks a light project for what it leaves out"
+cd "$t/apply"
 ok "the prompts and the rules template agree"
 
 # A new project begins with the wizard, and no text lets an agent choose public or private by itself.
 part32=$(sed -n '/^### 3.2 /,/^### 3.3 /p' docs/blueprint.md)
-for w in 'run the setup wizard' 'publish nothing on GitHub before I have confirmed' '- I choose whether a new repository is public or private.' '#### The setup wizard' '**Setup 1 of 2' 'Should the repository be public or private?' '**Setup 2 of 2'; do
+for w in '| Way of working |' 'run the setup wizard' 'publish nothing on GitHub before I have confirmed' '- I choose whether a new repository is public or private.' '#### The setup wizard' '**Setup 1 of 2' 'Should the repository be public or private?' '**Setup 2 of 2'; do
   printf '%s\n' "$part32" | grep -qF -e "$w" || bad "part 3.2 lacks '$w'"
 done
 for f in README.md plugin/skills/blueprint/SKILL.md; do
@@ -129,6 +134,21 @@ echo tools/lib.sh > docs/blueprint-skip; rm -r tools; save back; sh "$t/next/app
 repo third; sh "$root/apply.sh" 3 > /dev/null
 for f in tools/release.sh tools/go-back.sh .github/workflows/deploy.yml .github/workflows/release.yml; do [ -f "$f" ] || bad "stage 3 lacks $f"; done
 ok "a project with its own tools gets only the files it wants"
+
+# A light project gets fewer files, keeps its way of working in an update, and can switch.
+repo light; sh "$root/apply.sh" light > /dev/null; save setup
+left='tools/create-issue.sh tools/claim.sh tools/affected-tests.sh tools/affected-tests.map tools/test-pr.sh .github/pull_request_template.md'
+none() { for f in $left; do [ ! -e "$f" ] || bad "a light project has $f"; done; }
+none; grep -q '^mode=light ' tools/lib.sh && grep -q 'works in a light way' CLAUDE.md || bad "apply.sh light"
+[ "$(git ls-files | grep -c .)" -eq 15 ] || bad "a light project should have 14 files and the blueprint"
+echo '- ours' >> CLAUDE.md; save ours; sh "$t/next/apply.sh" > /dev/null; none
+grep -q '^mode=light ' tools/lib.sh && grep -q NEWER tools/lib.sh && grep -q '^- ours' CLAUDE.md && [ ! -e CLAUDE.md.new ] || bad "an update changed the way of working"
+save updated; sh "$t/next/apply.sh" yolo > /dev/null; none; [ ! -e CLAUDE.md.new ] && grep -q '^mode=yolo ' tools/lib.sh || bad "from light to yolo"
+save yolo; sh "$t/next/apply.sh" full > /dev/null; for f in $left; do [ -f "$f" ] || bad "a full project lacks $f"; done
+grep -q '^mode=full ' tools/lib.sh && [ -f CLAUDE.md.new ] && grep -q '^- ours' CLAUDE.md || bad "from yolo to full"
+rm CLAUDE.md.new; save full; sh "$t/next/apply.sh" light | grep -q 'dropped  tools/claim.sh' || bad "from full to light: the files that go are not named"
+refuses "second word" sh "$root/apply.sh" light yolo; refuses "usage" sh "$root/apply.sh" small
+ok "a light project gets fewer files, stays light and can switch"
 
 # Saving the blueprint before the first run does no harm, and somebody else's file stays.
 repo saved; mkdir docs; cp "$root/agent-blueprint.md" docs/blueprint.md; sh "$root/apply.sh" > /dev/null
@@ -508,6 +528,58 @@ done
 unset FAKE_NO_STATUS FAKE_FOOTER
 ok "the owner can leave changes to tools to the review, but no change can do that for itself"
 
+# This part runs beside the others too. Light merges without an issue or slow tests, but not without a review. In yolo the review comes before the release.
+mkdir "$t/four"; cp "$t/spec.md" "$t/four/"
+(
+t="$t/four"; export FAKE_GH="$t/gh"; sh "$root/tests/fakegh/new.sh" "$FAKE_GH"; cd "$FAKE_GH/work"
+now() { jq -r "$1" "$FAKE_GH/state.json"; }
+fake() { jq "$1" "$FAKE_GH/state.json" > "$t/state"; cp "$t/state" "$FAKE_GH/state.json"; }
+sh "$root/apply.sh" light > /dev/null; sh "$root/apply.sh" release > /dev/null 2>&1 || { save half; sh "$root/apply.sh" release > /dev/null; }
+sed -i.bak 's/todo [a-z-]* ;;/true ;;/' tools/project.sh; rm tools/project.sh.bak
+printf '%s\n' o@users.noreply.github.com 'no AI mention' > tools/allowed-authors; save "chore: first version"; git push -q origin main
+sh tools/setup-github.sh > "$t/log" || { cat "$t/log"; bad "a light project can't be set up"; }
+new() { # file, title: a pull request without an issue, its number in $n
+  branch "add-$(basename "$1")"; mkdir -p "$(dirname "$1")"; echo "$2" >> "$1"; save "$2"; n=$(sh tools/open-pr.sh - "$2" "$t/spec.md" | sed 's/.*\///'); }
+ship() { sh tools/ship-pr.sh "$@" > "$t/log" 2>&1 && grep -q 'MAIN IS GREEN' "$t/log" || { cat "$t/log"; bad "ship-pr.sh $*"; }; }
+clean() { review "$n" 'no blocking findings' "$(sh tools/review-pr.sh show "$n" | sed -n 's/^Commit: //p')" > /dev/null; }
+new one.txt "feat: one"; [ "$(now ".pulls[\"$n\"].body")" = "What and why" ] || bad "a pull request without an issue names one"
+refuses "needs an independent review" sh tools/ship-pr.sh "$n"; clean; ship "$n"
+[ "$(now '.issues | length')" = 0 ] || bad "a light project made an issue"
+# A branch can't switch by itself.
+new two.txt "feat: two"; sed -i.bak 's/^mode=light/mode=yolo/' tools/lib.sh; rm tools/lib.sh.bak; save "chore: yolo"; git push -q origin HEAD
+refuses "the owner decides" sh tools/ship-pr.sh "$n"; h=$(git rev-parse HEAD); refuses "needs an independent review" sh tools/ship-pr.sh "$n" --owner-ok "$h"
+clean; ship "$n" --owner-ok "$h"
+new three.txt "feat: three"; ship "$n"
+new CLAUDE.md "docs: a rule"; refuses "needs an independent review" sh tools/ship-pr.sh "$n"
+new tools/more.sh "chore: a tool"; refuses "needs an independent review" sh tools/ship-pr.sh "$n" --owner-ok "$(git rev-parse HEAD)"
+new four.txt "feat: four"; review "$n" 'blocking findings' "$(git rev-parse HEAD)" > /dev/null; refuses "nobody settled" sh tools/ship-pr.sh "$n"
+new five.txt "feat: five"; fake ".pulls[\"$n\"].repo = \"stranger/r\""; git push -q origin "HEAD:refs/pull/$n/head"
+refuses "needs an independent review" sh tools/ship-pr.sh "$n" --owner-ok "$(git rev-parse HEAD)"
+branch release; rev() { # verdict, commit, more
+  printf '## Independent review\nVerdict: %s\nCommit: %s\n%s\n' "$1" "$2" "${3:-}" > "$t/review.md"; sh tools/review-release.sh post "$t/review.md"; }
+at() { sh tools/review-release.sh show | sed -n 's/^Commit: //p'; }
+refuses "without a review since the start" sh tools/release.sh --draft
+rev 'blocking findings' "$(at)" > /dev/null; refuses "has blocking findings" sh tools/release.sh --draft
+fake '.issues["99"] = {title: "Review of everything since the start", body: "", labels: [], state: "open", comments: [], by: "NONE"}'
+refuses "earlier reviews had blocking findings" rev 'no blocking findings' "$(at)"
+fake 'del(.issues["99"])'; issue=$(now '.issues | keys[0]')
+fake ".issues[\"$issue\"].comments += [\"## Independent review\nVerdict: no blocking findings\nCommit: $(at)\"]"; refuses "nobody settled" sh tools/release.sh
+old=$(at); new six.txt "fix: six"; ship "$n"; refuses "is not of" sh tools/release.sh
+refuses "review what is new" rev 'no blocking findings' "$old"
+rev 'no blocking findings' "$(at)" 'Settled: the greeting, fixed' > /dev/null
+sh tools/release.sh > "$t/log" || { cat "$t/log"; bad "a reviewed yolo version was not released"; }
+new seven.txt "feat: seven"; ship "$n"; git fetch -q origin; git switch -q --detach origin/main
+refuses "without a review since v0.1.0" sh tools/release.sh
+# What went in without a review needs one also after switching back.
+sed -i.bak 's/^mode=yolo/mode=light/' tools/lib.sh; rm tools/lib.sh.bak; save "chore: light"; FAKE_SERVER=1 git push -q origin HEAD:main
+refuses "without a review since v0.1.0" sh tools/release.sh
+rev 'no blocking findings' "$(at)" > /dev/null; [ "$(now ".issues[\"$issue\"].state")" = closed ] || bad "the reviews of an earlier release stay open"
+sh tools/release.sh > "$t/log" || { cat "$t/log"; bad "a reviewed version was not released"; }
+new eight.txt "feat: eight"; refuses "needs an independent review" sh tools/ship-pr.sh "$n"; clean; ship "$n"
+sh tools/release.sh > "$t/log" || { cat "$t/log"; bad "light needs no second review before a release"; }
+ok "light needs a review for each change, and yolo one before each release"
+) > "$t/four.out" 2>&1 & four=$!
+
 # A shallow copy stops instead of guessing, and works once it has the history.
 repo deep; echo 1 > a; save "feat: a"; git switch -qc feat/x; echo x > x; save "feat: x"; git switch -q main; echo 2 > b; save "feat: b"
 git switch -qc newer feat/x; git merge -q --no-edit main; git switch -q main
@@ -522,3 +594,4 @@ ok "a shallow copy stops, and compares rightly once it has its history"
 
 wait $two || { cat "$t/two.out"; exit 1; }; cat "$t/two.out"
 wait $three || { cat "$t/three.out"; exit 1; }; cat "$t/three.out"
+wait $four || { cat "$t/four.out"; exit 1; }; cat "$t/four.out"
