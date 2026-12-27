@@ -4,6 +4,24 @@ How to run a software project where one person sets the direction and AI agents 
 
 Everything is in one file: [agent-blueprint.md](agent-blueprint.md). Tool names assume Claude and GitHub.
 
+## Install it as a plugin
+
+In Claude Code, run this in a session:
+
+```text
+/plugin install agent-blueprint --marketplace jannelaiho/agent-blueprint
+```
+
+Before version 2.1.275 it takes two commands: `/plugin marketplace add jannelaiho/agent-blueprint`, then `/plugin install agent-blueprint@jannelaiho`.
+
+Then start with one of these:
+
+- `/agent-blueprint:blueprint-start <what you want to build>` starts a new project.
+- `/agent-blueprint:blueprint-adopt` brings in a project that has already started.
+- `/agent-blueprint:blueprint-update` updates a project that already uses version 2 or later.
+
+In Codex, Cursor and other agents, `npx skills add jannelaiho/agent-blueprint` installs the same three skills. They always fetch the newest blueprint. You can also use the prompts below, with nothing to install.
+
 ## Start a new project
 
 Paste this to your agent and say what you want to build:

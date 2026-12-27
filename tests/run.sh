@@ -26,7 +26,7 @@ repo apply; for s in 1 release 2 3; do sh "$root/apply.sh" $s > /dev/null; save 
 diff -r -x .git "$t/awk" "$t/apply" || bad "part 8 and apply.sh differ"
 n=$(grep -c '^<!-- file: ' docs/blueprint.md); [ "$(git ls-files | wc -l)" -eq $((n + 1)) ] || bad "expected $n files"
 for f in $(git ls-files '*.sh') "$root/apply.sh" "$root/tests/fakegh/new.sh"; do sh -n "$f" || bad "$f"; done
-for f in $(git ls-files '*.json') "$root/.github/protect-main.json"; do jq . "$f" > /dev/null || bad "$f"; done
+for f in $(git ls-files '*.json') "$root/.github/protect-main.json" "$root/.claude-plugin/marketplace.json" "$root/plugin/.claude-plugin/plugin.json"; do jq . "$f" > /dev/null || bad "$f"; done
 python3 -c 'import sys, yaml; [yaml.safe_load(open(f)) for f in sys.argv[1:]]' $(git ls-files '*.yml')
 ok "$n files come out whole"
 
@@ -36,6 +36,21 @@ rules() { sed -n "/^### $1 /,/^### $2 /p" docs/blueprint.md | sed -n '/^These ru
 sh tools/doctor.sh > "$t/doctor" 2> /dev/null || true; grep -q '^## Rules and files' "$t/doctor" || bad "doctor.sh stopped early"
 ! grep 'MISSING in CLAUDE.md' "$t/doctor" || bad "doctor.sh looks for words that template 7.2 lacks"
 ok "the prompts and the rules template agree"
+
+# The plugin points to parts that exist, and the catalogue points to the plugin.
+[ "$(jq -r '.plugins[0] | "\(.name) \(.source)"' "$root/.claude-plugin/marketplace.json")" = "$(jq -r .name "$root/plugin/.claude-plugin/plugin.json") ./plugin" ] || bad "marketplace.json does not match the plugin"
+skill() { # name, part, how the heading of that part begins
+  f=$root/plugin/skills/$1/SKILL.md
+  python3 -c 'import sys, yaml; d = yaml.safe_load(open(sys.argv[1]).read().split("---\n")[1]); assert d["name"] == sys.argv[2] and d["description"]' "$f" "$1" || bad "the front matter of $1"
+  grep -q "part $2" "$f" && grep -q "^### $2 $3" docs/blueprint.md || bad "$1 does not lead to part $2, $3"
+  grep -q 'git clone --depth 1 https://github.com/jannelaiho/agent-blueprint`' "$f" || bad "$1 does not fetch the blueprint"
+  grep -q "agent-blueprint:$1" "$root/README.md" || bad "README.md does not name $1"
+}
+skill blueprint-start 3.2 "Prompt for a new project"
+skill blueprint-adopt 3.3 "Prompt for a project that already started"
+skill blueprint-update 3.9 "Update to the newest blueprint"
+[ "$(ls "$root/plugin/skills" | wc -l)" -eq 3 ] || bad "a skill is not tested"
+ok "the plugin leads to the right parts"
 
 # An update keeps the project's own changes.
 repo update; sh "$root/apply.sh" > /dev/null
@@ -106,7 +121,7 @@ git clone -q --depth 1 "file://$t/template" "$t/shallow"; cd "$t/shallow"; refus
 sh tests/own.sh nothing 2> /dev/null || true; [ -f tools/.from-blueprint ] || bad "own.sh wrote no scripts"
 ln -s "$t/template" "$t/link"; cd "$t/link"; sh apply.sh here > /dev/null; cd "$t/template"
 [ "$(git rev-list --count HEAD)" = 1 ] || bad "'here' made a commit"
-[ ! -e apply.sh ] && [ ! -e tests ] && [ ! -e README.md ] && [ ! -e .github/workflows/check.yml ] && [ ! -L AGENTS.md ] || bad "the blueprint's own files are still there"
+[ ! -e apply.sh ] && [ ! -e tests ] && [ ! -e README.md ] && [ ! -e .github/workflows/check.yml ] && [ ! -L AGENTS.md ] && [ ! -e plugin ] && [ ! -e .claude-plugin ] || bad "the blueprint's own files are still there"
 [ -z "$(git check-ignore tools/ship-pr.sh)" ] && [ ! -e tools/.from-blueprint ] || bad "traces of own.sh are left"
 [ -f tools/ship-pr.sh ] && [ -f docs/blueprint.md ] && grep -q '^# <Project>' CLAUDE.md || bad "the project's files are missing"
 sh "$root/tests/fakegh/new.sh" "$t/early"; git remote set-url origin "$t/early/repo.git"; git push -q origin HEAD:main
