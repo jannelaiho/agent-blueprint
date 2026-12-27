@@ -10,5 +10,5 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - run: git clone -q --branch claude/project-thread-pxarrm https://github.com/jannelaiho/agent-blueprint .
+      - uses: actions/checkout@v7
       - run: sh tests/run.sh
