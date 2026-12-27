@@ -118,7 +118,7 @@ def api(m,path,f):
         for n,i in S['issues'].items():
             if q.get('state','open')!='all' and i['state']!='open': continue
             if 'labels' in q and not set(q['labels'].replace('%20',' ').split(','))<=set(i['labels']): continue
-            out.append(dict(number=int(n),title=i['title'],body=i['body'],state=i['state'],labels=[{'name':l} for l in i['labels']]))
+            out.append(dict(number=int(n),title=i['title'],body=i['body'],state=i['state'],author_association=i.get('by','OWNER'),labels=[{'name':l} for l in i['labels']]))
         return out[::-1]
     if a[0]=='issues' and len(a)==2:
         i=S['issues'].get(a[1]) or S['pulls'].get(a[1]) or die(404,'Not Found')

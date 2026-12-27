@@ -21,12 +21,18 @@ It is free and open source, and made for Claude Code and GitHub.
 
 **Use it** when you have an idea that you want to keep using and improving, and you would rather make decisions than review code. You don't need to have run a software project before.
 
-**Skip it** for quick experiments and throwaway scripts. Even a small change gets a written task, a pull request (a proposed change on GitHub) and automatic checks. That takes longer, and uses more of your Claude plan, than asking Claude Code directly.
+**Skip it** for throwaway scripts. Even a small change gets a pull request (a proposed change on GitHub) and automatic checks. That takes longer, and uses more of your Claude plan, than asking Claude Code directly.
+
+**Three ways of working.** The summary at the start suggests light or full, and you can change it, also later:
+
+- **Full**, for many users or several agents at once. Every change has a written task, a review and a run of slow tests.
+- **Light**, for a small project that you keep using. No written tasks and no separate slow tests, but another agent still reviews code before it goes in.
+- **YOLO**, for trying an idea fast. Code goes in when the automatic checks pass, and is reviewed all at once before each release. If you never release, nobody reviews it. You are still asked about costs, releases and what can't be undone.
 
 **What it adds to plain Claude Code:**
 
 - **A second pair of eyes.** An agent that didn't write the code reviews it, and tries to find what is wrong.
-- **A script that says no.** Changes go into the project through a script that refuses code until the review, the tests and the checks have passed.
+- **A script that says no.** Changes go into the project through a script that refuses code until the checks have passed, and, except in YOLO, until the review has too.
 - **Your say on what matters.** The rules tell the agents to ask you before anything that costs money, reaches other people or can't be undone.
 - **Notes for the next session.** The goal, the decisions and the rules are kept in the project, so a new agent can carry on where the last one stopped.
 
@@ -34,7 +40,7 @@ It is free and open source, and made for Claude Code and GitHub.
 
 You need [Claude Code](https://code.claude.com/docs/en/quickstart), a GitHub account, git 2.38 or newer, and GitHub's `gh` command, logged in. [Never used GitHub?](#never-used-github) The steps are below.
 
-The agents work with your GitHub login. They merge their own changes: code after another agent's review, most documents without one. Read [what they do with your logins](#what-the-agents-do-with-your-logins) first.
+The agents work with your GitHub login. They merge their own changes: code after another agent's review (in YOLO without one), most documents without one. Read [what they do with your logins](#what-the-agents-do-with-your-logins) first.
 
 1. Open a terminal in an empty folder, run `claude`, and install the plugin:
 
@@ -73,7 +79,7 @@ If a step fails, paste the message to Claude Code and ask what to do. The bluepr
 The prompts below have your agent fetch the newest blueprint and follow it. The plugin has it follow the copy that you installed. Read [agent-blueprint.md](agent-blueprint.md) first if you want to know exactly what it says. With your logins, the agent then:
 
 - asks you a few setup questions in a new project, such as whether the repository is public or private, and creates it once you have confirmed the summary
-- opens issues and pull requests, posts reviews and merges its own work. Another agent reviews code first. Changes to most documents go in without a review
+- opens issues and pull requests, posts reviews and merges its own work. Another agent reviews code first, except in YOLO. Changes to most documents go in without a review
 - protects the main branch and switches on GitHub's blocking of secrets. In a private repository GitHub may offer neither, and the summary says so
 
 It asks you before anything that costs money, reaches other people or can't be undone, and before each release until you choose automatic ones. Those are written rules, and an agent can still get one wrong, so give it only the access it needs.
@@ -94,7 +100,8 @@ Paste this to your agent and say what you want to build:
 I want to build: <one or two sentences>.
 
 Run "git clone --depth 1 https://github.com/jannelaiho/agent-blueprint" in a temporary folder, read
-agent-blueprint.md there in full, and follow the prompt in its part 3.2 as if I had written it here.
+parts 1, 2, 3.2, 3.4 and 3.10 of agent-blueprint.md there, and follow the prompt in its part 3.2 as if I
+had written it here.
 Start with its setup wizard, and create nothing on GitHub before I have confirmed the summary.
 Ask me every question as a choice I can pick, with room for my own answer, and notify me at once
 when you need me.
