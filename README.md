@@ -108,7 +108,8 @@ You can also press **Use this template** on GitHub first. Then paste the same pr
 
 ```text
 Run "git clone --depth 1 https://github.com/jannelaiho/agent-blueprint" in a temporary folder, read
-agent-blueprint.md there in full, and follow the prompt in its part 3.3 as if I had written it here.
+part 3.3 of agent-blueprint.md there, then the parts that its prompt names, and follow that prompt as
+if I had written it here.
 Ask me every question as a choice I can pick, with room for my own answer, and notify me at once
 when you need me.
 ```

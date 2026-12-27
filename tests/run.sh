@@ -1,8 +1,8 @@
 #!/bin/sh
 # Checks the blueprint, its scripts and apply.sh on this machine, with a stand-in for GitHub (tests/fakegh).
 set -eu
-root=$(cd "$(dirname "$0")/.." && pwd); t=$(mktemp -d); t=$(cd "$t" && pwd -P); two=; three=; four=
-trap 'kill $two $three $four 2> /dev/null || true; rm -rf "$t"' EXIT
+root=$(cd "$(dirname "$0")/.." && pwd); t=$(mktemp -d); t=$(cd "$t" && pwd -P); two=; three=; four=; five=
+trap 'kill $two $three $four $five 2> /dev/null || true; rm -rf "$t"' EXIT
 for c in git jq python3; do command -v $c > /dev/null || { echo "FAILED: install $c first" >&2; exit 1; }; done
 python3 -c 'import yaml' 2> /dev/null || { echo "FAILED: install PyYAML for python3 first" >&2; exit 1; }
 unset GH_TOKEN GITHUB_TOKEN 2> /dev/null || true
@@ -76,6 +76,40 @@ grep -q '^ */agent-blueprint:blueprint ' "$root/README.md" || bad "README.md doe
 repo plugin; sh "$p/apply.sh" > /dev/null; [ -f tools/ship-pr.sh ] || bad "the plugin's apply.sh does not work"; cd "$t/apply"
 ok "the plugin carries this blueprint and leads to the right parts"
 
+# No prompt sends an agent through the scripts, and each part that a reading list names is there.
+sed -n '/^\*\*Read for full/p; /^\*\*Read for light/p; /^parts 1, 2, 3/,/^copies its/p' docs/blueprint.md > "$t/lists"; [ "$(grep -c 'parts 1, 2' "$t/lists")" -eq 4 ] || bad "expected four reading lists"
+for part in $(tr -cs '0-9.' '\n' < "$t/lists" | sed 's/\.$//' | grep '\.' | sort -u); do grep -q "^### $part " docs/blueprint.md || bad "a reading list names part $part, which is not there"; done
+[ "$(grep -c 'Never read part 8 through' docs/blueprint.md)" -eq 2 ] && grep -q 'Never read part 8 through' "$p/SKILL.md" || bad "a prompt no longer says to leave out part 8"
+! grep -nE 'read (it|the agent blueprint|.?agent-blueprint.md.?) in full|there in full' docs/blueprint.md "$p/SKILL.md" "$root/README.md" || bad "a prompt has the whole file read"
+ok "the prompts leave the scripts unread"
+
+# The try-out of a web page, beside the others. It needs Node and Chrome, which the check on GitHub has.
+mkdir "$t/five" "$t/five/apply"; cp -R tools "$t/five/apply/"
+(
+t="$t/five"
+if ! command -v node > /dev/null || { cd "$t"; node "$t/apply/tools/try-page.mjs" "$t" 2>&1 | grep -q 'no Chrome'; }; then
+  [ -z "${CI:-}" ] || bad "no Node or Chrome here to try try-page.mjs"; echo "NOT RUN: try-page.mjs, because Node or Chrome is missing here"
+else
+  mkdir "$t/site" "$t/broken"; cat > "$t/site/index.html" <<'PAGE'
+<!doctype html><meta name="viewport" content="width=device-width"><title>Bill</title>
+<label>Total <input id="total"></label> <button onclick="sum.textContent = (parseFloat(total.value.replace(',', '.')) / 2).toFixed(2).replace('.', ',')">Split the bill</button>
+<p id="sum"></p><p id="wrong"></p><button disabled>Off</button> <a href="two.html">Next</a>
+<script>total.oninput = () => { wrong.textContent = location.search && !/^[0-9]+(,[0-9][0-9])?$/.test(total.value) ? 'Not a number' : '' }</script>
+PAGE
+  echo '<!doctype html><meta name="viewport" content="width=device-width"><title>Two</title><p>Second page</p>' > "$t/site/two.html"
+  echo '<!doctype html><title>x</title><div style="width:2000px">wide</div><img src="none.png"><script>nope()</script>' > "$t/broken/index.html"
+  tries() { node "$t/apply/tools/try-page.mjs" "$@"; }
+  printf '# the main flow\nnever Not a number\ntype "Total" = 87,50\nclick "Split the bill"\nsee 43,75\npicture split\nclick "Next"\nsee second page\ngone 43,75\n' > "$t/steps.txt"
+  tries "$t/site" "$t/steps.txt" "$t/taken" > "$t/log" 2>&1 || { cat "$t/log"; bad "try-page.mjs fails on a good page"; }
+  for f in phone-start phone-split phone-end computer-split; do [ -s "$t/taken/$f.png" ] || bad "try-page.mjs took no $f"; done
+  printf 'open ?strict\nnever Not a number\ntype #total = 87,50\n' > "$t/steps.txt"; refuses 'shows after typing "87,"' tries "$t/site" "$t/steps.txt" "$t/taken"
+  refuses 'nope is not defined' tries "$t/broken" '' "$t/taken"; for w in none.png 'wide on a screen of 390'; do grep -q "$w" "$t/log" || bad "try-page.mjs misses $w"; done
+  printf 'click "Off"\n' > "$t/steps.txt"; refuses 'is switched off' tries "$t/site" "$t/steps.txt" "$t/taken"
+  printf 'clack x\n' > "$t/steps.txt"; refuses 'is not a step' tries "$t/site" "$t/steps.txt"; refuses 'neither an address' tries "$t/apply"
+  ok "try-page.mjs tries a page, and sees an error that only flashes while typing"
+fi
+) > "$t/five.out" 2>&1 & five=$!
+
 # An update keeps the project's own changes.
 repo update; sh "$root/apply.sh" > /dev/null
 [ ! -e tools/release.sh ] && [ ! -e .github/workflows/deploy.yml ] || bad "the files for releases came unasked"
@@ -140,7 +174,7 @@ repo light; sh "$root/apply.sh" light > /dev/null; save setup
 left='tools/create-issue.sh tools/claim.sh tools/affected-tests.sh tools/affected-tests.map tools/test-pr.sh .github/pull_request_template.md'
 none() { for f in $left; do [ ! -e "$f" ] || bad "a light project has $f"; done; }
 none; grep -q '^mode=light ' tools/lib.sh && grep -q 'works in a light way' CLAUDE.md || bad "apply.sh light"
-[ "$(git ls-files | grep -c .)" -eq 15 ] || bad "a light project should have 14 files and the blueprint"
+[ "$(git ls-files | grep -c .)" -eq 17 ] || bad "a light project should have 16 files and the blueprint"
 echo '- ours' >> CLAUDE.md; save ours; sh "$t/next/apply.sh" > /dev/null; none
 grep -q '^mode=light ' tools/lib.sh && grep -q NEWER tools/lib.sh && grep -q '^- ours' CLAUDE.md && [ ! -e CLAUDE.md.new ] || bad "an update changed the way of working"
 save updated; sh "$t/next/apply.sh" yolo > /dev/null; none; [ ! -e CLAUDE.md.new ] && grep -q '^mode=yolo ' tools/lib.sh || bad "from light to yolo"
@@ -196,6 +230,14 @@ grep -q "commits by else@users" "$t/doctor" || bad "doctor.sh does not see a wro
 sh tools/setup-github.sh > "$t/log" || { cat "$t/log"; bad setup-github.sh; }
 jq -e '.repo.security_and_analysis | [.secret_scanning.status, .secret_scanning_push_protection.status] == ["enabled", "enabled"]' "$t/gh/state.json" > /dev/null || bad "secrets are not blocked"
 sh tools/doctor.sh > "$t/doctor" 2> /dev/null || true; ! grep -q "blocks\{0,1\} pushes" "$t/doctor" || bad "doctor.sh does not see that secrets are blocked"
+# The owner is asked to hide the address only if it shows, or if nothing tells.
+address() { # what GitHub shows, private or not, expected answer
+  jq --arg how "$1" --argjson private "$2" '.address = $how | .private = $private' "$t/gh/state.json" > "$t/state"; cp "$t/state" "$t/gh/state.json"
+  code=0; sh tools/setup-github.sh address > "$t/log" 2>&1 || code=$?
+  [ "$(wc -l < "$t/log")" -eq 1 ] && grep -q "^$3 " "$t/log" && ! grep -q '@' "$t/log" || { cat "$t/log"; bad "address $1, private $2: not $3"; }
+  case $3 in ok|LATER) [ $code = 0 ] ;; *) [ $code = 1 ] ;; esac || bad "address $1: wrong exit code"
+}
+address shown false MISSING; address shown true MISSING; address none false ASK; address none true LATER; address rebased false ASK; address hidden true ok; address hidden false ok
 git commit -q --allow-empty -m x; if git push -q origin HEAD:main 2> /dev/null; then bad "main took a direct push"; fi; git reset -q --hard origin/main
 echo "What and why" > "$t/spec.md"; sh tools/create-issue.sh feature medium "Say hello" "$t/spec.md" > /dev/null
 sh tools/claim.sh 1 feat/hello > /dev/null; git switch -qc feat/hello; echo hello > hello.txt; save "feat: say hello"
@@ -209,6 +251,17 @@ git commit -q --amend -m "feat: say hello" -m "See https://claude.ai/chat/1"
 refuses "credit an AI.*from the commit messages" sh tools/open-pr.sh 1 "feat: say hello" "$t/spec.md"
 git commit -q --amend -m "feat: say hello"
 sh tools/open-pr.sh 1 "feat: say hello" "$t/spec.md" > /dev/null
+# Pictures go on a branch of their own, and nothing else changes.
+mkdir "$t/shots"; echo one > "$t/shots/before.png"; echo two > "$t/shots/after.png"; echo x > "$t/shots/notes.txt"; echo x > "$t/shots/my shot.png"; at=$(git rev-parse HEAD)
+sh tools/pictures.sh "$t/shots/before.png" "$t/shots/after.png" > "$t/log" 2> /dev/null; git fetch -q origin pictures; first=$(git rev-parse FETCH_HEAD)
+[ "$(head -n 1 "$t/log")" = "![before](https://github.com/o/r/blob/$first/feat/hello/before.png?raw=true)" ] && [ "$(wc -l < "$t/log")" -eq 2 ] || { cat "$t/log"; bad "pictures.sh prints the wrong lines"; }
+echo three > "$t/shots/after.png"; sh tools/pictures.sh "$t/shots/after.png" > /dev/null 2>&1; git fetch -q origin pictures
+[ "$(git show FETCH_HEAD:feat/hello/after.png) $(git show FETCH_HEAD:feat/hello/before.png) $(git show "$first:feat/hello/after.png")" = "three one two" ] || bad "pictures.sh loses pictures"
+second=$(git rev-parse FETCH_HEAD); sh tools/pictures.sh "$t/shots/after.png" > /dev/null 2>&1; [ "$(git ls-remote origin refs/heads/pictures | cut -f 1)" = "$second" ] || bad "the same picture made a new commit"
+[ "$(git rev-list --count FETCH_HEAD)" = 2 ] && [ "$(git rev-parse HEAD)" = "$at" ] && [ -z "$(git status --porcelain)" ] || bad "pictures.sh touched the branch"
+refuses "is not a png" sh tools/pictures.sh "$t/shots/notes.txt"; refuses "use only letters" sh tools/pictures.sh "$t/shots/my shot.png"
+refuses "missing or empty" sh tools/pictures.sh "$t/shots/none.png"; refuses "two pictures" sh tools/pictures.sh "$t/shots/after.png" "$t/shots/../shots/after.png"
+echo four > "$t/shots/after.png"; GIT_AUTHOR_EMAIL=else@example.org refuses "not allowed" sh tools/pictures.sh "$t/shots/after.png"
 { echo "Closes #1"; cat "$t/credit.md"; } > "$t/edited.md"
 gh api -X PATCH 'repos/{owner}/{repo}/pulls/2' -F body=@"$t/edited.md" > /dev/null; refuses "credit an AI.*from the description" sh tools/ship-pr.sh 2
 sh tools/open-pr.sh 1 "feat: say hello" "$t/spec.md" > /dev/null
@@ -221,53 +274,57 @@ refuses "credit an AI.*from the review" review 2 "no blocking findings
 See https://claude.ai/chat/1" "$seen"
 git clone -q --depth 1 --branch feat/hello "file://$(git remote get-url origin | sed 's|^file://||')" "$t/thin-pr"
 [ "$(cd "$t/thin-pr" && sh tools/review-pr.sh show 2 | sed -n 's/^Commit: //p')" = "$seen" ] || bad "review-pr.sh does not work in a shallow copy"
-for v in 'blocking findings' 'no blocking findings'; do
-  printf '## Independent review\nVerdict: %s\nCommit: %s\n' "$v" "$seen" > "$t/review.md"
-  case $v in no*)
-    refuses "earlier reviews had blocking findings" sh tools/review-pr.sh post 2 "$t/review.md"
-    sh tools/review-pr.sh show 2 > "$t/log"; [ "$(grep -c 'Verdict: blocking findings' "$t/log")" = 2 ] && grep -q 'a second finding' "$t/log" && [ "$(grep -c '^Commit: ' "$t/log")" = 1 ] || bad "review-pr.sh does not show all earlier findings"
-    cp "$t/review.md" "$t/copy.md"; echo "Settled: <finding>, <how>" >> "$t/copy.md"
-    refuses "earlier reviews had blocking findings" sh tools/review-pr.sh post 2 "$t/copy.md"
-    for how in '' '<finding>, fixed' 'the greeting, fixed-width still open' 'the greeting, still open' 'the greeting, not fixed' 'the fixed greeting, still open'; do
-      cp "$t/review.md" "$t/copy.md"; echo "Settled: $how" >> "$t/copy.md"; [ -z "$how" ] || echo "Settled: the rest, fixed" >> "$t/copy.md"
-      refuses "earlier reviews had blocking findings" sh tools/review-pr.sh post 2 "$t/copy.md"
-    done
-    echo "Settled: the greeting, fixed in the description" >> "$t/review.md" ;; esac
-  sh tools/review-pr.sh post 2 "$t/review.md" > /dev/null
-  [ "$v" != 'blocking findings' ] || { echo "a second finding" >> "$t/review.md"; sh tools/review-pr.sh post 2 "$t/review.md" > /dev/null; }
-  case $v in no*) refuses "run test-pr.sh" sh tools/ship-pr.sh 2 ;; *) refuses "fix the findings" sh tools/ship-pr.sh 2 ;; esac
-done
-grep -v '^Settled' "$t/review.md" > "$t/copy.md"; sh tools/review-pr.sh post 2 "$t/copy.md" > /dev/null || bad "a settled finding came back"
-! sh tools/review-pr.sh show 2 | grep 'Blocking findings since' || bad "review-pr.sh shows settled findings"
-# A clean review that didn't go through review-pr.sh can't hide earlier findings either, nor can a second one.
+open_ones() { sh tools/review-pr.sh show 2 | sed -n 's/^  Review \([0-9]*\):$/\1/p' | tr '\n' ' '; }
+settle() { for n in $(open_ones); do echo "Settled: review $n, the greeting, fixed in the description"; done; }
 post() { gh api -X POST 'repos/{owner}/{repo}/pulls/2/reviews' -f event=COMMENT -F body=@"$1" > /dev/null; }
-sed 's/^Verdict: no /Verdict: /' "$t/copy.md" > "$t/block.md"; post "$t/block.md"; post "$t/copy.md"; post "$t/copy.md"
+head2() { printf '## Independent review\nVerdict: %s\nCommit: %s\n' "$1" "$2"; }
+# Two reviewers work side by side on one commit. The clean verdict is taken, and doesn't hide what the other one found.
+head2 'no blocking findings' "$seen" > "$t/clean.md"; head2 'blocking findings' "$seen" > "$t/block.md"
+sh tools/review-pr.sh post 2 "$t/clean.md" > /dev/null; sh tools/review-pr.sh post 2 "$t/block.md" > "$t/log"
+grep -q 'Not settled yet: Review 102' "$t/log" || bad "review-pr.sh does not say which review is open"
+refuses "fix the findings" sh tools/ship-pr.sh 2
+sh tools/review-pr.sh post 2 "$t/clean.md" > "$t/log" || bad "a second reviewer can't post beside the first"
+grep -q 'Not settled yet: Review 102' "$t/log" || bad "a clean verdict beside a rejection says nothing"
 refuses "nobody settled" sh tools/ship-pr.sh 2
-for how in '<finding>, <how>' '<finding>, fixed' 'the greeting, still open'; do
-  (cat "$t/copy.md"; echo "Settled: the greeting, fixed"; echo "Settled: $how") > "$t/settled.md"; post "$t/settled.md"
-  refuses "nobody settled" sh tools/ship-pr.sh 2
+{ cat "$t/block.md"; echo "a second finding"; } > "$t/block2.md"; sh tools/review-pr.sh post 2 "$t/block2.md" > /dev/null
+[ "$(open_ones)" = "102 104 " ] || bad "review-pr.sh does not show all open reviews"
+sh tools/review-pr.sh show 2 > "$t/log"; grep -q 'a second finding' "$t/log" && [ "$(grep -c '^Commit: ' "$t/log")" = 1 ] || bad "review-pr.sh does not show all earlier findings"
+for how in '' '<finding>, <how>' 'the greeting, fixed' 'review 102, <finding>, fixed' 'review 102, fixed' 'review 102, the greeting, fixed-width still open' 'review 102, the greeting, still open' \
+  'review 102, the greeting, not fixed' 'review 102, the fixed greeting, still open' 'the greeting of review 102, fixed'; do
+  { cat "$t/clean.md"; echo "Settled: $how"; echo "Settled: review 104, the rest, fixed"; } > "$t/copy.md"
+  refuses "must look like" sh tools/review-pr.sh post 2 "$t/copy.md"
+  post "$t/copy.md"; [ "$(open_ones)" = "102 104 " ] || bad "a review posted by hand with 'Settled: $how' settles something"
 done
+# Each one settles only the reviews it names.
+{ cat "$t/clean.md"; echo "Settled: review 104, the rest, fixed"; } > "$t/copy.md"; sh tools/review-pr.sh post 2 "$t/copy.md" > "$t/log"
+grep -q 'Not settled yet: Review 102 $' "$t/log" || { cat "$t/log"; bad "a verdict settles a review it does not name"; }
+refuses "nobody settled.*Review 102" sh tools/ship-pr.sh 2
+{ cat "$t/clean.md"; echo "Settled: review 10, the greeting, fixed"; } > "$t/copy.md"; post "$t/copy.md"; [ "$(open_ones)" = "102 " ] || bad "review 10 is taken for review 102"
+{ cat "$t/clean.md"; settle; } > "$t/copy.md"; sh tools/review-pr.sh post 2 "$t/copy.md" > "$t/log"
+! grep 'Not settled' "$t/log" && [ -z "$(open_ones)" ] || bad "a settled review stays open"
+refuses "run test-pr.sh" sh tools/ship-pr.sh 2
+# Findings on an earlier commit are not another reviewer's: a clean verdict without a line for them is refused.
+sed "s/^Commit: .*/Commit: $(git rev-parse HEAD~1)/" "$t/block.md" > "$t/before.md"; post "$t/before.md"
+refuses "Add a line for each" sh tools/review-pr.sh post 2 "$t/clean.md"
+post "$t/clean.md"; refuses "nobody settled" sh tools/ship-pr.sh 2
 # Only the whole verdict line counts as clean.
-sed 's/^Verdict: .*/& except a leak/' "$t/copy.md" > "$t/almost.md"; post "$t/almost.md"
+sed 's/^Verdict: .*/& except a leak/' "$t/clean.md" > "$t/almost.md"; post "$t/almost.md"
 [ "$(sh tools/review-pr.sh show 2 | grep -c 'except a leak')" = 1 ] || bad "a verdict with an exception counts as clean"
-sh tools/review-pr.sh show 2 | grep -q 'Verdict: blocking findings' || bad "a clean review without a 'Settled:' line hides the earlier findings"
-refuses "earlier reviews had blocking findings" sh tools/review-pr.sh post 2 "$t/copy.md"
-(cat "$t/copy.md"; echo "Settled: the greeting, fixed in the description") > "$t/settled.md"; sh tools/review-pr.sh post 2 "$t/settled.md" > /dev/null
-! sh tools/review-pr.sh show 2 | grep 'Verdict: blocking findings' || bad "review-pr.sh shows settled findings"
+{ cat "$t/clean.md"; settle; } > "$t/copy.md"; sh tools/review-pr.sh post 2 "$t/copy.md" > /dev/null
 # When GitHub doesn't answer, nobody knows whether a finding is open.
 for do in 'review-pr.sh show' ship-pr.sh; do refuses "could not read the earlier reviews" env FAKE_NO_REDUCE=1 sh tools/$do 2; ! grep -q MERGED: "$t/log" || bad "$do went on without the earlier reviews"; done
 # Reviews written in the browser have CR LF line ends.
-for f in block settled; do awk '{ printf "%s\r\n", $0 }' "$t/$f.md" > "$t/crlf.md"; post "$t/crlf.md"; done
-! sh tools/review-pr.sh show 2 | grep 'Verdict: blocking findings' || bad "a review with CR LF line ends settles nothing"
+crlf() { awk '{ printf "%s\r\n", $0 }' "$1" > "$t/crlf.md"; post "$t/crlf.md"; }
+crlf "$t/block.md"; { cat "$t/clean.md"; settle; } > "$t/copy.md"; crlf "$t/copy.md"
+[ -z "$(open_ones)" ] || bad "a review with CR LF line ends settles nothing"
 # A review that blocks and quotes a clean verdict, before or after its own, still blocks, also when it was posted by hand.
 for v in 'blocking findings\nVerdict: no blocking findings' 'no blocking findings\nVerdict: blocking findings'; do
   printf "## Independent review\nCommit: %s\nVerdict: $v\n" "$seen" > "$t/quote.md"; refuses "indent it" sh tools/review-pr.sh post 2 "$t/quote.md"
   gh api -X POST 'repos/{owner}/{repo}/pulls/2/reviews' -f event=COMMENT -f commit_id="$seen" -F body=@"$t/quote.md" > /dev/null; refuses "fix the findings" sh tools/ship-pr.sh 2
 done
 refuses "fix the findings" sh tools/ship-pr.sh 2
-sh tools/review-pr.sh show 2 | grep -q 'Blocking findings since' || bad "a quoted verdict hides a blocking review"
-refuses "earlier reviews had blocking findings" sh tools/review-pr.sh post 2 "$t/copy.md"
-sh tools/review-pr.sh post 2 "$t/review.md" > /dev/null
+[ "$(open_ones | wc -w)" -eq 2 ] || bad "a quoted verdict hides a blocking review"
+{ cat "$t/clean.md"; settle; } > "$t/copy.md"; sh tools/review-pr.sh post 2 "$t/copy.md" > /dev/null
 sh tools/test-pr.sh 2 > /dev/null
 sh tools/ship-pr.sh 2 > "$t/log" 2>&1 || { cat "$t/log"; bad ship-pr.sh; }
 grep -q 'MAIN IS GREEN' "$t/log" || bad "no green main"
@@ -561,12 +618,12 @@ at() { sh tools/review-release.sh show | sed -n 's/^Commit: //p'; }
 refuses "without a review since the start" sh tools/release.sh --draft
 rev 'blocking findings' "$(at)" > /dev/null; refuses "has blocking findings" sh tools/release.sh --draft
 fake '.issues["99"] = {title: "Review of everything since the start", body: "", labels: [], state: "open", comments: [], by: "NONE"}'
-refuses "earlier reviews had blocking findings" rev 'no blocking findings' "$(at)"
+sh tools/review-release.sh show | grep -q '^  Review 701:' || bad "an issue by an outsider hides the findings before a release"
 fake 'del(.issues["99"])'; issue=$(now '.issues | keys[0]')
 fake ".issues[\"$issue\"].comments += [\"## Independent review\nVerdict: no blocking findings\nCommit: $(at)\"]"; refuses "nobody settled" sh tools/release.sh
 old=$(at); new six.txt "fix: six"; ship "$n"; refuses "is not of" sh tools/release.sh
 refuses "review what is new" rev 'no blocking findings' "$old"
-rev 'no blocking findings' "$(at)" 'Settled: the greeting, fixed' > /dev/null
+rev 'no blocking findings' "$(at)" "$(sh tools/review-release.sh show | sed -n 's/^  Review \([0-9]*\):$/Settled: review \1, the greeting, fixed/p')" > /dev/null
 sh tools/release.sh > "$t/log" || { cat "$t/log"; bad "a reviewed yolo version was not released"; }
 new seven.txt "feat: seven"; ship "$n"; git fetch -q origin; git switch -q --detach origin/main
 refuses "without a review since v0.1.0" sh tools/release.sh
@@ -595,3 +652,4 @@ ok "a shallow copy stops, and compares rightly once it has its history"
 wait $two || { cat "$t/two.out"; exit 1; }; cat "$t/two.out"
 wait $three || { cat "$t/three.out"; exit 1; }; cat "$t/three.out"
 wait $four || { cat "$t/four.out"; exit 1; }; cat "$t/four.out"
+wait $five || { cat "$t/five.out"; exit 1; }; cat "$t/five.out"
