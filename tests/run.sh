@@ -174,8 +174,8 @@ for v in 'blocking findings' 'no blocking findings'; do
     sh tools/review-pr.sh show 2 > "$t/log"; [ "$(grep -c 'Verdict: blocking findings' "$t/log")" = 2 ] && grep -q 'a second finding' "$t/log" && [ "$(grep -c '^Commit: ' "$t/log")" = 1 ] || bad "review-pr.sh does not show all earlier findings"
     cp "$t/review.md" "$t/copy.md"; echo "Settled: <finding>, <how>" >> "$t/copy.md"
     refuses "earlier reviews had blocking findings" sh tools/review-pr.sh post 2 "$t/copy.md"
-    for how in '' 'the greeting, still open'; do
-      cp "$t/review.md" "$t/copy.md"; echo "Settled: $how" >> "$t/copy.md"
+    for how in '' 'the greeting, still open' 'the greeting, not fixed' 'the fixed greeting, still open'; do
+      cp "$t/review.md" "$t/copy.md"; echo "Settled: $how" >> "$t/copy.md"; [ -z "$how" ] || echo "Settled: the rest, fixed" >> "$t/copy.md"
       refuses "earlier reviews had blocking findings" sh tools/review-pr.sh post 2 "$t/copy.md"
     done
     echo "Settled: the greeting, fixed in the description" >> "$t/review.md" ;; esac
@@ -185,9 +185,12 @@ for v in 'blocking findings' 'no blocking findings'; do
 done
 grep -v '^Settled' "$t/review.md" > "$t/copy.md"; sh tools/review-pr.sh post 2 "$t/copy.md" > /dev/null || bad "a settled finding came back"
 ! sh tools/review-pr.sh show 2 | grep 'Blocking findings since' || bad "review-pr.sh shows settled findings"
-# A review that blocks and quotes a clean verdict further down still blocks.
-printf '## Independent review\nVerdict: blocking findings\nCommit: %s\nThe script looks for this line:\nVerdict: no blocking findings\n' "$seen" > "$t/quote.md"
-sh tools/review-pr.sh post 2 "$t/quote.md" > /dev/null; refuses "fix the findings" sh tools/ship-pr.sh 2
+# A review that blocks and quotes a clean verdict, before or after its own, still blocks, also when it was posted by hand.
+for v in 'blocking findings\nVerdict: no blocking findings' 'no blocking findings\nVerdict: blocking findings'; do
+  printf "## Independent review\nCommit: %s\nVerdict: $v\n" "$seen" > "$t/quote.md"; refuses "indent it" sh tools/review-pr.sh post 2 "$t/quote.md"
+  gh api -X POST 'repos/{owner}/{repo}/pulls/2/reviews' -f event=COMMENT -f commit_id="$seen" -F body=@"$t/quote.md" > /dev/null; refuses "fix the findings" sh tools/ship-pr.sh 2
+done
+refuses "fix the findings" sh tools/ship-pr.sh 2
 sh tools/review-pr.sh show 2 | grep -q 'Blocking findings since' || bad "a quoted verdict hides a blocking review"
 refuses "earlier reviews had blocking findings" sh tools/review-pr.sh post 2 "$t/copy.md"
 sh tools/review-pr.sh post 2 "$t/review.md" > /dev/null
@@ -428,6 +431,12 @@ jq --arg n "$n" '.pulls[$n].repo = "stranger/r"' "$FAKE_GH/state.json" > "$t/sta
 git push -q origin "HEAD:refs/pull/$n/head"; refuses "the owner decides" sh tools/ship-pr.sh "$n"
 branch chore/old-lib; sed -i.bak '/^has_gate()/d' tools/lib.sh; rm tools/lib.sh.bak
 refuses "older than this script" sh tools/ship-pr.sh "$n"; refuses "older than this script" sh tools/setup-github.sh; git checkout -q tools/lib.sh
+sed -i.bak '/^verdict_of()/d' tools/lib.sh; rm tools/lib.sh.bak
+refuses "older than this script" sh tools/ship-pr.sh "$n"; refuses "older than this script" sh tools/review-pr.sh show "$n"; git checkout -q tools/lib.sh
+# Without a pattern on main nothing counts as a document, whatever the branch says.
+branch docs/plain; echo text > PLAIN.md; save "docs: plain"; n=$(change "docs: plain")
+git switch -q --detach origin/main; sed -i.bak '/^docs=/d' tools/lib.sh; rm tools/lib.sh.bak; save "chore: no pattern"; FAKE_SERVER=1 git push -q origin HEAD:main; git switch -q docs/plain
+refuses "needs an independent review" sh tools/ship-pr.sh "$n"
 unset FAKE_NO_STATUS FAKE_FOOTER
 ok "the owner can leave changes to tools to the review, but no change can do that for itself"
 

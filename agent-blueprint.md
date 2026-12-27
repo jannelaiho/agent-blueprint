@@ -4,7 +4,7 @@
 
 **Newest version:** <https://github.com/jannelaiho/agent-blueprint>. MIT licence, at the end of this file.
 
-Version 2.15 closes two gaps in the merge gate. A review that blocks but quotes a clean verdict further down counted as clean, and a branch could widen `docs` in `tools/lib.sh` and so skip its own review. A `Settled:` line must now say how the finding ended. A running project takes it in with part 3.9. What older versions brought is in part 9.
+Version 2.15 closes two gaps in the merge gate. A review that blocks but also quotes a clean verdict counted as clean, and a branch could widen `docs` in `tools/lib.sh` and so skip its own review. Each `Settled:` line must now end with how: `, fixed`, `, withdrawn` or `, decided`. A running project takes it in with part 3.9. If it changed `docs`, it keeps the pattern on one line in single quotes, or every document needs a review. What older versions brought is in part 9.
 
 How to run a software project where one person sets the direction and AI agents do the building, testing, reviewing and shipping. It fits any codebase. Replace everything in `<angle brackets>` and drop what you don't need.
 
@@ -364,11 +364,11 @@ new=$(mktemp -d) && git clone -q --depth 1 https://github.com/jannelaiho/agent-b
 ```
 
 1. The script compares the saved version, the newest one and the project's own files. It takes in what is new and keeps what the project changed. It never edits a ruleset on GitHub, never commits, and never adds the files for releases or of stages 2 and 3 unasked (`apply.sh release` and `apply.sh 2` do).
-2. Merge each `.new` file it names into the project's own one, then delete it. Look at `git diff`: a merge without a conflict can still be wrong. The project's decisions win over the blueprint.
+2. Merge each `.new` file it names into the project's own one, then delete it. Look at `git diff`: a merge without a conflict can still be wrong. The project's decisions win over the blueprint. Then read the top of the new blueprint and its part 9 down to the version you came from, and do what they ask of a running project.
 3. If `tools/setup-github.sh` changed, run it again on `main` after the merge. If the check names or protection rules changed, `setup-github.sh` won't change a ruleset that already exists. Compare it with `tools/protect-main.json`, and ask the owner before loosening anything.
 4. Run `sh tools/doctor.sh` and `sh tools/project.sh check`, and send the update through the normal flow in a pull request of its own. If it changes `tools/`, `.claude/` or `.github/`, the owner gives a yes, unless they have left such changes to the review (part 4.6).
 5. After the merge, every open branch merges the newest `main` before its next step. Until then it runs the old scripts, and their records may not count.
-6. Tell the owner in a few lines what is new for them: the top of the new blueprint and its part 9 say it for each version.
+6. Tell the owner in a few lines what is new for them.
 
 To change the blueprint itself, open a pull request in its repository, not in the project's copy. The update compares with that copy, so an edit there can hide a change of yours and lose it.
 
@@ -1270,7 +1270,7 @@ authors_ok() {
   done
   git log --format=%B "origin/main..$1" | no_ai_credit "the commit messages"
 }
-verdict_of() { sed -n '/^Verdict:/{p;q;}' "$1"; } # only the first one counts: a review may quote another further down
+verdict_of() { sed -n '/^Verdict:/p' "$1" | sort -u; } # one line, or several when a review also quotes another verdict: then it isn't clean
 issues_of() { grep -oiE '(close[sd]?|fix(e[sd])?|resolve[sd]?|related to):? +#[0-9]+' | grep -oE '[0-9]+$' || true; }
 has_gate() { grep -q '"context": *"gate"' tools/protect-main.json; }
 checks() { sed -n 's/.*"context": *"\([^"]*\)".*/\1/p' tools/protect-main.json | grep -vx gate; }
@@ -1386,7 +1386,7 @@ command -v verdict_of > /dev/null || fail "tools/lib.sh is older than this scrip
 fetch_pull "$2"; head=$(git rev-parse "refs/ship/$2")
 # Every review with blocking findings since the last clean verdict.
 open=$(gh api "$api/pulls/$2/reviews?per_page=100" --jq "reduce (.[]|$trusted|select(startswith(\"## Independent review\"))) as \$r
-  (\"\"; if (\$r|split(\"\n\")|map(select(startswith(\"Verdict:\")))|first // \"\"|startswith(\"Verdict: no blocking findings\")) then \"\" else . + \$r + \"\n\n\" end)") || fail "could not read the earlier reviews: try again"
+  (\"\"; if (\$r|split(\"\n\")|map(select(startswith(\"Verdict:\")))|length > 0 and all(startswith(\"Verdict: no blocking findings\"))) then \"\" else . + \$r + \"\n\n\" end)") || fail "could not read the earlier reviews: try again"
 case $1 in
   show)
     from=$(git merge-base origin/main "$head") || fail "main and this pull request share no history here: run git fetch --unshallow origin"
@@ -1397,11 +1397,12 @@ case $1 in
   post)
     [ "$(head -n 1 "$3")" = "## Independent review" ] || fail "the first line must be '## Independent review'"
     verdict=$(verdict_of "$3")
-    printf '%s\n' "$verdict" | grep -qxE 'Verdict: (no )?blocking findings' || fail "add 'Verdict: no blocking findings' or 'Verdict: blocking findings'"
+    case $verdict in 'Verdict: no blocking findings'|'Verdict: blocking findings') ;;
+      *) fail "add one line 'Verdict: no blocking findings' or 'Verdict: blocking findings'. If you quote another verdict, indent it" ;; esac
     covers "$(sed -n 's/^Commit: //p' "$3" | head -n 1)" "$head" || fail "the change is now at $head: review what is new, then name it as 'Commit: $head'"
     no_ai_credit "the review" < "$3"
     if [ -n "$open" ] && [ "$verdict" = 'Verdict: no blocking findings' ]; then
-      grep -E '^Settled: .*[^ ,].*(fixed|withdrawn|decided)' "$3" | grep -qvE '<(finding|an earlier|how|fixed)' || fail "earlier reviews had blocking findings. Add a line 'Settled: <finding>, <how>' for each: fixed, withdrawn by its reviewer, or decided by the owner. Another opinion doesn't settle one"
+      grep -q '^Settled:' "$3" && ! grep '^Settled:' "$3" | grep -qviE '^Settled: .*[^ ,].*, *(fixed|withdrawn|decided)' || fail "earlier reviews had blocking findings. Add a line 'Settled: <finding>, <how>' for each: fixed, withdrawn by its reviewer, or decided by the owner. Another opinion doesn't settle one"
     fi
     gh api -X POST "$api/pulls/$2/reviews" -f event=COMMENT -f commit_id="$head" -F body=@"$3" --jq .html_url ;;
   *) fail "usage: review-pr.sh show|post <pr> [review.md]" ;;
@@ -1483,8 +1484,8 @@ while [ $((i += 1)) -le 90 ]; do
   [ "$bot" = true ] || { authors_ok "$sha"; pull "$pr" '.body // ""' | without_footer | no_ai_credit "the description"; }
   # This setting counts as it is on main, so switching it needs the owner's yes too.
   git show origin/main:tools/lib.sh 2> /dev/null | grep -qE '^tool_changes=review( |$)' && by=review || by=owner
-  # So does the pattern for documents. Otherwise a branch could widen it and skip its own review.
-  if git show origin/main:tools/lib.sh > "$tmp/lib" 2> /dev/null; then docs=$(docs=; . "$tmp/lib"; printf '%s' "$docs"); fi
+  # So does the pattern for documents. Otherwise a branch could widen it and skip its own review. Not found: no document is let through.
+  docs=$(git show origin/main:tools/lib.sh 2> /dev/null | sed -n "s/^docs='\([^']*\)'.*/\1/p" | tail -n 1)
   [ -n "$docs" ] || docs='^$'
   if [ "$(pull "$pr" '.head.repo.full_name == .base.repo.full_name')" != true ] ||
     { [ $by = owner ] && LC_ALL=C grep -vx tools/affected-tests.map "$tmp/files" | LC_ALL=C grep -qE '^(\.github|\.claude|tools)/'; }; then
@@ -1926,7 +1927,7 @@ updates:
 
 ## 9. Earlier versions
 
-What each version brought, newest first. A project that updates reads from the top down to its own version.
+What each version brought, newest first. A project that updates reads from the top down to its own version, and does what the entries ask of it.
 
 - **2.13** mends what a review of versions 2.5 to 2.7 found. A product file that moves into `docs/` now makes a release, a file under `tools/` with a letter such as "ä" in its name needs the owner's yes like any other, and Markdown that is not a document gets slow tests. The check for AI credits knows more kinds of links, and issues and reviews go through it too. A running project takes it in with part 3.9. If its own `tools/affected-tests.map` still says `*.md none` afterwards, it takes that line out, unless no Markdown outside `docs/` and the top folder is part of the product. Where it changed `merge_as` or `docs` in `tools/lib.sh`, it may have to merge `tools/lib.sh.new` by hand, and keeps its own values.
 - **2.12** mends faults found in a first run on real GitHub and in a read-through. `setup-github.sh` waits for the project's own first commit, `ship-pr.sh` follows a newer `main` when its own check there was replaced, checks count by their newest run, `claim.sh` reads every comment, and `go-back.sh` explains what it refuses. The prompts now also ask for security and contributing notes and for the shared memory. A running project takes it in with part 3.9, and `doctor.sh` then says if the two notes are missing.
@@ -1939,7 +1940,7 @@ What each version brought, newest first. A project that updates reads from the t
 - **2.5** lets only Markdown under `docs/` or in the top folder merge without a review. A site or a script under `docs/` and Markdown elsewhere, such as a prompt, counted as documents too, and merged unreviewed and unreleased. A running project takes it in with part 3.9. If its product is itself Markdown in those places, it narrows `docs` in `tools/lib.sh`.
 - **2.4** makes the scripts fetch missing history themselves: in a shallow copy every change got the same id, slow tests were skipped without a word and a release could be called "nothing to do". The prompts and the rules file now also say what goes on after the first release. A running project takes it in with part 3.9.
 - **2.3** lets the setup script switch on the blocking of secrets. A running project takes it in with part 3.9 and then runs `sh tools/setup-github.sh` once more.
-- **2.2** works from that link, and part 3.9 updates a running project.
+- **2.2** works from the link at the top, and part 3.9 updates a running project.
 - **2.1** added that the owner is notified the moment an agent needs them. Older versions asked questions in running text, had no steps for releases, and only described the scripts. The first ones also lacked public repositories, a protected `main`, a safe commit author and saved decisions. Part 3.3 repairs projects started with them.
 
 ---
