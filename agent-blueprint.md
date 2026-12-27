@@ -4,7 +4,7 @@
 
 **Newest version:** <https://github.com/jannelaiho/agent-blueprint>. MIT licence, at the end of this file.
 
-Version 2.25 names the actions in the workflows by their commit, so that a moved tag can't change what runs with a project's secrets. `tools/try-page.mjs` no longer leaves a file of Chrome's behind in the temporary folder now and then. A running project takes this in with part 3.9. In workflows of its own, it names the actions in the same way. What older versions brought is in part 9.
+Version 2.25 names the actions in the workflows by their commit, so that a moved tag can't change what runs with a project's secrets. `tools/try-page.mjs` switches off Chrome's own updates, which now and then left a file behind in the temporary folder. A running project takes this in with part 3.9. In workflows of its own, it names the actions in the same way. What older versions brought is in part 9.
 
 How to run a software project where one person sets the direction and AI agents do the building, testing, reviewing and shipping. It fits any codebase. Replace everything in `<angle brackets>` and drop what you don't need.
 
@@ -1937,7 +1937,7 @@ mkdirSync(out, { recursive: true })
 const profile = mkdtempSync(join(tmpdir(), 'try-page-'))
 const browser = spawn(chrome, ['--headless', '--remote-debugging-pipe', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
   '--disable-background-networking', '--disable-component-update', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-dev-shm-usage', '--hide-scrollbars', '--mute-audio', ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), 'about:blank'],
-{ stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'], env: { ...process.env, TMPDIR: profile, TMP: profile, TEMP: profile } }) // what Chrome leaves in its temporary folder goes with the profile
+{ stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] })
 let said = ''; browser.stderr.on('data', d => { said = (said + d).slice(-2000) })
 let ended = false
 const gone = new Promise(done => browser.on('close', done))
