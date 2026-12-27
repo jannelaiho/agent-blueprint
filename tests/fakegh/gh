@@ -100,9 +100,12 @@ def api(m,path,f):
             if f['name'] in S['labels']: die(422,'already_exists')
             S['labels'].append(f['name']); return f
         return [dict(name=x) for x in S['labels']]
+    if p=='private-vulnerability-reporting' and S['private']: die(422,'Not available for private repositories')
     if p=='private-vulnerability-reporting' or p.startswith('actions/permissions'): return {}
+    if (p=='rulesets' and m=='GET' or a[0]=='rules') and S['private']: die(403,'Upgrade to GitHub Pro or make this repository public to enable this feature.')
     if p=='rulesets':
         if m=='POST':
+            if os.environ.get('FAKE_READS_RULES_ONLY'): die(403,'Write access to this GitHub API path is not permitted through this proxy.')
             if S['private']: die(403,'Upgrade to GitHub Pro or make this repository public to enable this feature.')
             S['rulesets'].append(f); open(R+'/protected','w').write('1'); return f
         return S['rulesets']
@@ -128,7 +131,7 @@ def api(m,path,f):
     if a[0]=='pulls' and len(a)==1:
         if m=='POST':
             if any(x['state']=='open' and x['branch']==f['head'] for x in S['pulls'].values()): die(422,'A pull request already exists')
-            S['n']+=1; S['pulls'][str(S['n'])]=dict(title=f['title'],body=f['body'],branch=f['head'],state='open',user='owner',comments=[]); sync(); return pullj(S['n'])
+            S['n']+=1; S['pulls'][str(S['n'])]=dict(title=f['title'],body=f['body']+os.environ.get('FAKE_SESSION',''),branch=f['head'],state='open',user='owner',comments=[]); sync(); return pullj(S['n'])
         return [pullj(n) for n,x in S['pulls'].items() if x['state']=='open']
     if a[0]=='pulls':
         n=a[1]; x=S['pulls'].get(n) or die(404,'Not Found')
