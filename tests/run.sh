@@ -188,6 +188,13 @@ for f in docs/site.js prompts/system.md docs/guide.md NOTES.md docs/käyttö.md 
   case $f in docs/site.js|prompts/*|mixed.md) slow=smoke ;; *) slow= ;; esac
   case $f in tools/*) ;; *) [ "$(sh tools/affected-tests.sh)" = "$slow" ] || bad "$f should get the slow tests '$slow'" ;; esac
 done
+latin=$(printf 'tools/k\344ytt\366.sh') # a name in an older encoding, which some systems can't store
+git switch -qc latin origin/main; if (echo text > "$latin") 2> /dev/null; then
+  pr=$((pr + 1)); save "chore: a tool"; sh tools/open-pr.sh 1 "chore: a tool" "$t/spec.md" > /dev/null
+  LC_ALL=C.UTF-8 refuses "the owner decides" sh tools/ship-pr.sh $pr
+fi
+refuses "could not compare" sh -c 'set -eu; . tools/lib.sh; files=$(changed no-such-commit HEAD); echo went on'
+cp tools/lib.sh "$t/lib.sh"; sed '/^docs=/d' "$t/lib.sh" > tools/lib.sh; refuses "older than this script" sh tools/affected-tests.sh; cp "$t/lib.sh" tools/lib.sh
 ok "only documents merge without a review"
 
 # Documents alone make no release. A prompt does, also when it moves into docs/.

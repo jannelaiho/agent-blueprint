@@ -4,7 +4,7 @@
 
 **Newest version:** <https://github.com/jannelaiho/agent-blueprint>. MIT licence, at the end of this file.
 
-Version 2.13 mends what a review of versions 2.5 to 2.7 found. A product file that moves into `docs/` now makes a release, a file under `tools/` with a letter such as "ä" in its name needs the owner's yes like any other, and Markdown that is not a document gets slow tests. The check for AI credits knows more kinds of links, and issues and reviews go through it too. A running project takes it in with part 3.9. If its own `tools/affected-tests.map` still says `*.md none` afterwards, it takes that line out, unless no Markdown outside `docs/` and the top folder is part of the product. Where it set `merge_as` itself, it may have to merge `tools/lib.sh.new` by hand. Version 2.11 makes stage 1 smaller: the files for releases come with `apply.sh release` when the first release is near, and a project that has its own tools lists the files it doesn't want in `docs/blueprint-skip`. Projects that already have the release files keep getting updates to them. Version 2.10 makes agents check the facts a design rests on with the owner, asks reviewers whether the change works in the owner's real situation, says how a disputed finding is settled, and gives the owner all settings as one list. When a running project takes it in, list the facts its rules already rest on in `docs/project.md`, and ask the owner about those that only they can know and nobody checked with them. Version 2.9 lets the merge script work with a login that can't set a commit status or that adds its own footer to descriptions, and lets the owner leave changes to tools and CI to the review (`tool_changes` in `tools/lib.sh`). A running project takes it in with part 3.9, and merges `tools/lib.sh.new` first if there is one. Version 2.8 closes a hole in the merge gate: code moved to a similar place after the review still counted as reviewed. A running project takes it in with part 3.9. Its open branches then merge the newest `main` before anything else, and get one more review and test record, because those now name a commit. The scripts need git 2.38 or newer. Version 2.7 keeps the texts that are handed to the scripts out of the checkout. The example in part 4.1 had `spec.md` and `body.md` in the top folder, where `open-pr.sh` and `test-pr.sh` stop at them with "commit your work first". No script changes, so a running project only takes in the new text with part 3.9. Version 2.6 makes the check for AI credits also refuse links to a project thread or a chat, and the hidden attribution line that some tools put first in a pull request. It knew only one form of session link, so the others reached public pull requests. A running project takes it in with part 3.9. Version 2.5 lets only Markdown under `docs/` or in the top folder merge without a review. A site or a script under `docs/` and Markdown elsewhere, such as a prompt, counted as documents too, and merged unreviewed and unreleased. A running project takes it in with part 3.9. If its product is itself Markdown in those places, it narrows `docs` in `tools/lib.sh`. Version 2.4 makes the scripts fetch missing history themselves: in a shallow copy every change got the same id, slow tests were skipped without a word and a release could be called "nothing to do". The prompts and the rules file now also say what goes on after the first release. A running project takes it in with part 3.9. Version 2.3 lets the setup script switch on the blocking of secrets. A running project takes it in with part 3.9 and then runs `sh tools/setup-github.sh` once more. Version 2.2 works from that link, and part 3.9 updates a running project. Version 2.1 added that the owner is notified the moment an agent needs them. Older versions asked questions in running text, had no steps for releases, and only described the scripts. The first ones also lacked public repositories, a protected `main`, a safe commit author and saved decisions. Part 3.3 repairs projects started with them.
+Version 2.13 mends what a review of versions 2.5 to 2.7 found. A product file that moves into `docs/` now makes a release, a file under `tools/` with a letter such as "ä" in its name needs the owner's yes like any other, and Markdown that is not a document gets slow tests. The check for AI credits knows more kinds of links, and issues and reviews go through it too. A running project takes it in with part 3.9. If its own `tools/affected-tests.map` still says `*.md none` afterwards, it takes that line out, unless no Markdown outside `docs/` and the top folder is part of the product. Where it changed `merge_as` or `docs` in `tools/lib.sh`, it may have to merge `tools/lib.sh.new` by hand, and keeps its own values. Version 2.11 makes stage 1 smaller: the files for releases come with `apply.sh release` when the first release is near, and a project that has its own tools lists the files it doesn't want in `docs/blueprint-skip`. Projects that already have the release files keep getting updates to them. Version 2.10 makes agents check the facts a design rests on with the owner, asks reviewers whether the change works in the owner's real situation, says how a disputed finding is settled, and gives the owner all settings as one list. When a running project takes it in, list the facts its rules already rest on in `docs/project.md`, and ask the owner about those that only they can know and nobody checked with them. Version 2.9 lets the merge script work with a login that can't set a commit status or that adds its own footer to descriptions, and lets the owner leave changes to tools and CI to the review (`tool_changes` in `tools/lib.sh`). A running project takes it in with part 3.9, and merges `tools/lib.sh.new` first if there is one. Version 2.8 closes a hole in the merge gate: code moved to a similar place after the review still counted as reviewed. A running project takes it in with part 3.9. Its open branches then merge the newest `main` before anything else, and get one more review and test record, because those now name a commit. The scripts need git 2.38 or newer. Version 2.7 keeps the texts that are handed to the scripts out of the checkout. The example in part 4.1 had `spec.md` and `body.md` in the top folder, where `open-pr.sh` and `test-pr.sh` stop at them with "commit your work first". No script changes, so a running project only takes in the new text with part 3.9. Version 2.6 makes the check for AI credits also refuse links to a project thread or a chat, and the hidden attribution line that some tools put first in a pull request. It knew only one form of session link, so the others reached public pull requests. A running project takes it in with part 3.9. Version 2.5 lets only Markdown under `docs/` or in the top folder merge without a review. A site or a script under `docs/` and Markdown elsewhere, such as a prompt, counted as documents too, and merged unreviewed and unreleased. A running project takes it in with part 3.9. If its product is itself Markdown in those places, it narrows `docs` in `tools/lib.sh`. Version 2.4 makes the scripts fetch missing history themselves: in a shallow copy every change got the same id, slow tests were skipped without a word and a release could be called "nothing to do". The prompts and the rules file now also say what goes on after the first release. A running project takes it in with part 3.9. Version 2.3 lets the setup script switch on the blocking of secrets. A running project takes it in with part 3.9 and then runs `sh tools/setup-github.sh` once more. Version 2.2 works from that link, and part 3.9 updates a running project. Version 2.1 added that the owner is notified the moment an agent needs them. Older versions asked questions in running text, had no steps for releases, and only described the scripts. The first ones also lacked public repositories, a protected `main`, a safe commit author and saved decisions. Part 3.3 repairs projects started with them.
 
 How to run a software project where one person sets the direction and AI agents do the building, testing, reviewing and shipping. It fits any codebase. Replace everything in `<angle brackets>` and drop what you don't need.
 
@@ -1230,7 +1230,11 @@ title_ok() {
 # so is Markdown elsewhere. Narrow this if the product itself is Markdown under docs/ or in the top folder.
 docs='^docs/.*\.md$|^[^/]*\.md$'
 # The files that differ, one a line. git would put names with letters such as "ä" in quotes, and name only the new place of a moved file.
-changed() { git diff -z --name-only --no-renames "$@" | tr '\0' '\n'; }
+# Read the list with LC_ALL=C: grep leaves out names in another encoding otherwise.
+changed() {
+  list=$(mktemp); git diff -z --name-only --no-renames "$@" > "$list" || { rm -f "$list"; fail "could not compare $*"; }
+  LC_ALL=C tr '\0' '\n' < "$list"; rm -f "$list"
+}
 # tools/allowed-authors: one commit email per line. The line "no AI mention" also refuses AI credits.
 no_ai_credit() { # reads a text
   ! grep -qx 'no AI mention' tools/allowed-authors ||
@@ -1383,6 +1387,7 @@ esac
 #   src/booking/* booking calendar      docs/help/*.md links
 # "*" also matches subfolders. A file that no line covers gets "smoke", and a document (see lib.sh) gets none.
 set -eu; . tools/lib.sh
+[ -n "${docs:-}" ] && command -v changed > /dev/null || fail "tools/lib.sh is older than this script: merge tools/lib.sh.new into it first"
 from=$(git merge-base origin/main "${1:-HEAD}") ||
   { echo "STOPPED: main and ${1:-HEAD} share no history here. In a shallow copy run git fetch --unshallow origin" >&2; exit 1; }
 files=$(changed "$from" "${1:-HEAD}")
@@ -1393,7 +1398,7 @@ printf '%s\n' "$files" | while IFS= read -r file; do
     case $pattern in ''|'#'*) continue ;; esac
     case $file in $pattern) hit=1; printf '%s\n' $tests ;; esac
   done < tools/affected-tests.map
-  [ -n "$hit" ] || printf '%s\n' "$file" | grep -qE "$docs" || echo smoke
+  [ -n "$hit" ] || printf '%s\n' "$file" | LC_ALL=C grep -qE "$docs" || echo smoke
 done | grep -vx none | sort -u || true
 ```
 
@@ -1460,11 +1465,11 @@ while [ $((i += 1)) -le 90 ]; do
   # This setting counts as it is on main, so switching it needs the owner's yes too.
   git show origin/main:tools/lib.sh 2> /dev/null | grep -qE '^tool_changes=review( |$)' && by=review || by=owner
   if [ "$(pull "$pr" '.head.repo.full_name == .base.repo.full_name')" != true ] ||
-    { [ $by = owner ] && grep -vx tools/affected-tests.map "$tmp/files" | grep -qE '^(\.github|\.claude|tools)/'; }; then
+    { [ $by = owner ] && LC_ALL=C grep -vx tools/affected-tests.map "$tmp/files" | LC_ALL=C grep -qE '^(\.github|\.claude|tools)/'; }; then
     covers "$ok" "$sha" || no "the owner decides this one. After a yes: ship-pr.sh $pr --owner-ok $sha"
   fi
   # Documents need no review or slow tests, but the agents' own rules do. lib.sh says what a document is.
-  if grep -qvE "$docs" "$tmp/files" || grep -qE '(CLAUDE|AGENTS)\.md$|^\.claude/|^docs/(blueprint|project)\.md$' "$tmp/files"; then
+  if LC_ALL=C grep -qvE "$docs" "$tmp/files" || LC_ALL=C grep -qE '(CLAUDE|AGENTS)\.md$|^\.claude/|^docs/(blueprint|project)\.md$' "$tmp/files"; then
     gh api "$api/pulls/$pr/reviews?per_page=100" --jq "[.[]|$trusted|select(startswith(\"## Independent review\"))]|last // \"\"" | tr -d '\r' > "$tmp/review"
     covers "$(sed -n 's/^Commit: //p' "$tmp/review" | head -n 1)" "$sha" || no "it needs an independent review of commit $sha"
     grep -qx 'Verdict: no blocking findings' "$tmp/review" || no "fix the findings, then get a new verdict"
@@ -1543,7 +1548,7 @@ if [ -n "$last" ]; then
   if ! git merge-base --is-ancestor "$last" "$commit"; then echo "$last is newer than $commit: nothing to do"; exit 0; fi
   [ -n "${docs:-}" ] && command -v changed > /dev/null || fail "tools/lib.sh is older than this script: merge tools/lib.sh.new into it first"
   files=$(changed "$last" "$commit")
-  if [ -z "${NEXT:-}" ] && ! printf '%s\n' "$files" | grep -qvE "^\$|$docs|^(tests|tools|\.github|\.claude)/"; then
+  if [ -z "${NEXT:-}" ] && ! printf '%s\n' "$files" | LC_ALL=C grep -qvE "^\$|$docs|^(tests|tools|\.github|\.claude)/"; then
     echo "nothing for users since $last. If $last is not live, start deploy.yml with it"; exit 0
   fi
   next=${NEXT:-${last%.*}.$((${last##*.} + 1))}
