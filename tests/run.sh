@@ -108,6 +108,40 @@ done
 grep -qF 'A simple review may use a cheaper model' docs/blueprint.md && grep -q 'Not simple: ' .claude/agents/reviewer.md || bad "nothing keeps the cheaper model to simple reviews"
 ok "the reviewer is set up, and stays the same one for the fixes"
 
+# Codex gets the same reviewer, and the hook that guards files understands its patches.
+[ "$(sed -n 's/^name = "\(.*\)"$/\1/p' .codex/agents/reviewer.toml)" = reviewer ] && grep -q '^description = .*fork_turns=\\"none\\"' .codex/agents/reviewer.toml &&
+  grep -q 'read .claude/agents/reviewer.md' .codex/agents/reviewer.toml || bad "the reviewer for Codex"
+python3 -c '
+import sys
+try: import tomllib
+except ImportError: sys.exit() # Python before 3.11
+d = tomllib.load(open(sys.argv[1], "rb")); assert set(d) == {"name", "description", "model_reasoning_effort", "developer_instructions"} and all(d.values())' .codex/agents/reviewer.toml || bad "the reviewer for Codex is not well formed"
+for f in CLAUDE.md "$t/small/CLAUDE.md"; do grep -q 'fork_turns="none"' "$f" && grep -q 'Codex.*4\.15' "$f" || bad "$f does not say how to review in Codex, or doesn't lead to part 4.15"; done
+[ "$(tr '\n' ' ' < docs/blueprint.md | tr -s ' ' | grep -o 'If you are Codex, read part 4.15 too, now.' | wc -l)" -eq 2 ] && grep -q '^### 4.15 Working in Codex' docs/blueprint.md || bad "a prompt does not lead to part 4.15"
+patch() { jq -cn --arg p "$(printf "$1")" '{cwd: "/p", tool_name: "apply_patch", tool_input: {command: $p}}'; }
+edit() { jq -cn --arg f "$1" --arg c "${2:-x}" '{tool_name: "Write", tool_input: {file_path: $f, content: $c}}'; }
+mkdir -p src
+guard() { # settings, 0 or 2, what is tried; the input comes on stdin
+  got=0; (cd src && CLAUDE_PROJECT_DIR="$t/apply" sh -c "$(jq -r '.hooks.PreToolUse[0].hooks[0].command' "$t/apply/$1")") 2> "$t/log" || got=$?
+  [ "$got" = "$2" ] && { [ "$2" = 0 ] || grep -q '^Blocked: ' "$t/log"; } || { cat "$t/log"; bad "the file guard gives $got and not $2: $3"; }
+}
+c=.claude/settings.json; x=.codex/hooks.json
+for f in .env app/.env.local cert.pem package-lock.json; do
+  edit "/p/$f" | guard $c 2 "Claude Code, $f"
+  for w in Add Update Delete; do patch "*** Begin Patch\n*** $w File: $f\n+a\n*** End Patch" | guard $x 2 "Codex, $w $f"; done
+  patch "*** Begin Patch\n*** Update File: a.txt\n*** Move to: $f\n@@\n-a\n+b\n*** End Patch" | guard $x 2 "Codex, a move to $f"
+  patch "*** Begin Patch\n*** Update File: a.txt\n@@\n-a\n+b\n*** Add File: $f\n+a\n*** End Patch" | guard $x 2 "Codex, $f as the second file"
+done
+patch '*** Begin Patch\r\n  *** Add File:   .env  \r\n+a\r\n*** End Patch' | guard $x 2 "Codex, a patch with other white space"
+patch '*** Begin Patch\n*** Add File: .env.example\n+a\n*** Update File: src/env.js\n@@\n-a\n+*** Add File: .env\n+b\\\\n*** Add File: .env\n*** End Patch' | guard $x 0 "Codex, files that are fine"
+edit /p/.env.example | guard $c 0 "Claude Code, an example"; edit /p/a.md "$(patch '*** Begin Patch\n*** Add File: .env\n*** End Patch')" | guard $c 0 "Claude Code, a text about a patch"
+rmdir src
+rm -f AGENTS.md; ln -s CLAUDE.md AGENTS.md; sh tools/doctor.sh > "$t/doctor" 2> /dev/null || true; ! grep Codex "$t/doctor" || bad "doctor.sh finds fault with a linked AGENTS.md"
+rm AGENTS.md; head -c 40000 /dev/zero | tr '\0' a > AGENTS.md; touch AGENTS.override.md; sh tools/doctor.sh > "$t/doctor" 2> /dev/null || true
+[ "$(grep -c '^- CHECK: AGENTS' "$t/doctor")" -eq 3 ] || { cat "$t/doctor"; bad "doctor.sh does not see that Codex would get other rules"; }
+rm AGENTS.md AGENTS.override.md
+ok "Codex gets the same reviewer, file guard and rules"
+
 # The try-out of a web page, beside the others. It needs Node and Chrome, which the check on GitHub has.
 mkdir "$t/five" "$t/five/apply"; cp -R tools "$t/five/apply/"
 (
@@ -229,7 +263,7 @@ repo light; sh "$root/apply.sh" light > /dev/null; save setup
 left='tools/create-issue.sh tools/claim.sh tools/affected-tests.sh tools/affected-tests.map tools/test-pr.sh .github/pull_request_template.md'
 none() { for f in $left; do [ ! -e "$f" ] || bad "a light project has $f"; done; }
 none; grep -q '^mode=light ' tools/lib.sh && grep -q 'works in one of two light ways' CLAUDE.md || bad "apply.sh light"
-[ "$(git ls-files | grep -c .)" -eq 18 ] || bad "a light project should have 17 files and the blueprint"
+[ "$(git ls-files | grep -c .)" -eq 20 ] || bad "a light project should have 19 files and the blueprint"
 echo '- ours' >> CLAUDE.md; save ours; sh "$t/next/apply.sh" > /dev/null; none
 grep -q '^mode=light ' tools/lib.sh && grep -q NEWER tools/lib.sh && grep -q '^- ours' CLAUDE.md && [ ! -e CLAUDE.md.new ] || bad "an update changed the way of working"
 save updated; sh "$t/next/apply.sh" yolo > /dev/null; none; [ ! -e CLAUDE.md.new ] && grep -q '^mode=yolo ' tools/lib.sh || bad "from light to yolo"
@@ -517,18 +551,18 @@ ok "the blueprint's repository reviews and merges with its own scripts"
 
 # Only Markdown under docs/ or in the top folder merges without a review. Other files under docs/ are code.
 pr=2
-for f in docs/site.js prompts/system.md docs/guide.md NOTES.md docs/käyttö.md CLAUDE.md docs/project.md mixed.md tools/ä.sh 'tools/a"b.sh'; do
+for f in docs/site.js prompts/system.md docs/guide.md NOTES.md docs/käyttö.md CLAUDE.md docs/project.md mixed.md AGENTS.override.md .codex/hooks.json .agents/skills/x/SKILL.md tools/ä.sh 'tools/a"b.sh'; do
   pr=$((pr + 1)); git fetch -q origin; git switch -qc "add-$pr" origin/main
   mkdir -p "$(dirname "$f")"; echo text > "$f"; [ "$f" != mixed.md ] || echo code > mixed.js; save "docs: add $f"
   sh tools/open-pr.sh 1 "docs: add $f" "$t/spec.md" > /dev/null
   case $f in
-    CLAUDE.md|docs/project.md|mixed.md) refuses "needs an independent review" sh tools/ship-pr.sh $pr ;;
-    tools/*) refuses "the owner decides" sh tools/ship-pr.sh $pr ;;
+    CLAUDE.md|AGENTS.override.md|docs/project.md|mixed.md) refuses "needs an independent review" sh tools/ship-pr.sh $pr ;;
+    tools/*|.codex/*|.agents/*) refuses "the owner decides" sh tools/ship-pr.sh $pr ;;
     docs/*.md|NOTES.md) sh tools/ship-pr.sh $pr > "$t/log" 2>&1 || { cat "$t/log"; bad "$f is a document and needs no review"; } ;;
     *) refuses "needs an independent review" sh tools/ship-pr.sh $pr ;;
   esac
   case $f in docs/site.js|prompts/*|mixed.md) slow=smoke ;; *) slow= ;; esac
-  case $f in tools/*) ;; *) [ "$(sh tools/affected-tests.sh)" = "$slow" ] || bad "$f should get the slow tests '$slow'" ;; esac
+  case $f in tools/*|.codex/*|.agents/*) ;; *) [ "$(sh tools/affected-tests.sh)" = "$slow" ] || bad "$f should get the slow tests '$slow'" ;; esac
 done
 latin=$(printf 'tools/k\344ytt\366.sh') # a name in an older encoding, which some systems can't store
 git switch -qc latin origin/main; if (echo text > "$latin") 2> /dev/null; then
