@@ -48,6 +48,17 @@ done
 ! grep -niE 'public without asking|public by default|public unless' docs/blueprint.md "$root/README.md" "$root/plugin/README.md" || bad "a text still makes repositories public without asking"
 ok "a new project begins with the setup wizard"
 
+# Both prompts lead to the question about automatic releases, and the owner publishes until they choose otherwise.
+part33=$(sed -n '/^### 3.3 /,/^### 3.4 /p' docs/blueprint.md)
+part47=$(sed -n '/^### 4.7 /,/^### 4.8 /p' docs/blueprint.md)
+for part in "$part32" "$part33"; do
+  printf '%s\n' "$part" | sed -n '/^```text/,/^```$/p' | tr '\n' ' ' | tr -s ' ' | grep -qF 'ask me whether later ones should be automatic, as in part 4.7' || bad "a prompt does not ask about automatic releases"
+done
+for w in 'Should later releases be automatic?' '**You publish each one** (recommended)' 'No answer means that the owner publishes.' "The owner's choice is not enough to switch them on."; do
+  printf '%s\n' "$part47" | grep -qF -e "$w" || bad "part 4.7 lacks '$w'"
+done
+ok "the owner is asked about automatic releases after the first one"
+
 # The plugin carries this very blueprint, and leads to parts that exist.
 p=$root/plugin/skills/blueprint
 [ "$(jq -r '.plugins[0] | "\(.name) \(.source)"' "$root/.claude-plugin/marketplace.json")" = "$(jq -r .name "$root/plugin/.claude-plugin/plugin.json") ./plugin" ] || bad "marketplace.json does not match the plugin"

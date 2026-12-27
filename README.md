@@ -69,7 +69,7 @@ The prompts below have your agent fetch the newest blueprint and follow it. The 
 - opens issues and pull requests, posts reviews and merges its own work. Another agent reviews code first. Changes to most documents go in without a review
 - protects the main branch and switches on GitHub's blocking of secrets. In a private repository GitHub may offer neither, and the summary says so
 
-It asks you before anything that costs money, reaches other people or can't be undone, and before each release until you choose automatic ones. Those are written rules, and an agent can still get one wrong, so give it only the access it needs.
+It asks you before anything that costs money, reaches other people or can't be undone, and before each release. Once the first release works, it asks whether later ones should go out by themselves. Those are written rules, and an agent can still get one wrong, so give it only the access it needs.
 
 ## Other ways to install it
 

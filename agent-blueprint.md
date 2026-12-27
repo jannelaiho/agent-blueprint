@@ -1,10 +1,10 @@
 # Agent blueprint
 
-**Version 2.18 (2026-12-27)**
+**Version 2.21 (2026-12-27)**
 
 **Newest version:** <https://github.com/jannelaiho/agent-blueprint>. MIT licence, at the end of this file.
 
-Version 2.18 starts a new project with a setup wizard: one screen with at most three questions, then a summary to confirm before anything is created on GitHub. Everything else has a default that the summary shows. The owner now chooses between a public and a private repository, where agents used to make every one public. A running project takes it in with part 3.9 and changes nothing in its repository. Its `docs/project.md` keeps the choice that was made. `setup-github.sh` now tells what a plan lacks from what the owner can switch on, and `open-pr.sh` gets rid of a session link that some agents' GitHub access adds to a new pull request. What older versions brought is in part 9.
+Version 2.21 asks the owner, once the first release is live and works, whether later releases should be automatic. Until they choose that, they publish each one, and the setup wizard asks nothing new. If they choose it, automatic releases still start only when the list in part 4.7 is met. A running project takes this in with part 3.9. If it has a release, publishes by hand and has no choice about this in `docs/project.md`, ask its owner after the next release. What older versions brought is in part 9.
 
 How to run a software project where one person sets the direction and AI agents do the building, testing, reviewing and shipping. It fits any codebase. Replace everything in `<angle brackets>` and drop what you don't need.
 
@@ -81,7 +81,7 @@ If the owner doesn't answer, park the task: label its issue `waiting-for-owner`,
 | **2. Plan** | Technology, a trial of the riskiest part, the first issues | The first version is a list of small issues in order | 3.4 |
 | **3. Setup** | Repository, rules, checks, protection | A small change has gone through the whole flow | 3.2, 3.5, 3.6, stage 1 |
 | **4. First version** | Issues are built one by one | The first version's list is empty and the product was tried as a user would | 4.1 to 4.6 |
-| **5. First release** | The owner publishes, agents check that it is live | It is live, and going back has been tried | 4.7 |
+| **5. First release** | The owner publishes, agents check that it is live | It is live, going back has been tried, and the owner has chosen how later ones go out | 4.7 |
 | **6. Growing** | Feedback becomes issues. More agents, previews, automatic releases | Never: this is the normal state | Stages 2 to 4 |
 | **7. Maintained** | Errors, updates and backups are looked after, with little new work | The weekly routine is quiet | 3.8 |
 | **8. Ended** | The product is closed in an orderly way | Users were told, data is handled, nothing costs money | 3.8 |
@@ -158,7 +158,8 @@ Set up the project in this order:
    That ends the first setup. Tell me what was awkward.
 7. Build the first version issue by issue, then prepare the first release as in part 4.7.
 8. Go on without a new prompt. From the first usable version, try the real product each working
-   day with changes (template 7.10) and tell me the state as in part 4.12. After the first release,
+   day with changes (template 7.10) and tell me the state as in part 4.12. Once the first release
+   is live and works, ask me whether later ones should be automatic, as in part 4.7. Then
    turn feedback into issues, add a stage of part 3.7 when you feel the problem it solves, and
    follow part 3.8 when little is built.
 ```
@@ -195,7 +196,7 @@ Without a question tool, write numbered lists that can be answered in one line, 
 | Main devices | Those that fit the product |
 | We know it works when | Something to see or count, in one line |
 | What GitHub guards | Public: `main` is protected, and pushes with known secrets are blocked. Private: name what this plan lacks (part 3.5), and that the scripts and agents alone take care of it |
-| Releases and costs | The owner publishes each release. Nothing costs money without a yes |
+| Releases and costs | The owner publishes each release. Once the first one works, they are asked whether later ones should be automatic. Nothing costs money without a yes |
 
 End the list with what the owner may be asked during the setup: any fact about their own situation that the product depends on, a look to pick from two or three sketches if there is something to see, and one list of GitHub settings that only they can switch on. Everything else goes on without them, unless something unexpected comes up.
 
@@ -291,7 +292,8 @@ Go in this order:
    settings the script could not change as one question with one list.
 7. Run doctor.sh again. Then tell me in a short table: what was wrong, what you fixed, what you kept
    as it was and why, and what waits for me. From then on the routines in parts 3.7, 3.8 and 4.8
-   apply here too.
+   apply here too. Once a release is live and works, ask me whether later ones should be automatic, as
+   in part 4.7, unless docs/project.md already has my choice.
 ```
 
 ### 3.4 From idea to plan
@@ -386,7 +388,7 @@ Add a stage when you feel the problem it solves, not before. The files are in pa
 
 #### Stage 3: merging every day
 
-- [ ] **Automatic releases** (`release.yml`), when the list in part 4.7 is met and the owner has chosen them.
+- [ ] **Automatic releases** (`release.yml`), when the owner has chosen them, which they are asked after the first release, and the list in part 4.7 is met.
 - [ ] **Limits on weight:** measure size, memory, speed or cost once, and let the check fail at 10% above that. A change that is heavier on purpose raises the limit and says why.
 - [ ] **Error reports from production** (`errors.yml`). The product logs each error with its type and place, never with user data. Every hour the new ones become issues, one for each kind. The issues are public, so nothing personal may be in them. Done when an error made on purpose, twice, became one issue.
 - [ ] **Backups** (`backup.yml`), every night and before each data change. Encrypt the copy with the owner's public key and store it with another provider, never as a file on a public repository's CI runs, which others can download. The owner keeps the private key. Delete copies after 30 days. Done when a stored copy was opened with that key and the product ran on it. Repeat every three months.
@@ -557,16 +559,24 @@ A release is a numbered version of `main` that users get.
 3. `deploy.yml` builds that version, backs up, applies data changes, deploys, and checks the live version. A failure files one urgent issue.
 4. An agent uses the live version as a user would, then tells the owner that it is live.
 
+**Ask how later ones go out.** When the first release is live and an agent has used it, ask the owner once, as a choice with a notification: "Should later releases be automatic?" Give the link to the live version, and these options:
+
+1. **You publish each one** (recommended): nothing changes. Agents prepare each release, and you press Publish.
+2. **Automatic, and agents may go back alone:** each finished change goes live by itself once the checks pass. If the live check fails, agents put the last good version back without waiting for you.
+3. **Automatic, but ask before going back:** the same, but a broken version stays live until you answer.
+
+Write the answer in `docs/project.md`, on the line about releases. No answer means that the owner publishes. After "You publish each one", don't ask again: tell them that they can say so whenever they want automatic ones. Don't ask in the YOLO way of working (part 3.10), because each release there waits for a review.
+
 After the first release, publish a second small one and go back to the first, once, for real. Then go forward again, by running the same script with the newer version. Then you know that it works before you need it.
 
-**Later: automatic.** With `release.yml`, each merge that passes CI on `main` is published and deployed by itself. Merges close together go out as one release, and changes to docs, tests or tools alone make none. A thread is then finished only when its change is live: after `MAIN IS GREEN` it follows the Release and Deploy runs and tries the live version. Offer this as a choice when all of these hold:
+**Automatic releases.** With `release.yml`, each merge that passes CI on `main` is published and deployed by itself. Merges close together go out as one release, and changes to docs, tests or tools alone make none. A thread is then finished only when its change is live: after `MAIN IS GREEN` it follows the Release and Deploy runs and tries the live version. The owner's choice is not enough to switch them on. All of these must hold too:
 
 - [ ] The owner publishes drafts without changing anything.
 - [ ] CI on `main` starts the real product, not only its tests.
 - [ ] Going back has been done once for real.
 - [ ] Unfinished work is behind flags.
 
-In the same question, ask whether agents may go back a version alone when the live check fails. Recommend yes, because otherwise a broken product waits for a sleeping owner.
+Say right after the choice what is still missing, and make an issue of it. Until the list is met, the owner publishes. Then copy `release.yml` alone, with the command in part 8 and `one=.github/workflows/release.yml`, and send it through the normal flow. The owner's choice is also their yes to this one change of the release settings. Tell them when it is on, and how to pause it (below).
 
 **Version numbers.** The first release is `v0.1.0`, and `v1.0.0` is the first one the owner calls finished. After that the last number goes up by one each time. Raise the middle number for something users will notice, and the first when users must change something themselves: `NEXT=v0.2.0 sh tools/release.sh --draft`. For a library, follow that strictly, because other people's code depends on it. Never move or reuse a published version.
 
@@ -761,7 +771,8 @@ Fill in every line. The answers and defaults of the setup wizard (part 3.2) come
 - **Repository:** <account/name>, <public | private>, because <reason>. `main` is <protected, with no exceptions | not protected yet, because the plan lacks it>.
 - **Merging:** threads merge their own pull requests when `tools/ship-pr.sh` allows it. Changes to tools
   and CI: <the owner gives a yes | the independent review is enough>.
-- **Releases:** <the owner publishes drafts that agents prepare | automatic after the checks on main>.
+- **Releases:** <the owner publishes drafts that agents prepare | automatic after the checks on main | automatic
+  once this is done, and until then the owner publishes: what is missing>. The owner <has chosen this | is asked after the first release>.
   Going back a version: <only with the owner's yes | agents may do it when the live check fails>.
 - **Reviews:** one independent review, and two for <risky areas>.
 - **Models:** <strongest> for design, hard faults and reviews, <cheaper> for searches and simple edits.
@@ -2007,6 +2018,7 @@ updates:
 
 What each version brought, newest first. A project that updates reads from the top down to its own version, and does what the entries ask of it.
 
+- **2.18** starts a new project with a setup wizard: one screen with at most three questions, then a summary to confirm before anything is created on GitHub. Everything else has a default that the summary shows. The owner now chooses between a public and a private repository, where agents used to make every one public. A running project takes it in with part 3.9 and changes nothing in its repository. Its `docs/project.md` keeps the choice that was made. `setup-github.sh` now tells what a plan lacks from what the owner can switch on, and `open-pr.sh` gets rid of a session link that some agents' GitHub access adds to a new pull request.
 - **2.17** lets no clean review hide an earlier rejection. The merge script read only the newest review, so a clean one that was posted without `review-pr.sh`, or at the same time as a rejection, was enough to merge. Now `ship-pr.sh` also looks for the `Settled:` lines. It can't tell which rejection they are about, so two reviewers still shouldn't work on one pull request at the same time. A running project takes it in with part 3.9, and an open pull request that was once rejected may need one more review with those lines.
 - **2.16** puts the blueprint itself inside the plugin, which now has one command for all three uses and fetches no instructions. A running project needs nothing from it.
 - **2.15** closes two gaps in the merge gate. A review that blocks but also quotes a clean verdict counted as clean, and a branch could widen `docs` in `tools/lib.sh` and so skip its own review. Each `Settled:` line must now end with how: `, fixed`, `, withdrawn` or `, decided`. A running project takes it in with part 3.9. If it changed `docs`, it sets it once, on one line in single quotes, or every document needs a review.
