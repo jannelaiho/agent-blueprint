@@ -6,7 +6,7 @@ Everything is in one file: [agent-blueprint.md](agent-blueprint.md). Tool names 
 
 ## Before you start
 
-The plugin and the prompts below have your agent fetch the newest blueprint and follow it, so read [agent-blueprint.md](agent-blueprint.md) first if you want to know exactly what it says. With your logins, the agent then:
+The prompts below have your agent fetch the newest blueprint and follow it. The plugin has it follow the copy that you installed. Read [agent-blueprint.md](agent-blueprint.md) first if you want to know exactly what it says. With your logins, the agent then:
 
 - creates a **public** repository, unless you say in your first message that it should be private
 - opens issues and pull requests, posts reviews and merges its own work. Another agent reviews code first. Changes to most documents go in without a review

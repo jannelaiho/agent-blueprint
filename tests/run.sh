@@ -40,6 +40,7 @@ ok "the prompts and the rules template agree"
 # The plugin carries this very blueprint, and leads to parts that exist.
 p=$root/plugin/skills/blueprint
 [ "$(jq -r '.plugins[0] | "\(.name) \(.source)"' "$root/.claude-plugin/marketplace.json")" = "$(jq -r .name "$root/plugin/.claude-plugin/plugin.json") ./plugin" ] || bad "marketplace.json does not match the plugin"
+[ -s "$root/plugin/.claude-plugin/icon.png" ] || bad "the plugin has no icon"
 for f in agent-blueprint.md apply.sh; do cmp -s "$root/$f" "$p/$f" || bad "the plugin has another $f: run cp agent-blueprint.md apply.sh plugin/skills/blueprint/"; done
 v=$(sed -n 's/^\*\*Version \([^ ]*\).*/\1/p' docs/blueprint.md | head -n 1)
 case $(jq -r .version "$root/plugin/.claude-plugin/plugin.json") in "$v".[0-9]*) ;; *) bad "plugin.json must have version $v.0" ;; esac
@@ -52,7 +53,7 @@ leads "Any other project that has already started:" 3.3 "Prompt for a project th
 leads "is version 2 or later:" 3.9 "Update to the newest blueprint"
 [ "$(ls "$root/plugin/skills")" = blueprint ] || bad "a skill is not tested"
 ! grep -qE 'git clone|https?://' "$p/SKILL.md" || bad "the skill fetches something"
-for words in 'use this folder instead' 'run `sh apply.sh here` there instead' 'may not be the newest' "older than the project's, stop" 'the setup was never finished'; do
+for words in 'use this folder instead' 'run `sh apply.sh here` there instead' 'may not be the newest' "older than the project's: stop" 'the setup was never finished'; do
   tr '\n' ' ' < "$p/SKILL.md" | tr -s ' ' | grep -qF "$words" || bad "the skill no longer says '$words'"
 done
 grep -q '^/agent-blueprint:blueprint ' "$root/README.md" || bad "README.md does not name the command"

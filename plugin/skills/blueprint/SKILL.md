@@ -6,13 +6,15 @@ description: Start a new software project with the agent blueprint, bring in one
 This folder holds the agent blueprint: `agent-blueprint.md`, and `apply.sh`, which copies its files into a project. Follow
 these copies. Wherever the blueprint tells you to clone its repository or to use the clone, use this folder instead.
 
-1. Find out which part of `agent-blueprint.md` applies. Look at the working folder and at what the user wrote:
+1. Find out which part of `agent-blueprint.md` applies. Look at the working folder and at what the user wrote, and
+   take the first of these that fits:
    - A new project, and nothing of its own in the folder: part 3.2. What the user wrote says what they want to build. If
      they didn't say, ask that first.
    - A repository just made from the blueprint's own template, which still has `apply.sh` and `agent-blueprint.md` in its
      top folder: part 3.2, with that repository's own files.
-   - A project where `apply.sh` has run but `docs/project.md` still has its `<placeholders>`: the setup was never finished.
-     Go on with the prompt of part 3.2 from the first step that isn't done, or of 3.3 if the project is older than that.
+   - A project with `docs/blueprint.md` where the goal in `docs/project.md` is still a `<placeholder>`: the setup was never
+     finished. Go on with the prompt of part 3.2 from the first step that isn't done, or of 3.3 if the project is older
+     than that.
    - A project whose `docs/blueprint.md` is version 2 or later: part 3.9.
    - Any other project that has already started: part 3.3.
 
@@ -24,9 +26,11 @@ these copies. Wherever the blueprint tells you to clone its repository or to use
 4. This copy may not be the newest. Tell the user which version it has (the third line of `agent-blueprint.md`), and how to
    get a newer one: `claude plugin update agent-blueprint@jannelaiho` in Claude Code, or `npx skills update -g blueprint` in
    other agents, and then a new session. This is information, so don't wait for an answer.
-5. For part 3.9, compare the versions before you file an issue. If the project has the same one as this copy, there is
-   nothing to take in: say so with the words of step 4, not that the project is up to date, and stop. If this copy is
-   older than the project's, stop too.
+5. For part 3.9, compare the versions before you file an issue:
+   - This copy is newer: go on.
+   - Both are the same: there is nothing to take in. Run `sh tools/doctor.sh` in the project, which only reads, and offer to
+     mend what it finds missing. Then say what step 4 says, not that the project is up to date, and stop.
+   - This copy is older than the project's: stop, and say what step 4 says.
 
 Ask the user every question as a choice they can pick, with your recommendation and room for their own answer, and
 notify them at once when you need them.
