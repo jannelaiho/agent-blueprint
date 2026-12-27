@@ -52,9 +52,9 @@ If a step fails, paste the message to Claude Code and ask what to do. The bluepr
 
 The prompts below have your agent fetch the newest blueprint and follow it. The plugin has it follow the copy that you installed. Read [agent-blueprint.md](agent-blueprint.md) first if you want to know exactly what it says. With your logins, the agent then:
 
-- creates a **public** repository, unless you say in your first message that it should be private
+- asks you a few setup questions in a new project, such as whether the repository is public or private, and creates it once you have confirmed the summary
 - opens issues and pull requests, posts reviews and merges its own work. Another agent reviews code first. Changes to most documents go in without a review
-- protects the main branch and switches on GitHub's blocking of secrets
+- protects the main branch and switches on GitHub's blocking of secrets. In a private repository GitHub may offer neither, and the summary says so
 
 It asks you before anything that costs money, reaches other people or can't be undone, and before each release until you choose automatic ones. Those are written rules, and an agent can still get one wrong, so give it only the access it needs.
 
@@ -75,9 +75,12 @@ I want to build: <one or two sentences>.
 
 Run "git clone --depth 1 https://github.com/jannelaiho/agent-blueprint" in a temporary folder, read
 agent-blueprint.md there in full, and follow the prompt in its part 3.2 as if I had written it here.
+Start with its setup wizard, and create nothing on GitHub before I have confirmed the summary.
 Ask me every question as a choice I can pick, with room for my own answer, and notify me at once
 when you need me.
 ```
+
+The agent starts with a short setup wizard: at most three questions, such as whether the repository is public or private, and a summary to confirm. It works out the rest itself. Nothing is created on GitHub before that.
 
 You can also press **Use this template** on GitHub first. Then paste the same prompt with a link to your new repository. The agent runs `sh apply.sh here`, which puts the scripts in place and removes the files that belong only to this one.
 
