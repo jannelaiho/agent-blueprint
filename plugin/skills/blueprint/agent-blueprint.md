@@ -4,7 +4,7 @@
 
 **Newest version:** <https://github.com/jannelaiho/agent-blueprint>. MIT licence, at the end of this file.
 
-Version 2.21 asks the owner, once the first release is live and works, whether later releases should be automatic. Until they choose that, they publish each one, and the setup wizard asks nothing new. If they choose it, automatic releases still start only when the list in part 4.7 is met. A running project takes this in with part 3.9. If it publishes by hand and has a release, write in `docs/project.md` that the owner is asked after the next one, unless it says that they have chosen. A line from before 2.21 that says only that the owner publishes is the old default, not a choice. What older versions brought is in part 9.
+Version 2.21 asks the owner, once the first release is live and works, whether later releases should be automatic. Until they choose that, they publish each one, and the setup wizard asks nothing new. If they choose it, automatic releases still start only when the list in part 4.7 is met. A running project takes this in with part 3.9. If it publishes by hand, has a release and doesn't work in YOLO, write in `docs/project.md` that the owner is asked after the next one, unless it says that they have chosen. A line from before 2.21 that says only that the owner publishes is the old default, not a choice. Leave for agents to go back a version alone now holds only while releases are automatic. What older versions brought is in part 9.
 
 How to run a software project where one person sets the direction and AI agents do the building, testing, reviewing and shipping. It fits any codebase. Replace everything in `<angle brackets>` and drop what you don't need.
 
@@ -446,7 +446,7 @@ Full is made for several agents and many users. These two leave out the steps th
 | **Description** | The template's six headings | What changed, how it was checked, what was not tried | The same as light |
 | **Leftovers** | Issues | One line each in `docs/todo.md` | The same as light |
 
-**What never changes:** the owner's yes before anything that costs money, reaches other people, can't be undone or publishes a release. Every question is a choice, with a notification. `main` is protected where the plan allows it, and only `ship-pr.sh` merges, when the checks have passed. Secrets and private details stay out. Changes to the agents' rules, the tools and CI are reviewed one by one also in YOLO, and so are outside pull requests.
+**What never changes:** the owner's yes before anything that costs money, reaches other people, can't be undone or publishes a release (in full and light until they choose automatic releases, part 4.7). Every question is a choice, with a notification. `main` is protected where the plan allows it, and only `ship-pr.sh` merges, when the checks have passed. Secrets and private details stay out. Changes to the agents' rules, the tools and CI are reviewed one by one also in YOLO, and so are outside pull requests.
 
 **Read for full:** parts 1, 2, 3.2, 3.4 to 3.7, this one, 4.1, 4.4 to 4.6, 4.12, 4.13, 7.1, 7.3 and 7.6, and part 4.7 before the first release. The table in `CLAUDE.md` (template 7.2) says when to read each of the others.
 
@@ -484,7 +484,7 @@ If you never release, nobody reviews the code: tell the owner so when they start
 1. Run `apply.sh full`, `apply.sh light` or `apply.sh yolo` from a fresh clone of the blueprint. Merge `CLAUDE.md.new` by hand if there is one, and write the choice in `docs/project.md`, also in its lines on merging, reviews and the backlog.
 2. Send it through the flow you have now. It needs the owner's yes, also where the review is enough for other changes to the tools, and it counts from the merge on.
 3. Going to full: make an issue of each line in `docs/todo.md`, and fill in `slow` in `tools/project.sh` and `tools/affected-tests.map`. Going to light or YOLO: keep the files that `apply.sh` names as dropped until this change has merged, because it still needs them. After that they do nothing, so delete them with a later change to the tools.
-4. After YOLO, the next release still needs the review above, because older code went in without one. If no release is coming, tell the owner that nobody has reviewed that code, and offer the review now.
+4. After YOLO, the next release still needs the review above, because older code went in without one. Write on the line about releases in `docs/project.md` that the owner is asked about automatic ones after it (part 4.7). If no release is coming, tell the owner that nobody has reviewed that code, and offer the review now.
 
 
 ---
@@ -632,7 +632,7 @@ A release is a numbered version of `main` that users get.
 
 Say with options 2 and 3 that automatic releases start later, without another question, once a few things are done, and name those that are missing from the list below. Leave out what can't work. Where a published version can't be put back, as with a library or a store app, offer one automatic option instead of two and say so in it. Going back then drops off the list below. Where `deploy.yml` can't run, don't ask, and write why in `docs/project.md`.
 
-Write the answer in `docs/project.md`, on the line about releases. No answer means that the owner publishes. Note there that they were asked, and don't ask again. After "You publish each one", don't ask again either. Tell them that they can say so whenever they want automatic ones. Don't ask in the YOLO way of working (part 3.10), because each release there waits for a review. Ask after the next release if the project leaves YOLO.
+Write the answer in `docs/project.md`, on the line about releases. No answer means that the owner publishes. Note there that they were asked, and don't ask again. After "You publish each one", don't ask again either. Tell them that they can say so whenever they want automatic ones. Don't ask in the YOLO way of working (part 3.10), because each release there waits for a review. If the project leaves YOLO, write there that they are asked after the next release.
 
 After the first release, publish a second small one and go back to the first, once, for real. Then go forward again, by running the same script with the newer version. Then you know that it works before you need it.
 
@@ -645,7 +645,7 @@ After the first release, publish a second small one and go back to the first, on
 
 After the choice, make an issue of what is still missing. Until the list is met, the owner publishes, and agents go back only after the owner's yes. Then switch them on:
 
-1. Let the owner publish what is already merged, so that nothing they haven't seen goes live at the moment of the switch. Just before you merge step 2, look again: if a change for users was merged since, repeat this step first.
+1. Let the owner publish what is already merged, so that nothing they haven't seen goes live at the moment of the switch. Just before you merge step 2, look again: if a change for users was merged since, repeat this step first. From that look until `release.yml` is in, merge nothing else.
 2. Copy `release.yml` alone, with the command in part 8 and `one=.github/workflows/release.yml`. Change the line in `docs/project.md` in the same pull request, and send it through the normal flow. The owner's choice is also their yes to this one pull request, for `ship-pr.sh` too, as long as `release.yml` is the blueprint's own and nothing else in the tools or CI changes. Other changes there, such as a new check in CI, need their own yes as always (part 4.6).
 3. Tell the owner when it is on, and how to pause it (below).
 
