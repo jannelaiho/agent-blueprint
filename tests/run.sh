@@ -219,6 +219,9 @@ sh tools/review-pr.sh show 2 | grep -q 'Verdict: blocking findings' || bad "a cl
 refuses "earlier reviews had blocking findings" sh tools/review-pr.sh post 2 "$t/copy.md"
 (cat "$t/copy.md"; echo "Settled: the greeting, fixed in the description") > "$t/settled.md"; sh tools/review-pr.sh post 2 "$t/settled.md" > /dev/null
 ! sh tools/review-pr.sh show 2 | grep 'Verdict: blocking findings' || bad "review-pr.sh shows settled findings"
+# Reviews written in the browser have CR LF line ends.
+for f in block settled; do awk '{ printf "%s\r\n", $0 }' "$t/$f.md" > "$t/crlf.md"; post "$t/crlf.md"; done
+! sh tools/review-pr.sh show 2 | grep 'Verdict: blocking findings' || bad "a review with CR LF line ends settles nothing"
 # A review that blocks and quotes a clean verdict, before or after its own, still blocks, also when it was posted by hand.
 for v in 'blocking findings\nVerdict: no blocking findings' 'no blocking findings\nVerdict: blocking findings'; do
   printf "## Independent review\nCommit: %s\nVerdict: $v\n" "$seen" > "$t/quote.md"; refuses "indent it" sh tools/review-pr.sh post 2 "$t/quote.md"
