@@ -10,7 +10,7 @@ The plugin and the prompts below have your agent fetch the newest blueprint and 
 
 - asks you a few setup questions in a new project, such as whether the repository is public or private, and creates it once you have confirmed the summary
 - opens issues and pull requests, posts reviews and merges its own work. Another agent reviews code first. Changes to most documents go in without a review
-- protects the main branch and switches on GitHub's blocking of secrets
+- protects the main branch and switches on GitHub's blocking of secrets. In a private repository GitHub may offer neither, and the summary says so
 
 It asks you before anything that costs money, reaches other people or can't be undone, and before each release until you choose automatic ones. Those are written rules, and an agent can still get one wrong, so give it only the access it needs. You need git 2.38 or newer and GitHub's `gh`, logged in.
 
