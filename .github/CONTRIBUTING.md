@@ -10,7 +10,8 @@ In your fork:
 
 - Commit under your own name, with an address that you are happy to show.
 - One change for each pull request, with a title such as `fix: say what changed`, and `Closes #<issue>` in the text.
-- Edit the scripts inside `agent-blueprint.md`. There is no second copy.
+- Edit the scripts inside `agent-blueprint.md`. Then run
+  `cp agent-blueprint.md apply.sh plugin/skills/blueprint/`, because the plugin holds a copy.
 - Run `sh tests/run.sh`. It needs git 2.38 or newer, jq, and Python with PyYAML.
 - Keep names, addresses, private notes and links to agent sessions out of the files and the text.
 - Leave the version number alone, and don't run `apply.sh here`: that is for new projects made from the template.

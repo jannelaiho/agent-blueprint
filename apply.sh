@@ -16,7 +16,7 @@ cd "$top"
 clean() { [ -z "$(git status --porcelain)" ] || fail "commit your work first, so that every change can be undone"; }
 
 if [ "$want" = here ]; then
-  clean; [ "$src" = "$(pwd -P)" ] || fail "'here' is only for a repository made from the template"
+  clean; [ "$src" = "$(pwd -P)" ] || fail "'here' works only with the apply.sh of the repository made from the template: run 'sh apply.sh here' in its top folder"
   case $(git remote get-url origin 2> /dev/null | tr A-Z a-z | sed 's/\/$//; s/\.git$//') in
     *[:/]jannelaiho/agent-blueprint) fail "this is the blueprint itself, not a project made from it" ;;
   esac
@@ -81,7 +81,7 @@ if [ -f docs/blueprint.md ]; then
       echo "Already at version $to. If its files were never copied, delete docs/blueprint.md, commit and run this again"; exit 0
     fi
     printf '%s %s\n' "$from" "$to" | awk '{ split($1, a, "."); split($2, b, "."); exit !(b[1] + 0 > a[1] + 0 || b[1] + 0 == a[1] + 0 && b[2] + 0 >= a[2] + 0) }' ||
-      fail "this project has version $from, and this copy of the blueprint is older ($to): get the newest one"
+      fail "this project has version $from, and this copy of the blueprint is older ($to): get the newest one from https://github.com/jannelaiho/agent-blueprint, or update the plugin"
     unpack docs/blueprint.md "$tmp/old"; echo "From version $from to $to"
   fi
 fi

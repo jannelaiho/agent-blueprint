@@ -42,30 +42,34 @@ part32=$(sed -n '/^### 3.2 /,/^### 3.3 /p' docs/blueprint.md)
 for w in 'run the setup wizard' 'publish nothing on GitHub before I have confirmed' '- I choose whether a new repository is public or private.' '#### The setup wizard' '**Setup 1 of 2' 'Should the repository be public or private?' '**Setup 2 of 2'; do
   printf '%s\n' "$part32" | grep -qF -e "$w" || bad "part 3.2 lacks '$w'"
 done
-for f in README.md plugin/skills/blueprint-start/SKILL.md; do
+for f in README.md plugin/skills/blueprint/SKILL.md; do
   grep -q 'setup wizard, and create nothing on GitHub' "$root/$f" || bad "$f does not begin with the wizard"
 done
 ! grep -niE 'public without asking|public by default|public unless' docs/blueprint.md "$root/README.md" "$root/plugin/README.md" || bad "a text still makes repositories public without asking"
 ok "a new project begins with the setup wizard"
 
-# The plugin points to parts that exist, and the catalogue points to the plugin.
+# The plugin carries this very blueprint, and leads to parts that exist.
+p=$root/plugin/skills/blueprint
 [ "$(jq -r '.plugins[0] | "\(.name) \(.source)"' "$root/.claude-plugin/marketplace.json")" = "$(jq -r .name "$root/plugin/.claude-plugin/plugin.json") ./plugin" ] || bad "marketplace.json does not match the plugin"
-skill() { # name, part, how the heading of that part begins, the words that send the agent there
-  f=$root/plugin/skills/$1/SKILL.md
-  python3 -c 'import sys, yaml; d = yaml.safe_load(open(sys.argv[1]).read().split("---\n")[1]); assert d["name"] == sys.argv[2] and d["description"]' "$f" "$1" || bad "the front matter of $1"
-  grep -q "$4 $2" "$f" && grep -q "^### $2 $3" docs/blueprint.md || bad "$1 does not lead to part $2, $3"
-  grep -q 'git clone --depth 1 https://github.com/jannelaiho/agent-blueprint`' "$f" || bad "$1 does not fetch the blueprint"
-  grep -q "agent-blueprint:$1" "$root/README.md" || bad "README.md does not name $1"
+[ -s "$root/plugin/.claude-plugin/icon.png" ] || bad "the plugin has no icon"
+for f in agent-blueprint.md apply.sh; do cmp -s "$root/$f" "$p/$f" || bad "the plugin has another $f: run cp agent-blueprint.md apply.sh plugin/skills/blueprint/"; done
+v=$(sed -n 's/^\*\*Version \([^ ]*\).*/\1/p' docs/blueprint.md | head -n 1)
+case $(jq -r .version "$root/plugin/.claude-plugin/plugin.json") in "$v".[0-9]*) ;; *) bad "plugin.json must have version $v.0" ;; esac
+python3 -c 'import sys, yaml; d = yaml.safe_load(open(sys.argv[1]).read().split("---\n")[1]); assert d["name"] == "blueprint" and d["description"]' "$p/SKILL.md" || bad "the front matter of the skill"
+leads() { # words of the skill, part, how the heading of that part begins
+  grep -qF "$1 part $2." "$p/SKILL.md" && grep -q "^### $2 $3" docs/blueprint.md || bad "the skill does not lead to part $2, $3"
 }
-skill blueprint-start 3.2 "Prompt for a new project" "ollow the prompt in its part"
-skill blueprint-adopt 3.3 "Prompt for a project that already started" "ollow the prompt in its part"
-skill blueprint-update 3.9 "Update to the newest blueprint" "^3. Follow part"
-leads() { tr '\n' ' ' < "$root/plugin/skills/$1/SKILL.md" | tr -s ' ' | grep -qF "$2" || bad "$1 does not say '$2'"; }
-leads blueprint-start 'follow part 3.9 when its `docs/blueprint.md` is version 2 or later, otherwise part 3.3'
-leads blueprint-adopt 'it already uses the blueprint: follow part 3.9'
-leads blueprint-update 'follow part 3.3 of the blueprint below instead of part 3.9'
-[ "$(ls "$root/plugin/skills" | wc -l)" -eq 3 ] || bad "a skill is not tested"
-ok "the plugin leads to the right parts"
+leads "nothing of its own in the folder:" 3.2 "Prompt for a new project"
+leads "Any other project that has already started:" 3.3 "Prompt for a project that already started"
+leads "is version 2 or later:" 3.9 "Update to the newest blueprint"
+[ "$(ls "$root/plugin/skills")" = blueprint ] || bad "a skill is not tested"
+! grep -qE 'git clone|https?://' "$p/SKILL.md" || bad "the skill fetches something"
+for words in 'use this folder instead' 'run `sh apply.sh here` there instead' 'may not be the newest' "older than the project's: stop" 'the setup was never finished' 'the files were never copied: follow part 3.3'; do
+  tr '\n' ' ' < "$p/SKILL.md" | tr -s ' ' | grep -qF "$words" || bad "the skill no longer says '$words'"
+done
+grep -q '^/agent-blueprint:blueprint ' "$root/README.md" || bad "README.md does not name the command"
+repo plugin; sh "$p/apply.sh" > /dev/null; [ -f tools/ship-pr.sh ] || bad "the plugin's apply.sh does not work"; cd "$t/apply"
+ok "the plugin carries this blueprint and leads to the right parts"
 
 # An update keeps the project's own changes.
 repo update; sh "$root/apply.sh" > /dev/null
