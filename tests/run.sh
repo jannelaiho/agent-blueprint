@@ -28,6 +28,7 @@ n=$(grep '^<!-- file: ' docs/blueprint.md | grep -vc ' stage: light '); [ "$(git
 for f in $(git ls-files '*.sh') "$root/apply.sh" "$root/tests/fakegh/new.sh"; do sh -n "$f" || bad "$f"; done
 for f in $(git ls-files '*.json') "$root/.github/protect-main.json" "$root/.claude-plugin/marketplace.json" "$root/plugin/.claude-plugin/plugin.json"; do jq . "$f" > /dev/null || bad "$f"; done
 python3 -c 'import sys, yaml; [yaml.safe_load(open(f)) for f in sys.argv[1:]]' $(git ls-files '*.yml')
+cp -R "$t/awk" "$t/one"; cd "$t/one"; [ "$(sed '1s/one=/one=CLAUDE.md/' "$t/part8.sh" | sh)" = CLAUDE.md.new ] && cmp -s CLAUDE.md CLAUDE.md.new || bad "one= gives another CLAUDE.md"; cd "$t/apply"
 ok "$n files come out whole"
 
 # The two prompts hold the same rules, and doctor.sh finds its phrases in the rules template.
@@ -79,6 +80,10 @@ ok "the plugin carries this blueprint and leads to the right parts"
 # No prompt sends an agent through the scripts, and each part that a reading list names is there.
 sed -n '/^\*\*Read for full/p; /^\*\*Read for light/p; /^parts 1, 2, 3/,/^copies its/p' docs/blueprint.md > "$t/lists"; [ "$(grep -c 'parts 1, 2' "$t/lists")" -eq 4 ] || bad "expected four reading lists"
 for part in $(tr -cs '0-9.' '\n' < "$t/lists" | sed 's/\.$//' | grep '\.' | sort -u); do grep -q "^### $part " docs/blueprint.md || bad "a reading list names part $part, which is not there"; done
+table=$(sed -n '/^| When you | Read |/,/^$/p' docs/blueprint.md; grep '^\*\*Read for full' docs/blueprint.md)
+for part in 3.4 3.5 3.6 3.7 3.8 3.9 3.10 4.1 4.2 4.3 4.4 4.5 4.6 4.7 4.8 4.9 4.10 4.11 4.12 4.13 4.14 7.3 7.6 7.7 7.8 7.10; do
+  printf '%s\n' "$table" | tr ' ,|' '\n' | sed 's/\.$//' | awk -v p="$part" 'function n(x, a) { split(x, a, "."); return a[1] * 100 + a[2] } /^[0-9]+\.[0-9]+$/ { if (to) { if (n(p) >= n(last) && n(p) <= n($0)) hit = 1; to = 0 } if ($0 == p) hit = 1; last = $0; next } $0 == "to" { to = 1; next } NF { to = 0 } END { exit !hit }' || bad "nothing leads an agent in the full way to part $part"
+done
 [ "$(grep -c 'Never read part 8 through' docs/blueprint.md)" -eq 2 ] && grep -q 'Never read part 8 through' "$p/SKILL.md" || bad "a prompt no longer says to leave out part 8"
 ! grep -nE 'read (it|the agent blueprint|.?agent-blueprint.md.?) in full|there in full' docs/blueprint.md "$p/SKILL.md" "$root/README.md" || bad "a prompt has the whole file read"
 ok "the prompts leave the scripts unread"
@@ -105,7 +110,27 @@ PAGE
   printf 'open ?strict\nnever Not a number\ntype #total = 87,50\n' > "$t/steps.txt"; refuses 'shows after typing "87,"' tries "$t/site" "$t/steps.txt" "$t/taken"
   refuses 'nope is not defined' tries "$t/broken" '' "$t/taken"; for w in none.png 'wide on a screen of 390'; do grep -q "$w" "$t/log" || bad "try-page.mjs misses $w"; done
   printf 'click "Off"\n' > "$t/steps.txt"; refuses 'is switched off' tries "$t/site" "$t/steps.txt" "$t/taken"
-  printf 'clack x\n' > "$t/steps.txt"; refuses 'is not a step' tries "$t/site" "$t/steps.txt"; refuses 'neither an address' tries "$t/apply"
+  printf 'clack x\n' > "$t/steps.txt"; refuses 'is not a step' tries "$t/site" "$t/steps.txt"; refuses 'neither an address' tries "$t/apply"; refuses 'there is no file' tries "$t/site" "$t/none.txt"
+  # A page as pages are: names that come twice, a dialog, a menu parked beside the screen, lists, dates, folders, another alphabet.
+  mkdir "$t/full" "$t/full/docs"; cat > "$t/full/index.html" <<'PAGE'
+<!doctype html><meta name="viewport" content="width=device-width"><title>Full</title><style>body { overflow-x: hidden } nav { position: absolute; left: 100%; width: 300px }</style>
+<nav>Menu</nav><button onclick="said.textContent = 'wrong button'">Email</button> <label>Email <input id="mail"></label>
+<div role="main">Split it here<br><br><br><br><button onclick="said.textContent = 'split done'">Split the bill</button></div>
+<button onclick="ask.showModal()">Delete</button><dialog id="ask"><button onclick="ask.close(); said.textContent = 'deleted ' + mail.value">Delete</button></dialog>
+<label>Size <select id="pick" onchange="said.textContent = 'size ' + pick.value"><option value="s">Small<option value="l">Large</select></label>
+<label>Day <input type="date" onchange="said.textContent = 'day ' + this.value"></label> <label>Fixed <input readonly value="x"></label>
+<a href="docs" target="_blank">Päivä</a> <p id="said"></p>
+<script>onhashchange = () => { said.textContent = 'part ' + location.hash }</script>
+PAGE
+  printf '<!doctype html><meta name="viewport" content="width=device-width"><title>Docs</title><p>Hyvää päivää</p><script src="more.js"></script>' > "$t/full/docs/index.html"; echo '1' > "$t/full/docs/more.js"
+  printf 'type "Email" = a@b.c\nnever wrong button\nclick "Split"\nsee split done\nclick "Delete"\nclick "Delete"\nsee deleted a@b.c\ntype "Size" = Large\nsee size l\ntype "Day" = 2026-12-31\nsee day 2026-12-31\nopen #/settings\nsee part #/settings\nclick "Päivä"\nsee Hyvää päivää\n' > "$t/steps.txt"
+  tries "$t/full" "$t/steps.txt" "$t/taken" > "$t/log" 2>&1 || { cat "$t/log"; bad "try-page.mjs fails on a good page with more in it"; }
+  printf 'type "Fixed" = y\n' > "$t/steps.txt"; refuses 'the text does not arrive' tries "$t/full" "$t/steps.txt" "$t/taken"
+  printf 'click "Menu"\n' > "$t/steps.txt"; refuses '"Menu" is not on the page' tries "$t/full" "$t/steps.txt" "$t/taken"
+  # What goes wrong only after a while: a request that fails, and an error after the last step.
+  mkdir "$t/late"; echo '<!doctype html><meta name="viewport" content="width=device-width"><title>Late</title><button onclick="setTimeout(() => lost(), 400)">Go</button><script>setTimeout(() => fetch("none.json"), 300)</script>' > "$t/late/index.html"
+  printf 'click "Go"\n' > "$t/steps.txt"; refuses 'lost is not defined' tries "$t/late" "$t/steps.txt" "$t/taken"; grep -q none.json "$t/log" || bad "try-page.mjs misses a request that fails late"
+  mkdir "$t/tmp"; TMPDIR="$t/tmp" tries "$t/site" '' "$t/taken" > /dev/null; [ -z "$(ls -A "$t/tmp")" ] || { ls -A "$t/tmp"; bad "try-page.mjs leaves files behind"; }
   ok "try-page.mjs tries a page, and sees an error that only flashes while typing"
 fi
 ) > "$t/five.out" 2>&1 & five=$!
@@ -173,7 +198,7 @@ ok "a project with its own tools gets only the files it wants"
 repo light; sh "$root/apply.sh" light > /dev/null; save setup
 left='tools/create-issue.sh tools/claim.sh tools/affected-tests.sh tools/affected-tests.map tools/test-pr.sh .github/pull_request_template.md'
 none() { for f in $left; do [ ! -e "$f" ] || bad "a light project has $f"; done; }
-none; grep -q '^mode=light ' tools/lib.sh && grep -q 'works in a light way' CLAUDE.md || bad "apply.sh light"
+none; grep -q '^mode=light ' tools/lib.sh && grep -q 'works in one of two light ways' CLAUDE.md || bad "apply.sh light"
 [ "$(git ls-files | grep -c .)" -eq 17 ] || bad "a light project should have 16 files and the blueprint"
 echo '- ours' >> CLAUDE.md; save ours; sh "$t/next/apply.sh" > /dev/null; none
 grep -q '^mode=light ' tools/lib.sh && grep -q NEWER tools/lib.sh && grep -q '^- ours' CLAUDE.md && [ ! -e CLAUDE.md.new ] || bad "an update changed the way of working"
@@ -182,6 +207,13 @@ save yolo; sh "$t/next/apply.sh" full > /dev/null; for f in $left; do [ -f "$f" 
 grep -q '^mode=full ' tools/lib.sh && [ -f CLAUDE.md.new ] && grep -q '^- ours' CLAUDE.md || bad "from yolo to full"
 rm CLAUDE.md.new; save full; sh "$t/next/apply.sh" light | grep -q 'dropped  tools/claim.sh' || bad "from full to light: the files that go are not named"
 refuses "second word" sh "$root/apply.sh" light yolo; refuses "usage" sh "$root/apply.sh" small
+# A project that has the files for releases from before review-release.sh gets that one too.
+awk '/^<!-- file: tools\/review-release.sh/ { skip = 1 } /^<!-- file: tools\/go-back.sh/ { skip = 0 } !skip' "$root/agent-blueprint.md" > "$t/before-light.md"
+mkdir "$t/norelease"; cp "$root/apply.sh" "$t/norelease/"; cp "$t/before-light.md" "$t/norelease/agent-blueprint.md"
+repo hasrelease; sh "$t/norelease/apply.sh" > /dev/null; save setup; sh "$t/next/apply.sh" > /dev/null; [ ! -e tools/review-release.sh ] || bad "a file for releases came unasked"
+git checkout -q .; git clean -fdq; echo 'echo ours' > tools/release.sh; save ours; sh "$t/next/apply.sh" > /dev/null; [ ! -e tools/review-release.sh ] || bad "a release.sh of the project's own counts as the blueprint's"
+git checkout -q .; git clean -fdq; git rm -q tools/release.sh; git commit -qm back; sh "$t/norelease/apply.sh" release > /dev/null; save release; [ ! -e tools/review-release.sh ] || bad "the test is wrong"
+sh "$t/next/apply.sh" > /dev/null; [ -f tools/review-release.sh ] || bad "release.sh names a script that the update left out"
 ok "a light project gets fewer files, stays light and can switch"
 
 # Saving the blueprint before the first run does no harm, and somebody else's file stays.
@@ -251,6 +283,12 @@ git commit -q --amend -m "feat: say hello" -m "See https://claude.ai/chat/1"
 refuses "credit an AI.*from the commit messages" sh tools/open-pr.sh 1 "feat: say hello" "$t/spec.md"
 git commit -q --amend -m "feat: say hello"
 sh tools/open-pr.sh 1 "feat: say hello" "$t/spec.md" > /dev/null
+# With a pull request open here, only its own trial merge counts, and a merge that GitHub is still making is not an answer.
+trial() { # what the merge elsewhere shows, what the trial merge here shows, expected answer and its date
+  jq --arg how "$1" --arg trial "$2" '.address = $how | .pulls["2"].trial = $trial' "$t/gh/state.json" > "$t/state"; cp "$t/state" "$t/gh/state.json"
+  sh tools/setup-github.sh address > "$t/log" 2>&1 || true; grep -q "^$3 .*$4" "$t/log" || { cat "$t/log"; bad "merge elsewhere $1, trial merge $2: not $3"; }
+}
+trial shown hidden ok 2026-02-03; trial hidden shown MISSING 2026-02-03; trial shown 'later 3' ok 2026-02-03; trial shown 'later 99' WAIT 'pull request 2'; trial hidden 'later 99' WAIT 'pull request 2'
 # Pictures go on a branch of their own, and nothing else changes.
 mkdir "$t/shots"; echo one > "$t/shots/before.png"; echo two > "$t/shots/after.png"; echo x > "$t/shots/notes.txt"; echo x > "$t/shots/my shot.png"; at=$(git rev-parse HEAD)
 sh tools/pictures.sh "$t/shots/before.png" "$t/shots/after.png" > "$t/log" 2> /dev/null; git fetch -q origin pictures; first=$(git rev-parse FETCH_HEAD)
@@ -261,6 +299,9 @@ second=$(git rev-parse FETCH_HEAD); sh tools/pictures.sh "$t/shots/after.png" > 
 [ "$(git rev-list --count FETCH_HEAD)" = 2 ] && [ "$(git rev-parse HEAD)" = "$at" ] && [ -z "$(git status --porcelain)" ] || bad "pictures.sh touched the branch"
 refuses "is not a png" sh tools/pictures.sh "$t/shots/notes.txt"; refuses "use only letters" sh tools/pictures.sh "$t/shots/my shot.png"
 refuses "missing or empty" sh tools/pictures.sh "$t/shots/none.png"; refuses "two pictures" sh tools/pictures.sh "$t/shots/after.png" "$t/shots/../shots/after.png"
+printf 'xxExif\0\0place' > "$t/shots/photo.jpg"; refuses "data of the camera" sh tools/pictures.sh "$t/shots/photo.jpg"
+mkdir "$t/shots/old" "$t/shots/new"; for w in old new; do echo $w > "$t/shots/$w/start.png"; done
+sh tools/pictures.sh "$t/shots/old/start.png" "$t/shots/new/start.png" > "$t/log"; grep -q '^!\[old-start\].*/old-start.png' "$t/log" && grep -q '^!\[new-start\].*/new-start.png' "$t/log" || { cat "$t/log"; bad "pictures with the same name in two folders"; }
 echo four > "$t/shots/after.png"; GIT_AUTHOR_EMAIL=else@example.org refuses "not allowed" sh tools/pictures.sh "$t/shots/after.png"
 { echo "Closes #1"; cat "$t/credit.md"; } > "$t/edited.md"
 gh api -X PATCH 'repos/{owner}/{repo}/pulls/2' -F body=@"$t/edited.md" > /dev/null; refuses "credit an AI.*from the description" sh tools/ship-pr.sh 2
@@ -288,7 +329,8 @@ grep -q 'Not settled yet: Review 102' "$t/log" || bad "a clean verdict beside a 
 refuses "nobody settled" sh tools/ship-pr.sh 2
 { cat "$t/block.md"; echo "a second finding"; } > "$t/block2.md"; sh tools/review-pr.sh post 2 "$t/block2.md" > /dev/null
 [ "$(open_ones)" = "102 104 " ] || bad "review-pr.sh does not show all open reviews"
-sh tools/review-pr.sh show 2 > "$t/log"; grep -q 'a second finding' "$t/log" && [ "$(grep -c '^Commit: ' "$t/log")" = 1 ] || bad "review-pr.sh does not show all earlier findings"
+sh tools/review-pr.sh show 2 > "$t/log"; ! grep 'a second finding' "$t/log" && [ "$(grep -c 'form your own view' "$t/log")" = 2 ] || bad "a second reviewer is shown what the first one found"
+sh tools/review-pr.sh show 2 all > "$t/log"; grep -q 'a second finding' "$t/log" && [ "$(grep -c '^Commit: ' "$t/log")" = 1 ] || bad "review-pr.sh does not show all earlier findings"
 for how in '' '<finding>, <how>' 'the greeting, fixed' 'review 102, <finding>, fixed' 'review 102, fixed' 'review 102, the greeting, fixed-width still open' 'review 102, the greeting, still open' \
   'review 102, the greeting, not fixed' 'review 102, the fixed greeting, still open' 'the greeting of review 102, fixed'; do
   { cat "$t/clean.md"; echo "Settled: $how"; echo "Settled: review 104, the rest, fixed"; } > "$t/copy.md"
@@ -306,10 +348,11 @@ refuses "run test-pr.sh" sh tools/ship-pr.sh 2
 # Findings on an earlier commit are not another reviewer's: a clean verdict without a line for them is refused.
 sed "s/^Commit: .*/Commit: $(git rev-parse HEAD~1)/" "$t/block.md" > "$t/before.md"; post "$t/before.md"
 refuses "Add a line for each" sh tools/review-pr.sh post 2 "$t/clean.md"
+sh tools/review-pr.sh show 2 | grep -q "Commit: $(git rev-parse HEAD~1)" || bad "review-pr.sh does not show findings on an earlier commit"
 post "$t/clean.md"; refuses "nobody settled" sh tools/ship-pr.sh 2
 # Only the whole verdict line counts as clean.
 sed 's/^Verdict: .*/& except a leak/' "$t/clean.md" > "$t/almost.md"; post "$t/almost.md"
-[ "$(sh tools/review-pr.sh show 2 | grep -c 'except a leak')" = 1 ] || bad "a verdict with an exception counts as clean"
+[ "$(sh tools/review-pr.sh show 2 all | grep -c 'except a leak')" = 1 ] || bad "a verdict with an exception counts as clean"
 { cat "$t/clean.md"; settle; } > "$t/copy.md"; sh tools/review-pr.sh post 2 "$t/copy.md" > /dev/null
 # When GitHub doesn't answer, nobody knows whether a finding is open.
 for do in 'review-pr.sh show' ship-pr.sh; do refuses "could not read the earlier reviews" env FAKE_NO_REDUCE=1 sh tools/$do 2; ! grep -q MERGED: "$t/log" || bad "$do went on without the earlier reviews"; done
@@ -616,10 +659,15 @@ branch release; rev() { # verdict, commit, more
   printf '## Independent review\nVerdict: %s\nCommit: %s\n%s\n' "$1" "$2" "${3:-}" > "$t/review.md"; sh tools/review-release.sh post "$t/review.md"; }
 at() { sh tools/review-release.sh show | sed -n 's/^Commit: //p'; }
 refuses "without a review since the start" sh tools/release.sh --draft
+found() { sh tools/review-release.sh show | grep -q '^  Review 701:' || bad "findings before a release are lost $1"; }
 rev 'blocking findings' "$(at)" > /dev/null; refuses "has blocking findings" sh tools/release.sh --draft
+n=$(now '.issues | keys[0]'); fake ".issues[\"$n\"].state = \"closed\""; found "with the issue closed"
 fake '.issues["99"] = {title: "Review of everything since the start", body: "", labels: [], state: "open", comments: [], by: "NONE"}'
-sh tools/review-release.sh show | grep -q '^  Review 701:' || bad "an issue by an outsider hides the findings before a release"
-fake 'del(.issues["99"])'; issue=$(now '.issues | keys[0]')
+found "behind an outsider's issue"
+fake 'del(.issues["99"])'
+# Two reviewers at the same time may each make an issue. Both then use the older one, so that no findings get lost.
+fake ".issues[\"98\"] = (.issues[\"$n\"] | .comments = [])"; [ "$(. tools/lib.sh; release_issue '')" = "$n" ] || bad "the newer of two release issues hides the older"; fake 'del(.issues["98"])'
+issue=$(now '.issues | keys[0]')
 fake ".issues[\"$issue\"].comments += [\"## Independent review\nVerdict: no blocking findings\nCommit: $(at)\"]"; refuses "nobody settled" sh tools/release.sh
 old=$(at); new six.txt "fix: six"; ship "$n"; refuses "is not of" sh tools/release.sh
 refuses "review what is new" rev 'no blocking findings' "$old"
@@ -630,8 +678,25 @@ refuses "without a review since v0.1.0" sh tools/release.sh
 # What went in without a review needs one also after switching back.
 sed -i.bak 's/^mode=yolo/mode=light/' tools/lib.sh; rm tools/lib.sh.bak; save "chore: light"; FAKE_SERVER=1 git push -q origin HEAD:main
 refuses "without a review since v0.1.0" sh tools/release.sh
-rev 'no blocking findings' "$(at)" > /dev/null; [ "$(now ".issues[\"$issue\"].state")" = closed ] || bad "the reviews of an earlier release stay open"
+rev 'no blocking findings' "$(at)" > /dev/null; [ "$(now '[.issues[] | select(.state == "open")] | length')" = 1 ] || bad "the reviews of an earlier release stay open"
 sh tools/release.sh > "$t/log" || { cat "$t/log"; bad "a reviewed version was not released"; }
+# Leaving the tools to the review doesn't cover a switch, and a project can go back to the full way without an issue.
+sed -i.bak 's/^tool_changes=owner/tool_changes=review/' tools/lib.sh; rm tools/lib.sh.bak; save "chore: leave tools"; FAKE_SERVER=1 git push -q origin HEAD:main
+new tools/other.sh "chore: another tool"; clean; ship "$n"
+for m in yolo full; do
+  branch "go-$m"; sed -i.bak "s/^mode=[a-z]*/mode=$m/" tools/lib.sh; rm tools/lib.sh.bak; save "chore: $m"; n=$(sh tools/open-pr.sh - "chore: $m" "$t/spec.md" | sed 's/.*\///'); clean
+  refuses "the owner decides" sh tools/ship-pr.sh "$n"
+done
+branch chore/note; echo '# a note' >> tools/lib.sh; save "chore: a note"; note=$(sh tools/open-pr.sh - "chore: a note" "$t/spec.md" | sed 's/.*\///')
+git switch -q go-full; ship "$n" --owner-ok "$(git rev-parse HEAD)"; git switch -q chore/note; n=$note; gh api -X PATCH "repos/{owner}/{repo}/pulls/$n" -f body="Closes #1" > /dev/null; refuses "needs an independent review" sh tools/ship-pr.sh "$n"; new nine.txt "feat: nine" > "$t/log" 2>&1 || true
+refuses "name the issue" sh tools/open-pr.sh - "feat: nine" "$t/spec.md"
+git switch -q --detach origin/main; sed -i.bak 's/^mode=full/mode=light/' tools/lib.sh; rm tools/lib.sh.bak; save "chore: light"; FAKE_SERVER=1 git push -q origin HEAD:main
+# With merge commits, a branch from before yolo can't hide that main was in it.
+(
+cd "$t"; git init -q side; cd side; mkdir tools; echo mode=light > tools/lib.sh; save one; git switch -qc old; echo 1 > x; save x; git switch -q main
+echo mode=yolo > tools/lib.sh; save two; echo code > y; save y; git switch -q old; git merge -q -s ours --no-edit main; git switch -q main; git merge -q --no-ff --no-edit old
+. "$FAKE_GH/work/tools/lib.sh"; unreviewed '' HEAD || bad "a merge commit hides code without a review"
+)
 new eight.txt "feat: eight"; refuses "needs an independent review" sh tools/ship-pr.sh "$n"; clean; ship "$n"
 sh tools/release.sh > "$t/log" || { cat "$t/log"; bad "light needs no second review before a release"; }
 ok "light needs a review for each change, and yolo one before each release"

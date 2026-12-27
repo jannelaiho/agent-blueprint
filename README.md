@@ -2,11 +2,18 @@
 
 **Say what you want to build. AI agents build it, check each other's work and get it ready to release. You make the decisions.**
 
+<p>
+<picture>
+  <source media="(max-width: 600px), (min-width: 768px) and (max-width: 960px)" srcset=".github/how-it-works-narrow.png 2x">
+  <img src=".github/how-it-works.png" alt="How it works: you say what you want, agents build and test it, another agent reviews the code and sends it back if it finds a fault, a script merges the change only if the review and all checks pass, and you approve the release.">
+</picture>
+</p>
+
+You answer up to three questions, look over a summary and press Start. Agents then plan the work, write the code and test it, have another agent review it, and come to you with the decisions that are yours.
+
 ![From one sentence to a working page: agents build and test it, another agent stops the first version, and the fixed one is merged. Beside it, the finished page that splits a restaurant bill.](.github/example.png)
 
 *From a test run on GitHub.*
-
-You answer up to three questions, look over a summary and press Start. Agents then plan the work, write the code and test it, have another agent review it, and come to you with the decisions that are yours.
 
 It is free and open source, and made for Claude Code and GitHub.
 
@@ -93,7 +100,7 @@ Paste this to your agent and say what you want to build:
 I want to build: <one or two sentences>.
 
 Run "git clone --depth 1 https://github.com/jannelaiho/agent-blueprint" in a temporary folder, read
-parts 1, 2, 3.2 and 3.10 of agent-blueprint.md there, and follow the prompt in its part 3.2 as if I
+parts 1, 2, 3.2, 3.4 and 3.10 of agent-blueprint.md there, and follow the prompt in its part 3.2 as if I
 had written it here.
 Start with its setup wizard, and create nothing on GitHub before I have confirmed the summary.
 Ask me every question as a choice I can pick, with room for my own answer, and notify me at once
