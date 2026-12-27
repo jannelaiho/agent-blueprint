@@ -10,6 +10,8 @@ How to run a software project where one person sets the direction and AI agents 
 
 > **If you are an agent reading this:** ask every question as a choice the owner can pick, with your recommendation and room for their own answer, from your first message on. Never ask in running text. If you got only this file, treat the prompt in part 3.2 as the owner's message for a new project, or the one in 3.3 if the project already exists. If you don't know which project or repository is meant, ask that first. If you opened this through a web tool, you may have only a summary: clone the repository and read the file itself.
 
+**Agents read only what the prompt names,** because whatever is read is paid for again in every later call. One part: `sed -n '/^### 3.10/,/^## 4/p' agent-blueprint.md`. Part 8 is the longest one and holds the scripts, which `apply.sh` copies.
+
 **Where it comes from:** three weeks of running one project this way, with well over a thousand merged pull requests. Numbers in this file were measured there, so read them as one project's experience and not as targets. Tool names assume Claude and GitHub, but the ideas carry over.
 
 **How to use it**
@@ -96,8 +98,8 @@ I want to build: <one or two sentences>.
 Before you do anything else, get the agent blueprint: run
 "git clone --depth 1 https://github.com/jannelaiho/agent-blueprint" in a temporary folder. Read
 parts 1, 2, 3.2, 3.4 and 3.10 of agent-blueprint.md there, not a web tool's summary of it. Only if you
-can't reach it, use the file I attached. Once I have confirmed the summary, read the rest before you
-go on: all of it for the full way of working, or the parts that 3.10 lists for light and YOLO.
+can't reach it, use the file I attached. Once I have confirmed the summary, read the parts that 3.10
+lists for the way of working I chose. Never read part 8 through: apply.sh copies its scripts.
 
 These rules apply from your first message:
 - Every question to me is a choice I can pick: two to four options, what each one leads to, your
@@ -141,7 +143,8 @@ Set up the project in this order. For light and YOLO, part 3.10 says what is dif
    Fill in CLAUDE.md, docs/project.md and tools/project.sh. Make tools/allowed-authors: the commit
    author's address, and under it the line "no AI mention" if commits don't mention AI. Add a README, the
    licence, short SECURITY.md and CONTRIBUTING.md (part 3.5), an ignore file, AGENTS.md as a link to
-   CLAUDE.md, and one real test. Start the shared memory (part 4.13): an index, and a first note with
+   CLAUDE.md, and the smallest start of the product, with one real test, that "start-check" can try: CI
+   runs it on the first commit too. "slow" may call the same until there are slow tests. Start the shared memory (part 4.13): an index, and a first note with
    what you learned so far, in your private project memory. If you have none, docs/notes/README.md
    is the index, and only what anyone may read goes there. Leave no placeholder behind, except in the
    pull request template and in the production commands (build, migrate, deploy, live, backup and
@@ -153,9 +156,10 @@ Set up the project in this order. For light and YOLO, part 3.10 says what is dif
    do it at https://github.com/new?owner=<account>&name=<name>&visibility=<public or private>, and to
    add no README, .gitignore or licence there, because they are in your first commit.
 5. When CI is green, run "sh tools/setup-github.sh". Ask me for everything only I can switch on as one
-   question with one list: what the script could not do, and hiding my address at
-   https://github.com/settings/emails. Open no pull request before I have answered about the address.
-   If I say no, go on. Then prove the protection as in part 3.6. In a private repository whose plan
+   question with one list: what the script could not do. It also looks whether my address is hidden, so
+   ask me to hide it only if it says MISSING or ASK about that, and then open no pull request before I
+   have answered. If I say no, go on. If it says LATER, open the first pull request and run
+   "sh tools/setup-github.sh address". Then prove the protection as in part 3.6. In a private repository whose plan
    has no protection, follow what part 3.6 says about that instead.
 6. Turn the first version into issues. Take the smallest one through the whole flow in part 4.1.
    That ends the first setup. Tell me what was awkward.
@@ -217,10 +221,11 @@ For a project begun with an older version of this file, or without it. It keeps 
 
 ```text
 This project was started with an older or faulty agent blueprint, or without one. Bring it in line
-with the newest one. Before you do anything else, read it in full: run
-"git clone --depth 1 https://github.com/jannelaiho/agent-blueprint" in a temporary folder and
-read agent-blueprint.md there, not a web tool's summary of it. Only if you can't reach it, use the
-file I attached.
+with the newest one. Before you do anything else, get it: run
+"git clone --depth 1 https://github.com/jannelaiho/agent-blueprint" in a temporary folder. Read
+parts 1, 2, 3.3, 3.5 to 3.7, 4.1, 4.4 to 4.6, 4.12, 4.13 and 7.6 of agent-blueprint.md there, not a web
+tool's summary of it, and another part when a step names it. Never read part 8 through: apply.sh
+copies its scripts. Only if you can't reach it, use the file I attached.
 
 These rules apply from your first message:
 - Every question to me is a choice I can pick: two to four options, what each one leads to, your
@@ -255,9 +260,7 @@ Go in this order:
    Look also for the current version number, and for how pull requests are merged here. Ask me now
    what is not settled anywhere: the commit author, whether commits mention AI, and the licence.
    List the facts about my situation that the product's rules and limits rest on. Ask me about those
-   that nobody has checked with me. Before you open a pull request, ask me to hide my address
-   at https://github.com/settings/emails and wait for my answer, unless GitHub's newest merge of a
-   pull request from the account you use already shows a no-reply one.
+   that nobody has checked with me.
 3. Does the project have working tools of its own for issues, pull requests, reviews or merging? Then
    write docs/blueprint-skip before you copy anything: one path or pattern on each line, for every file
    in part 8 that they replace. Keep tools/lib.sh, project.sh, report-run.sh, doctor.sh and
@@ -268,7 +271,9 @@ Go in this order:
    this file, save it as docs/blueprint.md and use the command in part 8. That command does not
    read docs/blueprint-skip, so before you commit, delete those of the files it printed that are on the list, also
    with the ending ".new", but never one that was there before. Nothing of mine is lost: where a file exists and can't be merged, the new one ends in ".new". Then run
-   "sh tools/doctor.sh". It only reads. Look yourself at
+   "sh tools/setup-github.sh address". Only if it says MISSING or ASK, ask me to hide my address at
+   https://github.com/settings/emails, and open no pull request before I have answered. Run also
+   "sh tools/doctor.sh". Both only read. Look yourself at
    what it can't see: decisions and rules that were only said in chat, and private notes in issues
    or pull requests.
 4. Fix without asking, on that branch: missing files, missing rules in CLAUDE.md, decisions that were
@@ -328,7 +333,7 @@ The owner chooses in the setup wizard (part 3.2). On GitHub, public brings free 
 
 Making an old private repository public is a different job: scan the whole history for secrets, addresses and unlicensed files first, and ask the owner. Cleaning a history afterwards is slow and never complete. After the switch, check that CI and deployment still work.
 
-- [ ] **Before the first pull request, have the owner hide their address** with "Keep my email addresses private" at <https://github.com/settings/emails>. As soon as a pull request opens, GitHub makes a hidden trial merge that carries the account's name and address, and in a public repository anyone can read it. A later fix doesn't remove the old ones. Then look at the first one: `gh api repos/{owner}/{repo}/commits/$(gh api repos/{owner}/{repo}/pulls/<number> --jq .merge_commit_sha) --jq .commit.author.email`. If it finds nothing, GitHub is still working it out, so try again, or there is a conflict to solve first. Look again at the author on `main` after the first merge. If GitHub made the repository's first commit, as it does from a template, look at that one too.
+- [ ] **See that the owner's address is hidden before the first pull request.** As soon as one opens, GitHub makes a hidden trial merge that carries the account's name and address, and in a public repository anyone can read it. A later fix doesn't remove the old ones. `setup-github.sh` looks at the newest merge that GitHub made for this account, here or in another repository, and says `ok` (hidden), `MISSING` (it shows), `ASK` (nothing to look at yet) `LATER` (the same in a private repository, where only invited people can see the first one) or `WAIT` (GitHub is still making the trial merge of the newest pull request, or that one has a conflict: look again in a minute, don't ask). Ask the owner only at `MISSING` and `ASK`: to switch on "Keep my email addresses private" at <https://github.com/settings/emails>. Look again with `sh tools/setup-github.sh address` after the first pull request opens, because the setting may have changed since that merge. If one in a private repository showed the address, write that in the private memory: it matters if the repository becomes public. Look also at the author on `main` after the first merge. If GitHub made the repository's first commit, as it does from a template, look at that one too.
 - [ ] **Never say that no address is visible because a search found none.** `git fetch origin '+refs/pull/*/merge:refs/trial/*'` gets the newest trial merge of each open pull request, so look there too. Those of merged and closed ones, and older ones, can still be opened by their id but don't come with a fetch. Say what the search could not see.
 
 ### 3.6 Protect the main branch
@@ -350,7 +355,7 @@ Do this on day one, right after the first commit and its green CI run. That comm
 sh tools/setup-github.sh
 ```
 
-It first compares your check names with the checks that really ran on `main`, because a wrong name would block every merge. Then it adds what is missing and lists what it could not do, with links for the owner. Agents often lack the rights for this part. Give the owner the whole list as one question, together with the address setting from part 3.5, and check afterwards which of them are on.
+It first compares your check names with the checks that really ran on `main`, because a wrong name would block every merge. Then it adds what is missing and lists what it could not do, with links for the owner. Agents often lack the rights for this part. Give the owner the whole list as one question, with the address setting from part 3.5 if the script names it, and check afterwards which of them are on.
 
 **Then prove it.** When the script shows `ok main: pull_request` and `ok main: required_status_checks`, push an empty commit (`git commit --allow-empty`) from a throwaway branch with `git push origin HEAD:main`, and see it refused. This push is allowed only as this test. If it is not refused, undo nothing by force: tell the owner, and find out why the rule isn't active.
 
@@ -443,6 +448,8 @@ Full is made for several agents and many users. These two leave out the steps th
 
 **What never changes:** the owner's yes before anything that costs money, reaches other people, can't be undone or publishes a release. Every question is a choice, with a notification. `main` is protected where the plan allows it, and only `ship-pr.sh` merges, when the checks have passed. Secrets and private details stay out. Changes to the agents' rules, the tools and CI are reviewed one by one also in YOLO, and so are outside pull requests.
 
+**Read for full:** parts 1, 2, 3.2, 3.4 to 3.7, this one, 4.1, 4.4 to 4.6, 4.12, 4.13, 7.1, 7.3 and 7.6, and part 4.7 before the first release. The table in `CLAUDE.md` (template 7.2) says when to read each of the others.
+
 **Read for light and YOLO:** parts 1, 2, 3.2, 3.4, 3.5, 3.6, this one, 4.5, 4.6, 4.12, 7.1 and 7.6, and part 4.7 before the first release. This part wins over every other one, also over the rules in part 1, on issues, claims, slow tests, the coordinator, the daily try-out and when code is reviewed. On everything else the other parts hold.
 
 **The setup is the one in part 3.2, with these differences:**
@@ -468,7 +475,7 @@ Work on one change at a time. Two agents that build at once need the claims of t
 
 1. An agent that wrote none of the code runs `sh tools/review-release.sh show`. It names the commit and prints how to read everything since the last release.
 2. It reviews that as in part 4.5, with the owner's case, and posts the verdict in the form of template 7.6: `sh tools/review-release.sh post <file>`. It lands in an issue made for that release.
-3. Fix blocking findings as normal changes. The same reviewer then looks at what is new and posts a new verdict with a `Settled:` line for each. When it is clean, run `release.sh`.
+3. Fix blocking findings as normal changes. The same reviewer then looks at what is new and posts a new verdict with a `Settled:` line for each, as in template 7.6. When it is clean, run `release.sh`.
 
 If you never release, nobody reviews the code: tell the owner so when they start to rely on it, and offer that review. The script for it comes with `apply.sh release`. Don't combine YOLO with automatic releases, because each one would stop and wait for a review. And if the host puts every change of `main` live by itself, unreviewed code goes live at once: switch that off and deploy with a release, or stay with light.
 
@@ -562,6 +569,7 @@ sh tools/ship-pr.sh 13
 - **Fix the date, the clock and the random seed** in unit tests. Otherwise some fail only on certain days.
 - **Trust the exit code,** not a search for "FAIL". A test that crashes halfway has printed only passes.
 - **One heavy test run per machine.** Use a lock.
+- **Try a web page without a screen:** `node tools/try-page.mjs <folder or address> steps.txt`. It opens the page as a phone and as a computer, types and clicks as a user, takes pictures, and fails on an error, a file or request that fails, a page wider than the screen, or a text that may never show, also halfway through typing. The top of the script lists the steps. Keep the steps of the most important flow in the repository and call them from `start-check` in `tools/project.sh`: then CI tries them on every change, because GitHub's machines have Node and Chrome. End with a `see` step for what must be there: without one it only notices errors. For more than this, take a real test tool, such as Playwright.
 - **Never end a turn while tests run.** In many agent environments the run dies with the session.
 
 ### 4.5 Review
@@ -572,14 +580,15 @@ sh tools/ship-pr.sh 13
 - **Would it work in the owner's real situation?** The reviewer takes the facts in `docs/project.md`, follows one such case through the change, and says what happens. A rule that rests on a fact nobody checked with the owner is a finding.
 - **Each round of fixes can make a rule stricter until it does nothing.** After safety fixes, check again that the product still does its job.
 - No findings about style. A formatter does that.
-- One review is normal. Add a second for risky changes (security, saved data, payments, how versions talk to each other, CI and release tools), or when the first found blocking faults that needed real changes.
+- One review is normal. A risky change (security, saved data, payments, how versions talk to each other, CI and release tools) gets two. **Start both at the same moment,** on the same commit, each a fresh agent in its own copy that doesn't know what the other found. Wait for both verdicts, also when the first is clean: the merge script can't know that a second one is on its way.
+- **After fixes one verdict is enough,** on what changed. The reviewer who found the fault gives it. If both found some, one of them may confirm the fixes for both. Collect all fixes before you ask again: in a small project that we measured, three reviewers used 30% of all tokens.
 - Changes to documents alone need green CI but no review. A document is a Markdown file under `docs/` or in the top folder. Anything else under `docs/`, such as a site or a script, is code, and so is Markdown elsewhere, such as a prompt. The pattern is `docs` in `tools/lib.sh`. Documents get no slow tests either, unless a line in `tools/affected-tests.map` names some. Changes to the agents' own rules do need a review.
 - A reviewer that can post does so itself with `review-pr.sh post`. A reviewer without access hands its file over, and it is posted unchanged.
 - After solving a conflict by hand, compare the result with both sides, because a lost line can pass every check. A solution that changes code gets a review of that part.
 - After fixes, the reviewer reads only what changed and posts a new verdict. The author never writes or carries over a verdict.
-- **A blocking finding is never outvoted.** It ends in one of three ways: it is fixed, the reviewer who made it withdraws it after reading the author's reason, or the owner decides. If it is about the owner (their name, privacy, money, taste or an earlier decision), only a fix or the owner settles it, and the merge waits for the answer. If that reviewer is gone, a new one may confirm a fix, but not overrule the finding. The next verdict says how each finding was settled, and `review-pr.sh` asks for that.
+- **A blocking finding is never outvoted.** It ends in one of three ways: it is fixed, the reviewer who made it withdraws it after reading the author's reason, or the owner decides. If it is about the owner (their name, privacy, money, taste or an earlier decision), only a fix or the owner settles it, and the merge waits for the answer. If that reviewer is gone, a new one may confirm a fix, but not overrule the finding. The next verdict says how each finding was settled and in which review it stood, and `review-pr.sh` asks for that.
 - Fix every fault the change itself causes before merging, small ones too. Older faults and large ones become issues.
-- For anything visible, before and after pictures are shown in the pull request. Keep them on a branch of their own, not among the code. A file path is not a picture. For movement, use film, because stills hide it.
+- For anything visible, before and after pictures are shown in the pull request. `sh tools/pictures.sh before.png after.png` puts them on a branch of their own, not among the code, and prints the lines for the description. Pictures with the same name in two folders, such as `before/` and `after/`, get the name of their folder too. Look at each one first: what is on it stays readable for everyone who can read the repository. A file path is not a picture. For movement, use film, because stills hide it.
 
 ### 4.6 The merge gate
 
@@ -587,7 +596,7 @@ sh tools/ship-pr.sh 13
 
 1. The pull request names its issue, and its title looks like `fix: say what changed`. That title becomes the commit on `main`. The types are feat, fix, refactor, perf, test, docs, chore, build, ci and revert.
 2. The commit authors are on the list in `tools/allowed-authors`, and AI is mentioned only if the owner wants that. Some agents' GitHub access adds the footer "Generated by Claude Code" to every description and puts it back after an edit. The script lets that one last line pass. Tell the owner about it when they choose "no AI mention".
-3. An independent review without blocking findings exists for this change, and a `Settled:` line in a clean review followed every earlier one that had some.
+3. An independent review without blocking findings exists for this change, and a clean review with a `Settled:` line that names it followed every one that had some.
 4. A record shows that the slow tests passed on this change.
 5. The branch contains the newest `main`, and every required check passed on exactly that commit.
 6. `main` itself is not broken, unless this change mends it.
@@ -874,7 +883,10 @@ This file loads on every call, so it is short. Read a part of the blueprint when
 | write to the owner | blueprint 4.12 and 7.7 |
 | start work, or save something for later agents | the memory index in <your private project memory, or docs/notes/README.md>, and blueprint 4.13 and 7.8 |
 | plan a day or a week, or little is being built | blueprint 3.7, 3.8, 4.8 and 7.10 |
-| update the blueprint | blueprint 3.9 |
+| update the blueprint, or go to a lighter way of working | blueprint 3.9, 3.10 |
+| make something the owner will look at | blueprint 4.11 |
+| refactor widely, or make something faster | blueprint 4.9, 4.10 |
+| see costs grow, or meet odd behaviour of tools, CI or agents | blueprint 4.14 and 5 |
 
 ## Map
 `<folder>`: <what lives there>. Never edit <generated files> by hand: change <the tool that writes them>.
@@ -921,7 +933,8 @@ The owner chooses whether a new repository is public or private. Making a privat
 ## How work flows
 1. One issue, one branch, one pull request. File it with `tools/create-issue.sh`, take it with `tools/claim.sh`.
 2. Branch from the newest `main`. Unfinished features stay behind a flag. A finished one ships switched on.
-3. Break each new rule once and see a test fail. Run `sh tools/project.sh check`, then try the change in the real product.
+3. Break each new rule once and see a test fail. Run `sh tools/project.sh check`, then try the change in the real product:
+   a web page with `node tools/try-page.mjs`. `sh tools/pictures.sh` puts its pictures into the pull request.
 4. `tools/open-pr.sh`. Wait for green CI. An agent that didn't write the change reviews it and posts the verdict.
    Fix every fault your change causes, then get the new verdict.
 5. `tools/test-pr.sh` once, then `tools/ship-pr.sh`. Never end your turn while tests run, and never run two heavy
@@ -988,7 +1001,8 @@ The owner chooses whether a new repository is public or private. Making a privat
 
 ## How work flows
 1. One change at a time, on a branch from the newest `main`. If another agent is building, wait or ask about going to full.
-2. Break each new rule once and see a test fail. Run `sh tools/project.sh check`, then try the change in the real product.
+2. Break each new rule once and see a test fail. Run `sh tools/project.sh check`, then try the change in the real product:
+   a web page with `node tools/try-page.mjs`. `sh tools/pictures.sh` puts its pictures into the pull request.
 3. `sh tools/open-pr.sh - "fix: say what changed" body.md`, with body.md in a new folder from `mktemp -d`: what changed, how it
    was checked, what was not tried.
 4. In light, an agent that didn't write the change reviews it and posts the verdict. Fix every fault your change causes,
@@ -1042,7 +1056,7 @@ Message me only with a result, a blocker or a question. Send a blocker or a ques
 <Plain words a user would understand.>
 
 ## Pictures
-<Before and after, shown here, or "Nothing visible".>
+<Before and after, with the lines that tools/pictures.sh prints, or "Nothing visible".>
 
 ## Checks
 <What ran and the results. Which rule you broke on purpose, and which test noticed.>
@@ -1069,8 +1083,10 @@ Then answer: would this work in the owner's real situation? Take the facts in do
 such case through the change, and name any fact that a rule rests on and nobody checked. The project page
 may be public: if it says that a fact is kept private, say under "Not checked" what you
 could not follow, and don't repeat a private detail that you were given.
-If the script shows earlier blocking findings, check each one and give it a "Settled:" line. You can confirm
-a fix, but not overrule a finding. Without earlier findings, leave that line out.
+If the script shows blocking findings of an earlier commit, check each one and give it a "Settled:" line with the
+number of its review. You can confirm a fix, but not overrule a finding. Without earlier findings, leave that line out.
+If a second reviewer has found something on the very commit you are reviewing, the script says so without showing it:
+form your own view first. Only if you were asked to confirm that it is settled, run `sh tools/review-pr.sh show <number> all`.
 Check that "Not verified" is honest. Don't fix, merge or rerun the tests, and leave the checkout as it is.
 Write each finding with file and line: blocking or non-blocking, what is wrong, what triggers it. No style
 remarks. Write the review in a file outside the checkout, and post it yourself with
@@ -1081,13 +1097,13 @@ Verdict: no blocking findings
 Commit: <the full commit id>
 Reviewer: <who>, with no part in writing this change.
 Findings: <each with file and line, or "none">
-Settled: <an earlier blocking finding>, <fixed | withdrawn by its reviewer | decided by the owner, with a link>
+Settled: review <its number>, <an earlier blocking finding>, <fixed | withdrawn by its reviewer | decided by the owner, with a link>
 Owner's case: <the case you followed, and what happened>
 Checked: <one sentence>
 Not checked: <one sentence>
 ```
 
-The other verdict is `Verdict: blocking findings`. The script refuses a review of an older commit, unless only a newer `main` came in since. It also refuses a clean verdict after a blocking one when no `Settled:` line says what became of the findings, and `ship-pr.sh` refuses to merge then, however that verdict was posted. It can't count them, so the reviewer sees to it that each one has its line.
+The other verdict is `Verdict: blocking findings`. The script refuses a review of an older commit, unless only a newer `main` came in since. A clean verdict settles only the reviews that its `Settled:` lines name. The script refuses one without such a line when findings of an earlier commit are open, but not when they are on the same commit, because then two reviewers work side by side. `ship-pr.sh` refuses to merge until every review with blocking findings is settled, however the verdicts were posted. It can't count the findings in one review, so the reviewer sees to it that each has its line.
 
 ### 7.7 Question to the owner
 
@@ -1158,9 +1174,9 @@ It copies the full way of working: for light or YOLO (part 3.10) use `apply.sh`,
 
 **Files you don't want** go in `docs/blueprint-skip`, one path, folder or pattern a line, with `*` for anything and `#` for a remark. `apply.sh` then leaves them alone, now and in every update, and names the lines that match nothing. The command above does not read that list. To take a file back later, remove its line and the project's own file, commit, and run `apply.sh` with its stage (`apply.sh 1`). That also brings back other files of that stage that you deleted. It is for a project whose own tools do the same job. Don't list `lib.sh`, `project.sh`, `report-run.sh`, `doctor.sh` and `setup-github.sh` in `tools/`: the other scripts, the CI workflow and the setup need them. If you do, list the workflows that call them too. Without `ship-pr.sh` nothing sets the `gate` status on a pull request, so take that line out of `tools/protect-main.json`, unless your own merge tool sets it (then keep the line and make the rules by hand). `setup-github.sh` stops if you forget.
 
-**What was tested:** nearly every script was run against a stand-in for GitHub on one machine, from the first issue to a broken release, going back and a fixed release. The tests in the blueprint's repository repeat most of that on every change. The preview workflow was only checked for valid form. **What only GitHub and a real host can prove:** that your login has the rights these scripts need, the rulesets, the workflows as GitHub runs them, the environments with their secrets, and your own commands in `tools/project.sh`. So watch each of them work once, and see the first failures as part of the setup.
+**What was tested:** nearly every script was run against a stand-in for GitHub on one machine, from the first issue to a broken release, going back and a fixed release. The tests in the blueprint's repository repeat most of that on every change. The preview workflow was only checked for valid form. **What only GitHub and a real host can prove:** that your login has the rights these scripts need, that pictures show in a private repository, the rulesets, the workflows as GitHub runs them, the environments with their secrets, and your own commands in `tools/project.sh`. So watch each of them work once, and see the first failures as part of the setup.
 
-The scripts need `git` 2.38 or newer, a POSIX shell and GitHub's `gh`, logged in. They use only `gh api`, which also works on agent machines that refuse other `gh` commands.
+The scripts need `git` 2.38 or newer, a POSIX shell and GitHub's `gh`, logged in. Only `try-page.mjs` also needs Node 18 or newer and Chrome or Chromium. They use only `gh api`, which also works on agent machines that refuse other `gh` commands.
 
 ### 8.1 Stage 1
 
@@ -1335,6 +1351,7 @@ jobs:
 ```sh
 #!/bin/sh
 # setup-github.sh: labels, repository settings and protection. Safe to run again: it adds what is missing and changes nothing else.
+# setup-github.sh address: only look whether the account's email address is hidden. That changes nothing.
 set -eu; . tools/lib.sh
 command -v has_gate > /dev/null || fail "tools/lib.sh is older than this script: merge tools/lib.sh.new into it"
 bad=0
@@ -1344,6 +1361,37 @@ public_only() { # like try, but GitHub offers this for every public repository, 
   what=$1; shift
   if "$@" > /dev/null 2>&1; then echo "ok       $what"; elif [ "$private" = true ]; then echo "NOT HERE $what"; lacks=1; else echo "MISSING  $what"; bad=1; fi
 }
+# GitHub puts the account's address on every merge it makes for it, a pull request's hidden trial merge included. So the newest one tells
+# whether the address is hidden. A rebase keeps the address of the commit itself and says nothing.
+merge_shows() { # pull request: "<date> true" if GitHub's merge of it hides the address of $me, "<date> false" if not, or nothing
+  sha=$(gh api "$1" --jq '.merge_commit_sha // ""' 2> /dev/null) && [ -n "$sha" ] || return 0
+  gh api "${1%/pulls/*}/commits/$sha" --jq "select(.author.login==\"$me\" and .committer.login==\"web-flow\" and
+    ((.parents|length)==2 or (.commit.message|split(\"\n\")[0]|test(\"\\\\(#[0-9]+\\\\)\$\"))))|\"\(.commit.committer.date[:10]) \(.commit.author.email|endswith(\"@users.noreply.github.com\"))\"" 2> /dev/null || true
+}
+address() {
+  me=$(gh api user --jq .login 2> /dev/null) || me=; seen=
+  if [ -n "$me" ]; then
+    # The newest pull request that is open here counts before any older merge. GitHub needs a moment for its trial merge.
+    n=$(gh api "$api/pulls?state=open&per_page=100" --jq "[.[]|select(.user.login==\"$me\").number]|max // \"\"" 2> /dev/null) || n=; tries=0
+    while [ -n "$n" ] && seen=$(merge_shows "$api/pulls/$n") && [ -z "$seen" ]; do
+      [ $((tries += 1)) -lt 6 ] || { echo "WAIT     whether the account's address is hidden: GitHub has no trial merge of pull request $n yet. Run 'sh tools/setup-github.sh address' again in a minute. If it stays so, look for a conflict there"; return 0; }
+      sleep "${WAIT:-5}"
+    done
+    [ -n "$seen" ] || for p in $(gh api "$api/pulls?state=closed&per_page=20" --jq ".[]|select(.user.login==\"$me\" and .merged_at).number" 2> /dev/null | sed "s|^|$api/pulls/|") \
+      $(gh api "search/issues?q=type:pr+is:merged+author:$me&sort=created&per_page=10" --jq '.items[]|"\(.repository_url|sub("^.*/repos/"; "repos/"))/pulls/\(.number)"' 2> /dev/null || true); do
+      seen=$(merge_shows "$p"); [ -z "$seen" ] || break
+    done
+  fi
+  hide="Ask the owner to switch on 'Keep my email addresses private' at https://github.com/settings/emails before the first pull request"
+  case $seen in
+    *true) echo "ok       the account's address is hidden (GitHub's merge of ${seen% *})" ;;
+    *false) echo "MISSING  the account's address shows in GitHub's merge of ${seen% *}. $hide, unless they did so since"; return 1 ;;
+    *) if [ "$private" = true ]; then echo "LATER    whether the account's address is hidden: open the first pull request, then run 'sh tools/setup-github.sh address'"
+      else echo "ASK      whether the account's address is hidden: GitHub has made no merge yet that shows it. $hide"; return 1; fi ;;
+  esac
+}
+hidden=0; address || hidden=1
+[ "${1:-}" != address ] || exit $hidden
 have=$(gh api "$api/labels?per_page=100" --jq '.[].name')
 for l in bug feature task production waiting-for-owner 'priority: urgent' 'priority: high' 'priority: medium' 'priority: low'; do
   printf '%s\n' "$have" | grep -qxF "$l" || try "label $l" gh api -X POST "$api/labels" -f name="$l" -f color=8a8a8a
@@ -1388,6 +1436,7 @@ done
   [ -n "$plan" ] || echo "  $page/rules (New ruleset > Import a ruleset: $(ls tools/protect-*.json | tr '\n' ' '))"
   [ "$private" = true ] || echo "  $page/security_analysis (Secret Protection and Push protection, Private vulnerability reporting: enable)"
   echo "  $page (Pull Requests: $merge_as only, delete head branches)"; exit 1; }
+exit $hidden
 ```
 
 <!-- file: .claude/settings.json stage: 1 -->
@@ -1438,14 +1487,20 @@ comments() { # all trusted comments on issue or pull request $1. GitHub gives at
 pull() { gh api "$api/pulls/$1" --jq "$2"; }
 mode=full # full, light or yolo: how much each change goes through (part 3.10 of the blueprint). The value on main counts
 # How a "Settled:" line must look, and the words of the template that nobody filled in.
-settled='^Settled: .*[^ ,].*, *(fixed|withdrawn|decided)([ ,.:;]|$)'; unfilled='<(finding|an earlier|how|fixed)'
-# The reviews of pull request $1, or in the comments of issue $2, with blocking findings that no later clean review settles.
+settled='^Settled: review [0-9]+[,:] *[^ ,].*, *(fixed|withdrawn|decided)([ ,.:;]|$)'; unfilled='<(finding|an earlier|how|fixed)'
+# The reviews of pull request $1, or in the comments of issue $2, with blocking findings that no later clean review
+# settles. It has to name each by its number, so two reviewers can work at the same time and neither hides what the other found.
 unsettled() {
-  gh api "$api/${2:+issues/$2/comments}${1:+pulls/$1/reviews}?per_page=100" --jq "reduce (.[]|$trusted|select(startswith(\"## Independent review\"))|gsub(\"\r\"; \"\")) as \$r
-    (\"\"; (\$r|split(\"\n\")) as \$l | (\$l|map(select(startswith(\"Settled:\")))) as \$s |
-      if (\$l|map(select(startswith(\"Verdict:\")))|unique) != [\"Verdict: no blocking findings\"] then . + \$r + \"\n\n\"
-      elif \$s != [] and (\$s|all(test(\"$settled\"; \"i\") and (test(\"$unfilled\")|not))) then \"\" else . end)" ||
+  gh api "$api/${2:+issues/$2/comments}${1:+pulls/$1/reviews}?per_page=100" --jq "reduce (.[]|(.id|tostring) as \$id|$trusted|select(startswith(\"## Independent review\"))|{id: \$id, text: gsub(\"\r\"; \"\")}) as \$r
+    ([]; (\$r.text|split(\"\n\")) as \$l | (\$l|map(select(startswith(\"Settled:\")))) as \$s |
+      if (\$l|map(select(startswith(\"Verdict:\")))|unique) != [\"Verdict: no blocking findings\"] then . + [\$r]
+      elif (\$s|all(test(\"$settled\"; \"i\") and (test(\"$unfilled\")|not))) then
+        (\$s|map(capture(\"^Settled: review (?<n>[0-9]+)\"; \"i\").n)) as \$done | map(select(.id as \$i | \$done|index(\$i)|not))
+      else . end) | map(\"Review \(.id):\n\(.text)\n\n\")|add // \"\"" ||
     fail "could not read the earlier reviews: try again"
+}
+still_open() { # what unsettled printed, in one line
+  [ -z "$1" ] || echo "Not settled yet: $(printf '%s\n' "$1" | sed -n 's/^\(Review [0-9]*\):$/\1/p' | tr '\n' ' ')"
 }
 title_ok() {
   printf '%s\n' "$1" | grep -qE '^(feat|fix|refactor|perf|test|docs|chore|build|ci|revert)!?: [^ ]' ||
@@ -1493,7 +1548,7 @@ unreviewed() {
 }
 # The issue with the reviews of everything since version $1, also when a merge closed it: its findings still count. Outsiders can't set the label.
 release_issue() {
-  gh api "$api/issues?state=all&labels=release%20review&per_page=100" --jq "[.[]|select(.title==\"Review of everything since ${1:-the start}\" and (.author_association|IN(\"OWNER\",\"MEMBER\",\"COLLABORATOR\"))).number]|last // \"\""
+  gh api "$api/issues?state=all&labels=release%20review&per_page=100" --jq "[.[]|select(.title==\"Review of everything since ${1:-the start}\" and (.author_association|IN(\"OWNER\",\"MEMBER\",\"COLLABORATOR\"))).number]|min // \"\""
 }
 # Can review file $1 count for commit $2, when $3 are the findings still open? Stops if not.
 review_ok() {
@@ -1504,8 +1559,14 @@ review_ok() {
   covers "$(sed -n 's/^Commit: //p' "$1" | head -n 1)" "$2" || fail "the change is now at $2: review what is new, then name it as 'Commit: $2'"
   no_ai_credit "the review" < "$1"
   if [ -n "$3" ] && [ "$verdict" = 'Verdict: no blocking findings' ]; then
-    grep -q '^Settled:' "$1" && ! grep '^Settled:' "$1" | grep -qviE "$settled" &&
-      ! grep -qE "^Settled:.*$unfilled" "$1" || fail "earlier reviews had blocking findings. Add a line 'Settled: <finding>, <how>' for each: fixed, withdrawn by its reviewer, or decided by the owner. Another opinion doesn't settle one"
+    form="'Settled: review <number>, <finding>, <how>': fixed, withdrawn by its reviewer, or decided by the owner"
+    if grep -q '^Settled:' "$1"; then
+      ! grep '^Settled:' "$1" | grep -qviE "$settled" && ! grep -qE "^Settled:.*$unfilled" "$1" || fail "earlier reviews had blocking findings. Each 'Settled:' line must look like $form"
+    # Findings on the very same commit are those of a second reviewer at work at the same time. They stay open, and this verdict counts beside them.
+    # So do those on the same change before a newer main came in. A commit of main itself has no such twin.
+    else for c in $(printf '%s\n' "$3" | sed -n 's/^Commit: \([0-9a-f]*\).*/\1/p'); do
+      [ "$c" = "$2" ] || { ! git merge-base --is-ancestor "$c" origin/main 2> /dev/null && covers "$c" "$2"; } || fail "earlier reviews had blocking findings. Add a line for each, $form. Another opinion doesn't settle one"
+    done; fi
   fi
 }
 verdict_of() { sed -n '/^Verdict:/p' "$1" | sort -u; } # one line, or several when a review also quotes another verdict: then it isn't clean
@@ -1623,8 +1684,9 @@ fi
 ```sh
 #!/bin/sh
 # review-pr.sh show <pr>: what to review. review-pr.sh post <pr> review.md: post the verdict (the reviewer does this).
+# review-pr.sh show <pr> all: also what another reviewer found on this very commit, which a second one should not read first.
 set -eu; . tools/lib.sh
-command -v verdict_of > /dev/null && command -v unsettled > /dev/null && command -v review_ok > /dev/null || fail "tools/lib.sh is older than this script: merge tools/lib.sh.new into it"
+command -v verdict_of > /dev/null && command -v unsettled > /dev/null && command -v still_open > /dev/null || fail "tools/lib.sh is older than this script: merge tools/lib.sh.new into it"
 fetch_pull "$2"; head=$(git rev-parse "refs/ship/$2")
 open=$(unsettled "$2") || exit 1
 case $1 in
@@ -1634,13 +1696,337 @@ case $1 in
     echo "Read:   git diff $from $head"
     echo "Then:   gh api '$api/pulls/$2' --jq .body   (the description)"
     gh api "$api/pulls/$2/reviews?per_page=100" --jq ".[]|$trusted" | tr -d '\r' | sed -n 's/^Commit: /Reviewed before: /p'
-    [ -z "$open" ] || { echo "Blocking findings since the last review that settled any. Check that each one is settled:"; printf '%s\n' "$open" | sed 's/^/  /'; } ;;
+    [ -z "$open" ] || { echo "Blocking findings that no review has settled:"; printf '%s\n' "$open" | awk -v head="$head" -v all="${3:-}" '
+      function flush() { if (name) print name; if (here && all != "all") print "(by another reviewer of this very commit: form your own view first)\n"; else printf "%s", text; text = ""; here = 0 }
+      /^Review [0-9]+:$/ { flush(); name = $0; next }
+      { text = text $0 "\n"; if ($0 == "Commit: " head) here = 1 }
+      END { flush() }' | sed 's/^/  /'; } ;;
   post)
     review_ok "$3" "$head" "$open"
-    gh api -X POST "$api/pulls/$2/reviews" -f event=COMMENT -f commit_id="$head" -F body=@"$3" --jq .html_url ;;
+    gh api -X POST "$api/pulls/$2/reviews" -f event=COMMENT -f commit_id="$head" -F body=@"$3" --jq .html_url
+    open=$(unsettled "$2") || exit 1; still_open "$open" ;;
   *) fail "usage: review-pr.sh show|post <pr> [review.md]" ;;
 esac
 ```
+
+<!-- file: tools/pictures.sh stage: 1 -->
+
+```sh
+#!/bin/sh
+# pictures.sh <picture>...: put pictures on the branch "pictures", in a folder named after your branch, and print the lines
+# that show them in a pull request. Your own branch and files stay as they are. Look at each picture first: whoever can read
+# the repository can see it from now on. Those with the same name in two folders get the folder's name in front: before-start.png
+set -eu; . tools/lib.sh
+[ $# -gt 0 ] || fail "usage: pictures.sh <picture>..."
+branch=$(git branch --show-current)
+case $branch in ''|main|pictures) fail "run this on the branch of your change" ;; esac
+folder=$(printf '%s' "$branch" | tr -c 'A-Za-z0-9._/-' '-')
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT; export GIT_INDEX_FILE="$tmp/index"; : > "$tmp/names"
+twice=$(for f in "$@"; do basename "$f"; done | sort | uniq -d)
+called() { [ -z "$twice" ] || printf '%s-' "$(basename "$(cd "$(dirname "$1")" && pwd)")"; basename "$1"; }
+for f in "$@"; do
+  [ -s "$f" ] || fail "$f is missing or empty"; name=$(called "$f")
+  case $name in *[!A-Za-z0-9._-]*) fail "'$name': use only letters, digits, '.', '_' and '-' in the name" ;; esac
+  case $name in *.png|*.jpg|*.jpeg|*.gif|*.webp) ;; *) fail "'$name' is not a png, jpg, gif or webp" ;; esac
+  # Photos may say where they were taken: a GPS entry in the camera's data, in either byte order, or as text.
+  ! { od -An -v -tx1 "$f" | tr -d ' \n' | grep -qE '8825000400000001|2588040001000000' || LC_ALL=C grep -aq 'GPSLatitude' "$f"; } ||
+    fail "'$name' says where it was taken: save it without that place"
+  ! grep -qxF "$name" "$tmp/names" || fail "two pictures are named '$name'"
+  echo "$name" >> "$tmp/names"
+done
+i=0
+while :; do
+  rm -f "$GIT_INDEX_FILE"
+  old=$(git ls-remote origin refs/heads/pictures) || fail "could not reach the repository"
+  if [ -n "$old" ]; then
+    git fetch -q origin +refs/heads/pictures:refs/remotes/origin/pictures; old=$(git rev-parse refs/remotes/origin/pictures); git read-tree "$old"
+  fi
+  for f in "$@"; do
+    git update-index --add --cacheinfo "100644,$(git hash-object -w --no-filters -- "$f"),$folder/$(called "$f")"
+  done
+  tree=$(git write-tree)
+  if [ -n "$old" ] && [ "$tree" = "$(git rev-parse "$old^{tree}")" ]; then new=$old; break; fi
+  new=$(git commit-tree "$tree" ${old:+-p "$old"} -m "docs: pictures for $folder [skip ci]")
+  for email in $(git log -1 --format='%ae %ce' "$new"); do
+    grep -qxF "$email" tools/allowed-authors || fail "commits by $email are not allowed (tools/allowed-authors)"
+  done
+  ! git push -q origin "$new:refs/heads/pictures" 2> "$tmp/said" || break
+  [ $((i += 1)) -lt 8 ] || { cat "$tmp/said" >&2; fail "could not push to the branch pictures"; } # another agent may have been faster
+  sleep $((($$ + i) % 4))
+done
+page=$(gh api "$api" --jq .html_url)
+while IFS= read -r name; do echo "![${name%.*}]($page/blob/$new/$folder/$name?raw=true)"; done < "$tmp/names"
+```
+
+**Trying a web page.** If the product is no web page, delete this one: updates then leave it out.
+
+<!-- file: tools/try-page.mjs stage: 1 -->
+
+```js
+// try-page.mjs <folder or address> [steps.txt] [folder for pictures]: opens a page without a screen, as a phone and as a
+// computer, follows the steps, takes pictures, and fails on what a user would run into. Needs Node 18 and Chrome or
+// Chromium, and installs nothing. One step a line, "#" for a remark. "Text in quotes" is what a button, link or field
+// is called on the page, and anything else is a CSS selector:
+//   open /settings              click "Split the bill"        type "Total" = 87,50      press Enter
+//   see 43,75                   gone Please wait              picture after-split
+//   never Not a number          from here on this may not show, not even halfway through typing
+// "type" also sets a date (2026-12-31), a time or a slider, and picks from a list by what the choice is called.
+// It also fails on an error in the console, a file or request that fails, and a page wider than the screen. It waits for
+// requests, up to five seconds, and stays a second longer at the end. A link to a new tab opens in the same one here.
+import { spawn } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { tmpdir } from 'node:os'
+import { delimiter, extname, join, resolve, sep } from 'node:path'
+
+const stop = (why, code = 2) => { console.error(`STOPPED: ${why}`); process.exit(code) }
+const wait = ms => new Promise(done => setTimeout(done, ms))
+const [target, stepsFile, picturesTo] = process.argv.slice(2)
+if (!target) stop('usage: node tools/try-page.mjs <folder or address> [steps.txt] [folder for pictures]')
+
+const forms = { open: /^\S+$/, click: /^.+$/, type: /^.+? =( .*)?$/, press: /^(Enter|Tab|Escape|Backspace|ArrowUp|ArrowDown|ArrowLeft|ArrowRight)$/,
+  see: /^.+$/, gone: /^.+$/, never: /^.+$/, picture: /^[A-Za-z0-9-]+$/ }
+if (stepsFile && !existsSync(stepsFile)) stop(`there is no file ${stepsFile}`)
+const steps = (stepsFile ? readFileSync(stepsFile, 'utf8') : '').split(/\r?\n/).map((line, i) => ({ line: line.trim(), at: i + 1 }))
+  .filter(s => s.line && !s.line.startsWith('#')).map(s => {
+    const [, verb, rest] = s.line.match(/^(\S+)\s*(.*)$/)
+    if (!Object.hasOwn(forms, verb) || !forms[verb].test(rest)) stop(`${stepsFile}, line ${s.at}: '${s.line}' is not a step. The top of this script lists them`)
+    return { ...s, verb, rest }
+  })
+
+const chrome = [process.env.CHROME, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Chromium.app/Contents/MacOS/Chromium',
+  ...['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge'].flatMap(n => (process.env.PATH ?? '').split(delimiter).map(d => join(d, n))),
+  '/opt/pw-browsers/chromium', 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'].find(p => p && existsSync(p) && statSync(p).isFile())
+if (!chrome) stop('no Chrome or Chromium found: name its program in the variable CHROME')
+
+let base = target
+if (!/^https?:\/\//.test(target)) {
+  const root = resolve(target)
+  if (!existsSync(join(root, 'index.html'))) stop(`${target} is neither an address nor a folder with an index.html`)
+  const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml',
+    '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.wasm': 'application/wasm' }
+  const server = createServer((ask, answer) => {
+    try {
+      const { pathname, search } = new URL(ask.url, 'http://x')
+      let file = resolve(root, '.' + decodeURIComponent(pathname))
+      if (file !== root && !file.startsWith(root + sep)) throw new Error('outside the folder')
+      if (statSync(file).isDirectory()) {
+        if (!pathname.endsWith('/')) return answer.writeHead(302, { location: `${pathname.replace(/^\/+/, '/')}/${search}` }).end()
+        file = join(file, 'index.html')
+      }
+      const body = readFileSync(file)
+      answer.writeHead(200, { 'content-type': types[extname(file).toLowerCase()] ?? 'application/octet-stream' }).end(body)
+    } catch { answer.writeHead(404).end('not found') }
+  })
+  await new Promise(done => server.listen(0, '127.0.0.1', done))
+  base = `http://127.0.0.1:${server.address().port}/`
+}
+
+const out = picturesTo ? resolve(picturesTo) : mkdtempSync(join(tmpdir(), 'pictures-'))
+mkdirSync(out, { recursive: true })
+const profile = mkdtempSync(join(tmpdir(), 'try-page-'))
+const browser = spawn(chrome, ['--headless', '--remote-debugging-pipe', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
+  '--disable-background-networking', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-dev-shm-usage', '--hide-scrollbars', '--mute-audio', ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), 'about:blank'],
+{ stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] })
+let said = ''; browser.stderr.on('data', d => { said = (said + d).slice(-2000) })
+let ended = false
+const gone = new Promise(done => browser.on('close', done))
+const leave = async code => {
+  if (ended) return
+  ended = true; send('Browser.close').catch(() => {}); await Promise.race([gone, wait(3000)]) // closed by itself, it leaves nothing behind
+  browser.kill('SIGKILL'); await Promise.race([gone, wait(1000)])
+  rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); process.exit(code)
+}
+const broke = why => { if (!ended) { console.error(`STOPPED: ${why}`); leave(2) } }
+browser.on('error', e => broke(`could not start ${chrome}: ${e.message}`))
+browser.on('exit', () => broke(`the browser ended: ${said.trim()}`))
+setTimeout(() => broke('not done after three minutes'), 180000)
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => leave(2))
+
+let last = 0, rest = ''
+const answers = new Map(), listeners = new Set()
+browser.stdio[4].setEncoding('utf8').on('data', data => {
+  const parts = (rest + data).split('\0'); rest = parts.pop()
+  for (const m of parts.map(p => JSON.parse(p))) {
+    if (!m.id) { for (const hear of listeners) hear(m); continue }
+    const { done, no } = answers.get(m.id); answers.delete(m.id)
+    m.error ? no(new Error(m.error.message)) : done(m.result)
+  }
+})
+browser.stdio[3].on('error', () => {})
+const send = (method, params = {}, sessionId) => new Promise((done, no) => {
+  answers.set(++last, { done, no }); browser.stdio[3].write(JSON.stringify({ id: last, method, params, sessionId }) + '\0')
+})
+
+// Runs in the page: finds what a name in quotes or a selector means, and where to click on it.
+const find = (what, typing) => {
+  const plain = s => (s ?? '').replace(/\s+/g, ' ').trim().toLowerCase()
+  const shown = e => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible'
+  const field = 'input:not([type=hidden]),textarea,select,[contenteditable]:not([contenteditable=false])'
+  const quoted = what.match(/^"(.*)"$/)
+  let hits
+  if (quoted) {
+    const name = plain(quoted[1])
+    const names = e => [e.getAttribute('aria-label'), e.matches('select') ? '' : e.innerText, e.placeholder, e.title, /^(submit|button|reset)$/.test(e.type) ? e.value : '', ...[...e.labels ?? []].map(l => l.innerText)].map(plain).filter(Boolean)
+    const roles = ['button', 'link', 'tab', 'menuitem', 'checkbox', 'radio', 'switch', 'option'].map(r => `[role=${r}]`).join()
+    const all = [...document.querySelectorAll(typing ? field : `button,a,summary,label,[onclick],${roles},${field}`)].filter(shown).map(e => ({ e, names: names(e) }))
+    hits = all.filter(a => a.names.includes(name))
+    // Otherwise a longer name that holds these words, the shortest first.
+    if (!hits.length) hits = all.map(a => ({ ...a, long: Math.min(...a.names.filter(n => n.includes(name)).map(n => n.length)) })).filter(a => a.long < Infinity).sort((a, b) => a.long - b.long)
+    hits = hits.map(a => a.e)
+  } else hits = [...document.querySelectorAll(what)].filter(shown)
+  let no = 'is not on the page'
+  for (const hit of hits) {
+    if (hit.matches(':disabled')) { no = 'is switched off'; continue }
+    hit.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' })
+    const r = hit.getClientRects()[0], x = r.x + r.width / 2, y = r.y + r.height / 2, top = document.elementFromPoint(x, y)
+    if (!top || !(hit.contains(top) || top.contains(hit) && (top.matches('label') || getComputedStyle(hit).pointerEvents === 'none') || [...hit.labels ?? []].some(l => l.contains(top)))) { no = 'is covered by something else'; continue }
+    const link = hit.closest('a[target]'); if (link) link.target = '_self'
+    window.__tried = hit
+    return { x, y }
+  }
+  return { no }
+}
+// Runs in the page, on the field that was found. Lists, dates and sliders open windows of the browser's own, so they are set directly.
+const fill = text => {
+  const e = window.__tried, plain = s => s.replace(/\s+/g, ' ').trim().toLowerCase()
+  if (!(e.matches('select') || /^(date|time|month|week|datetime-local|color|range)$/.test(e.type))) return false
+  let value = e.type === 'color' ? text.toLowerCase() : text
+  if (e.matches('select')) {
+    const all = [...e.options], choice = all.find(o => plain(o.label) === plain(text)) ?? all.find(o => o.value === text)
+    if (!choice || choice.disabled) throw new Error(`has no choice "${text}"`)
+    value = choice.value
+  }
+  if (e.readOnly) throw new Error('takes no text')
+  e.focus(); Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), 'value').set.call(e, value)
+  if (e.value !== value) throw new Error(`does not take "${text}"`)
+  for (const type of ['input', 'change']) e.dispatchEvent(new Event(type, { bubbles: true }))
+  return true
+}
+const holds = () => { const e = window.__tried; return e?.isConnected ? e.value ?? e.textContent : null } // null when the page has put another field in its place
+
+const problems = new Set()
+const devices = [['phone', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }], ['computer', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false }]]
+for (const [device, size] of devices) {
+  const { browserContextId } = await send('Target.createBrowserContext')
+  const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId })
+  const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true })
+  const page = (method, params) => send(method, params, sessionId)
+  const problem = why => { const text = `${device}: ${why}`; if (!problems.has(text)) { problems.add(text); console.log(`PROBLEM  ${text}`) } }
+  let loaded = 0
+  const running = new Map() // requests that wait for an answer, and since when
+  const hear = m => {
+    const p = m.params
+    // A new window would put this page in the background, where it stands still.
+    if (m.method === 'Target.targetCreated' && p.targetInfo.openerId === targetId) {
+      send('Target.closeTarget', { targetId: p.targetInfo.targetId }).catch(() => {}).then(() => send('Target.activateTarget', { targetId })).catch(() => {})
+    }
+    if (m.sessionId !== sessionId) return
+    if (m.method === 'Page.loadEventFired') loaded++
+    if (m.method === 'Network.requestWillBeSent' && p.type !== 'EventSource') running.set(p.requestId, Date.now())
+    if (m.method === 'Network.loadingFinished' || m.method === 'Network.loadingFailed') running.delete(p.requestId)
+    if (m.method === 'Page.windowOpen') { console.log(`note     ${device}: the page opened a new window, which is not looked at: ${p.url}`) }
+    if (m.method === 'Page.javascriptDialogOpening') { console.log(`note     ${device}: the page asked "${p.message}", answered OK`); page('Page.handleJavaScriptDialog', { accept: true }).catch(() => {}) }
+    if (m.method === 'Runtime.exceptionThrown') problem(`error: ${(p.exceptionDetails.exception?.description ?? p.exceptionDetails.text).split('\n')[0]}`)
+    if (m.method === 'Runtime.consoleAPICalled' && p.type === 'error') problem(`error: ${p.args.map(a => a.value ?? a.description).join(' ').split('\n')[0]}`)
+    if (m.method === 'Log.entryAdded' && p.entry.level === 'error' && !/\/favicon\.ico$/.test(p.entry.url ?? '')) problem(`error: ${p.entry.text} ${p.entry.url ?? ''}`)
+  }
+  listeners.add(hear)
+  await send('Target.setDiscoverTargets', { discover: true })
+  for (const domain of ['Page', 'Runtime', 'Log', 'Network']) await page(`${domain}.enable`)
+  await page('Emulation.setDeviceMetricsOverride', size)
+  await page('Emulation.setTouchEmulationEnabled', { enabled: size.mobile })
+
+  const run = async (work, ...args) => {
+    for (let tries = 0; ; tries++) {
+      try {
+        const r = await page('Runtime.evaluate', { expression: `(${work})(...${JSON.stringify(args)})`, returnByValue: true, awaitPromise: true })
+        if (r.exceptionDetails) throw Object.assign(new Error(r.exceptionDetails.exception?.description?.split('\n')[0] ?? r.exceptionDetails.text), { inPage: true })
+        return r.result.value
+      } catch (e) { if (e.inPage || tries >= 20) throw e; await wait(100) } // a click may have opened another page
+    }
+  }
+  const never = []
+  const has = text => run(t => { const plain = s => s.replace(/\s+/g, ' ').trim().toLowerCase(); return plain(document.body?.innerText ?? '').includes(plain(t)) }, text)
+  const look = async where => {
+    await run(() => new Promise(done => setTimeout(done, 40)))
+    for (const text of never) if (await has(text)) problem(`"${text}" shows ${where}`)
+    // What the page itself cuts off at the side can't be scrolled to. A page without a viewport line is laid out wider than the phone.
+    const wide = await run(() => {
+      const of = e => e ? getComputedStyle(e).overflowX : 'visible', root = document.documentElement, way = of(root) === 'visible' ? of(document.body) : of(root)
+      return /hidden|clip/.test(way) ? root.clientWidth : root.scrollWidth
+    })
+    if (wide > size.width + 1) problem(`the page is ${wide} wide on a screen of ${size.width}`)
+  }
+  const until = async check => { for (const end = Date.now() + 5000; ;) { if (await check()) return true; if (Date.now() > end) return false; await wait(100) } }
+  // One that takes longer than five seconds is taken for a line that stays open, and not waited for again.
+  const quiet = () => until(() => ![...running.values()].some(since => Date.now() - since < 5000))
+  const place = async (what, typing) => {
+    let spot; await until(async () => { spot = await run(find, what, typing); return !spot.no })
+    if (spot.no) throw new Error(`${what} ${spot.no}`)
+    return spot
+  }
+  const press = async (key, text) => {
+    const code = { Enter: 13, Tab: 9, Escape: 27, Backspace: 8, ArrowUp: 38, ArrowDown: 40, ArrowLeft: 37, ArrowRight: 39 }[key]
+    await page('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', key, ...(code && { code: key, windowsVirtualKeyCode: code }), ...(text && { text }) })
+    await page('Input.dispatchKeyEvent', { type: 'keyUp', key, ...(code && { code: key, windowsVirtualKeyCode: code }) })
+  }
+  const picture = async name => {
+    const { cssContentSize: all } = await page('Page.getLayoutMetrics')
+    const { data } = await page('Page.captureScreenshot', { captureBeyondViewport: true, clip: { x: 0, y: 0, width: size.width, height: Math.min(Math.max(all.height, size.height), 4000), scale: 1 } })
+    const file = join(out, `${device}-${name}.png`); writeFileSync(file, Buffer.from(data, 'base64')); console.log(`picture  ${file}`)
+  }
+  const does = {
+    open: async path => {
+      const before = loaded, { errorText, loaderId } = await page('Page.navigate', { url: new URL(path, base).href })
+      if (errorText) throw new Error(`the page does not open: ${errorText}`)
+      if (loaderId && !await until(() => loaded > before)) throw new Error('the page was not loaded after five seconds') // without a loaderId only the part after "#" changed
+      await wait(200)
+    },
+    click: async (what, _, typing = false) => {
+      const at = { ...await place(what, typing), button: 'left', clickCount: 1 }
+      for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await Promise.race([page('Input.dispatchMouseEvent', { type, ...at }), wait(2000)]) // no answer comes when the click opens a window
+    },
+    type: async (line, where) => {
+      const [, what, , text = ''] = line.match(/^(.+?) =( (.*))?$/)
+      const before = loaded
+      await place(what, true)
+      if (await run(fill, text)) return
+      await does.click(what, where, true)
+      if (await run(() => {
+        const e = window.__tried
+        if (!e.contains(document.activeElement)) throw new Error('takes no text')
+        e.select ? e.select() : getSelection().selectAllChildren(e)
+        return e.value ?? e.textContent
+      })) await press('Backspace')
+      const empty = await run(holds); let typed = '', arrived = false
+      for (const key of text) { await press(key, key); typed += key; arrived ||= loaded !== before || await run(holds) !== empty; await look(`after typing "${typed}", ${where}`) }
+      if (text && !arrived) throw new Error('the text does not arrive in the field')
+    },
+    press: key => press(key, key === 'Enter' ? '\r' : ''),
+    see: async text => { if (!await until(() => has(text))) throw new Error(`"${text}" does not show`) },
+    gone: async text => { if (!await until(async () => !await has(text))) throw new Error(`"${text}" still shows`) },
+    never: text => { never.push(text) },
+    picture,
+  }
+  let step = { line: 'open the page', at: 0 }
+  try {
+    await does.open(''); await quiet(); await look('at the start'); await picture('start')
+    for (step of steps) { await does[step.verb](step.rest, `line ${step.at}`); await look(`after line ${step.at}`); await quiet(); await look(`after line ${step.at}`) }
+    step = { at: 0 }; await wait(1000); await look('at the end')
+    if (steps.length) await picture('end')
+  } catch (e) {
+    problem(`${step.at ? `line ${step.at}, ${step.line}: ` : ''}${e.message}`)
+    await picture('problem').catch(() => {})
+  }
+  listeners.delete(hear)
+  await send('Target.disposeBrowserContext', { browserContextId }).catch(() => {})
+}
+console.log(problems.size ? `FAILED: ${problems.size} problems` : `ok: ${steps.length} steps as a phone and as a computer`)
+await leave(problems.size ? 1 : 0)
+```
+
+**Slow tests and merging**
 
 <!-- file: tools/affected-tests.sh stage: 1 full -->
 
@@ -1696,7 +2082,7 @@ Ran: $(echo ${tests:-none needed})"
 # ship-pr.sh <pr> [--owner-ok <commit>]: merge when every rule holds, or say what is missing.
 set -eu; . tools/lib.sh
 pr=$1; ok=; [ "${2:-}" != --owner-ok ] || ok=$3
-command -v has_gate > /dev/null && command -v state_of > /dev/null && command -v without_footer > /dev/null && command -v changed > /dev/null && command -v verdict_of > /dev/null && command -v unsettled > /dev/null && command -v mode_at > /dev/null || fail "tools/lib.sh is older than this script: merge tools/lib.sh.new into it"
+command -v has_gate > /dev/null && command -v state_of > /dev/null && command -v without_footer > /dev/null && command -v changed > /dev/null && command -v verdict_of > /dev/null && command -v unsettled > /dev/null && command -v mode_at > /dev/null && command -v still_open > /dev/null || fail "tools/lib.sh is older than this script: merge tools/lib.sh.new into it"
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 no() { echo "NOT MERGED: $*" >&2; exit 1; }
 [ "$(pull "$pr" .state)" = open ] || no "it is not open"
@@ -1742,7 +2128,7 @@ while [ $((i += 1)) -le 90 ]; do
   fi
   if [ -n "$needs" ]; then
     open=$(unsettled "$pr") || exit 1
-    [ -z "$open" ] || no "an earlier review had blocking findings that nobody settled. Get a new verdict with a 'Settled:' line for each: review-pr.sh show $pr lists them"
+    [ -z "$open" ] || no "a review had blocking findings that nobody settled. Get a new verdict with a 'Settled:' line for each: review-pr.sh show $pr lists them. $(still_open "$open")"
   fi
   if [ -n "$needs" ] && [ "$way" = full ]; then
     comments "$pr" > "$tmp/comments"; sed -n 's/^Slow tests passed: //p' "$tmp/comments" > "$tmp/tested"
@@ -1861,7 +2247,7 @@ fi
 # review-release.sh show: what to review before a release in yolo mode (part 3.10 of the blueprint).
 # review-release.sh post review.md: post the verdict (the reviewer does this).
 set -eu; . tools/lib.sh
-command -v review_ok > /dev/null && command -v release_issue > /dev/null || fail "tools/lib.sh is older than this script: merge tools/lib.sh.new into it"
+command -v still_open > /dev/null && command -v release_issue > /dev/null || fail "tools/lib.sh is older than this script: merge tools/lib.sh.new into it"
 whole; git fetch -q --tags origin +refs/heads/main:refs/remotes/origin/main
 head=$(git rev-parse origin/main); last=$(last_version); n=$(release_issue "$last"); open=
 [ -z "$n" ] || open=$(unsettled '' "$n") || exit 1
@@ -1871,15 +2257,17 @@ case ${1:-} in
     echo "Read:   git diff ${last:-$(git hash-object -t tree /dev/null)} $head"
     echo "Then:   git log --first-parent ${last:+$last..}$head   (what each change says)"
     [ -z "$n" ] || gh api "$api/issues/$n/comments?per_page=100" --jq ".[]|$trusted" | tr -d '\r' | sed -n 's/^Commit: /Reviewed before: /p'
-    [ -z "$open" ] || { echo "Blocking findings since the last review that settled any. Check that each one is settled:"; printf '%s\n' "$open" | sed 's/^/  /'; } ;;
+    [ -z "$open" ] || { echo "Blocking findings that no review has settled:"; printf '%s\n' "$open" | sed 's/^/  /'; } ;;
   post)
     [ $# = 2 ] && [ -s "$2" ] || fail "usage: review-release.sh post review.md"
     grep -qxF "Commit: $head" "$2" || fail "main is now at $head: review what is new, then name it as 'Commit: $head'"
     review_ok "$2" "$head" "$open"
     [ -n "$n" ] || n=$(gh api -X POST "$api/issues" -f title="Review of everything since ${last:-the start}" -f 'labels[]=release review' \
       -f body="Reviews of the code that was merged without one. release.sh reads the newest." --jq .number)
-    [ "$(release_issue "$last")" = "$n" ] || fail "issue $n lacks the label 'release review', so release.sh won't find it: this login may not set labels. Ask the owner to add it, then run this again"
+    # Two reviewers may each have made one just now: both then go on with the older.
+    made=$n; n=$(release_issue "$last"); [ -n "$n" ] || fail "issue $made lacks the label 'release review', so release.sh won't find it: this login may not set labels. Ask the owner to add it, then run this again"
     gh api -X POST "$api/issues/$n/comments" -F body=@"$2" --jq .html_url
+    open=$(unsettled '' "$n") || exit 1; still_open "$open"
     # Those of earlier releases are done.
     for old in $(gh api "$api/issues?state=open&labels=release%20review&per_page=100" --jq ".[]|select(.number != $n).number"); do
       gh api -X PATCH "$api/issues/$old" -f state=closed > /dev/null
@@ -2223,9 +2611,10 @@ updates:
 
 What each version brought, newest first. A project that updates reads from the top down to its own version, and does what the entries ask of it.
 
+- **2.20** mends what the first real test found. **Less to read:** for a setup an agent reads about a third of this file, and no scripts. **No needless question:** `setup-github.sh` looks whether the owner's address is hidden, and the owner is asked only if it isn't, or if nothing shows it. **Two reviews at once:** a risky change gets both at the same time, because each `Settled:` line now names the review it settles. **Two new scripts:** `tools/pictures.sh` puts pictures into a pull request, and `tools/try-page.mjs` tries a web page without a screen. A running project takes it in with part 3.9. An open pull request that was once rejected needs one more review, with the new form of those lines. If the product is no web page, delete `tools/try-page.mjs`, and updates leave it out.
 - **2.19** adds two lighter ways of working for small projects. In **light**, a change needs no issue, no claim and no separate run of slow tests. **YOLO** is a switch inside light that also merges code without a review, and has everything reviewed at once before each release. The wizard's summary suggests light or full, and the owner can change it. A running project stays as it is and takes the new scripts in with part 3.9. To switch, see part 3.10.
 - **2.18** starts a new project with a setup wizard: one screen with at most three questions, then a summary to confirm before anything is created on GitHub. Everything else has a default that the summary shows. The owner now chooses between a public and a private repository, where agents used to make every one public. A running project takes it in with part 3.9 and changes nothing in its repository. Its `docs/project.md` keeps the choice that was made. `setup-github.sh` now tells what a plan lacks from what the owner can switch on, and `open-pr.sh` gets rid of a session link that some agents' GitHub access adds to a new pull request.
-- **2.17** lets no clean review hide an earlier rejection. The merge script read only the newest review, so a clean one that was posted without `review-pr.sh`, or at the same time as a rejection, was enough to merge. Now `ship-pr.sh` also looks for the `Settled:` lines. It can't tell which rejection they are about, so two reviewers still shouldn't work on one pull request at the same time. A running project takes it in with part 3.9, and an open pull request that was once rejected may need one more review with those lines.
+- **2.17** lets no clean review hide an earlier rejection. The merge script read only the newest review, so a clean one that was posted without `review-pr.sh`, or at the same time as a rejection, was enough to merge. Now `ship-pr.sh` also looks for the `Settled:` lines. It can't tell which rejection they are about, so until 2.20 two reviewers couldn't work on one pull request at the same time. A running project takes it in with part 3.9, and an open pull request that was once rejected may need one more review with those lines.
 - **2.16** puts the blueprint itself inside the plugin, which now has one command for all three uses and fetches no instructions. A running project needs nothing from it.
 - **2.15** closes two gaps in the merge gate. A review that blocks but also quotes a clean verdict counted as clean, and a branch could widen `docs` in `tools/lib.sh` and so skip its own review. Each `Settled:` line must now end with how: `, fixed`, `, withdrawn` or `, decided`. A running project takes it in with part 3.9. If it changed `docs`, it sets it once, on one line in single quotes, or every document needs a review.
 - **2.14** adds a plugin that starts, brings in or updates a project with one command. The README behind the link at the top says how to install it. A running project needs nothing from it: `apply.sh` only changed in what it removes from a repository made with "Use this template".
