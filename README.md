@@ -33,9 +33,12 @@ I want to build: <one or two sentences>.
 
 Run "git clone --depth 1 https://github.com/jannelaiho/agent-blueprint" in a temporary folder, read
 agent-blueprint.md there in full, and follow the prompt in its part 3.2 as if I had written it here.
+Start with its setup wizard, and create nothing on GitHub before I have confirmed the summary.
 Ask me every question as a choice I can pick, with room for my own answer, and notify me at once
 when you need me.
 ```
+
+The agent starts with a short setup wizard: at most three questions, such as whether the repository is public or private, and a summary to confirm. It works out the rest itself. Nothing is created on GitHub before that.
 
 You can also press **Use this template** on GitHub first. Then paste the same prompt with a link to your new repository. The agent runs `sh apply.sh here`, which puts the scripts in place and removes the files that belong only to this one.
 
