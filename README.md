@@ -14,15 +14,17 @@ In Claude Code, run this in a session:
 
 Before version 2.1.275 it takes two commands: `/plugin marketplace add jannelaiho/agent-blueprint`, then `/plugin install agent-blueprint@jannelaiho`.
 
-Then start with one of these:
+Then run it in the folder of your project:
 
-- `/agent-blueprint:blueprint-start <what you want to build>` starts a new project.
-- `/agent-blueprint:blueprint-adopt` brings in a project that has already started.
-- `/agent-blueprint:blueprint-update` updates a project that already uses version 2 or later.
+```text
+/agent-blueprint:blueprint <what you want to build>
+```
 
-In Codex, Cursor and other agents, `npx skills add -g jannelaiho/agent-blueprint` installs the same three skills for all your projects, under the names `blueprint-start`, `blueprint-adopt` and `blueprint-update`. Without `-g` it adds files to the project you are in, and `sh apply.sh here` below then refuses to run.
+It starts a new project. In a project that has already started, leave the text out: it then brings that project in, or updates it if it already uses version 2 or later.
 
-The skills always fetch the newest blueprint. You can also use the prompts below, with nothing to install.
+In Codex, Cursor and other agents, `npx skills add -g jannelaiho/agent-blueprint` installs the same skill for all your projects, under the name `blueprint`. Without `-g` it adds files to the project you are in, and `sh apply.sh here` below then refuses to run.
+
+The skill holds its own copy of the blueprint. For a newer one, run `claude plugin update agent-blueprint@jannelaiho`, or `npx skills update -g blueprint`. You can also use the prompts below, with nothing to install. They always fetch the newest one.
 
 ## Start a new project
 
