@@ -31,7 +31,7 @@ these copies. Wherever the blueprint tells you to clone its repository or to use
    - This copy is newer: go on.
    - Both are the same: there is nothing to take in. Run `sh tools/doctor.sh` in the project, which only reads, and offer to
      mend what it finds missing. If both that script and `tools/lib.sh` are missing, and `docs/blueprint-skip` doesn't name
-     them, the files were never copied: follow part 3.3 instead. Otherwise say what step 4 says, not that the
+     them, the files were never copied: follow part 3.3 instead. If only one of the two is missing, say which. Otherwise say what step 4 says, not that the
      project is up to date, and stop.
    - This copy is older than the project's: stop, and say what step 4 says.
 

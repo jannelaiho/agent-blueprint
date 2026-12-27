@@ -4,7 +4,7 @@
 
 **Newest version:** <https://github.com/jannelaiho/agent-blueprint>. MIT licence, at the end of this file.
 
-Version 2.17 starts a new project with a setup wizard: one screen with at most three questions, then a summary to confirm before anything is created on GitHub. Everything else has a default that the summary shows. The owner now chooses between a public and a private repository, where agents used to make every one public. A running project takes it in with part 3.9 and changes nothing in its repository. Its `docs/project.md` keeps the choice that was made. What older versions brought is in part 9.
+Version 2.17 starts a new project with a setup wizard: one screen with at most three questions, then a summary to confirm before anything is created on GitHub. Everything else has a default that the summary shows. The owner now chooses between a public and a private repository, where agents used to make every one public. A running project takes it in with part 3.9 and changes nothing in its repository. Its `docs/project.md` keeps the choice that was made. `setup-github.sh` now tells what a plan lacks from what the owner can switch on, and `open-pr.sh` gets rid of a session link that some agents' GitHub access adds to a new pull request. What older versions brought is in part 9.
 
 How to run a software project where one person sets the direction and AI agents do the building, testing, reviewing and shipping. It fits any codebase. Replace everything in `<angle brackets>` and drop what you don't need.
 
@@ -146,7 +146,9 @@ Set up the project in this order:
 4. Set the commit author from the summary, not your machine's default. Make one first commit on main, see with
    "git log --format='%an %ae %cn %ce'" that the author and committer are right, create
    the repository as the wizard's summary says (account, name, public or private) and push it.
-   If the repository already exists, push to it.
+   If the repository already exists, push to it. If your login can't create one, ask me with "Done" to
+   do it at https://github.com/new?owner=<account>&name=<name>&visibility=<public or private>, and to
+   add no README, .gitignore or licence there, because they are in your first commit.
 5. When CI is green, run "sh tools/setup-github.sh". Ask me for everything only I can switch on as one
    question with one list: what the script could not do, and hiding my address at
    https://github.com/settings/emails. Open no pull request before I have answered about the address.
@@ -325,7 +327,7 @@ Making an old private repository public is a different job: scan the whole histo
 
 ### 3.6 Protect the main branch
 
-Do this on day one, right after the first commit and its green CI run. That commit is the only push to `main` ever, apart from a correction of `tools/protect-main.json` that `setup-github.sh` asks for before the protection is on. If the repository is private on a free plan, protection can't be switched on. `setup-github.sh` then ends with `MISSING` lines for the ruleset and the rules on `main`. In any private repository it can also miss the blocking of secrets and private security reports. The wizard's summary has said so already: don't ask the owner to switch on what the plan lacks. Every other `MISSING` line is a real one, and goes on the list for the owner. Write in `docs/project.md` that `main` is not protected, and go on. The rules stay the same: nobody pushes to `main`, and every merge goes through `tools/ship-pr.sh`. Switch the protection on as soon as it becomes possible. Loosening it later is the owner's decision.
+Do this on day one, right after the first commit and its green CI run. That commit is the only push to `main` ever, apart from a correction of `tools/protect-main.json` that `setup-github.sh` asks for before the protection is on. If the repository is private on a free plan, protection can't be switched on. `setup-github.sh` then prints `NOT HERE` for the rules on `main`, and in most private repositories also for the blocking of secrets and private security reports. The wizard's summary has said so already, so don't ask the owner to switch those on. Every `MISSING` line is a real one, and goes on the list for the owner. Write in `docs/project.md` that `main` is not protected, and go on. The rules stay the same: nobody pushes to `main`, and every merge goes through `tools/ship-pr.sh`. Switch the protection on as soon as it becomes possible. Loosening it later is the owner's decision.
 
 | Rule on `main` | Why |
 | --- | --- |
@@ -1200,6 +1202,11 @@ set -eu; . tools/lib.sh
 command -v has_gate > /dev/null || fail "tools/lib.sh is older than this script: merge tools/lib.sh.new into it"
 bad=0
 try() { what=$1; shift; if "$@" > /dev/null 2>&1; then echo "ok       $what"; else echo "MISSING  $what"; bad=1; fi; }
+private=$(gh api "$api" --jq .private); lacks=
+public_only() { # like try, but GitHub offers this for every public repository, and seldom for a private one
+  what=$1; shift
+  if "$@" > /dev/null 2>&1; then echo "ok       $what"; elif [ "$private" = true ]; then echo "NOT HERE $what"; lacks=1; else echo "MISSING  $what"; bad=1; fi
+}
 have=$(gh api "$api/labels?per_page=100" --jq '.[].name')
 for l in bug feature task production waiting-for-owner 'priority: urgent' 'priority: high' 'priority: medium' 'priority: low'; do
   printf '%s\n' "$have" | grep -qxF "$l" || try "label $l" gh api -X POST "$api/labels" -f name="$l" -f color=8a8a8a
@@ -1207,10 +1214,10 @@ done
 [ "$merge_as" = squash ] && other=merge_commit way=squash_merge || other=squash_merge way=merge_commit
 try "only one way to merge ($merge_as), branches deleted after merging" gh api -X PATCH "$api" -F allow_$way=true -F allow_$other=false \
   -F allow_rebase_merge=false -F delete_branch_on_merge=true -f ${way%_commit}_commit_title=PR_TITLE -f ${way%_commit}_commit_message=BLANK
-try "pushes that contain a known kind of secret are blocked" gh api -X PATCH "$api" -f 'security_and_analysis[secret_scanning][status]=enabled' \
+public_only "pushes that contain a known kind of secret are blocked" gh api -X PATCH "$api" -f 'security_and_analysis[secret_scanning][status]=enabled' \
   -f 'security_and_analysis[secret_scanning_push_protection][status]=enabled'
-try "private reports of security faults" gh api -X PUT "$api/private-vulnerability-reporting"
-try "outside pull requests wait for approval before any check runs" gh api -X PUT "$api/actions/permissions/fork-pr-contributor-approval" -f approval_policy=all_external_contributors
+public_only "private reports of security faults" gh api -X PUT "$api/private-vulnerability-reporting"
+public_only "outside pull requests wait for approval before any check runs" gh api -X PUT "$api/actions/permissions/fork-pr-contributor-approval" -f approval_policy=all_external_contributors
 # A repository made from a template has a green check before the project's own first commit. Protected then, it could never get that commit.
 git fetch -q origin +refs/heads/main:refs/remotes/origin/main
 git cat-file -e origin/main:tools/project.sh 2> /dev/null || fail "main on GitHub does not have the project's files yet. Push the first commit, wait for CI, then run this again"
@@ -1221,21 +1228,28 @@ wrong=$(checks | while IFS= read -r c; do printf '%s\n' "$ran" | grep -qxF "$c" 
 if has_gate && ! gh api -X POST "$api/statuses/$(gh api "$api/commits/main" --jq .sha)" -f state=success -f context=gate -f description="setup: this login can set it" > /dev/null; then
   fail "could not set the 'gate' status: GitHub's answer is above. If it is a passing fault, run this again. If this login lacks the right, nothing could ever merge. Then take the gate line out of tools/protect-main.json, with the comma before it, commit and push that to main, and run this again. If main is protected already, send it through a pull request. If GitHub's own rules name gate too, ask the owner to take it out there"
 fi
+plan= # set when GitHub says that this plan has no rules for a private repository
 rules=$(gh api "$api/rulesets?per_page=100" --jq '.[].name' 2> /dev/null || true)
 for f in tools/protect-main.json tools/protect-tags.json; do
   [ -f "$f" ] || continue # the one for tags comes with the files for releases
   name=$(sed -n 's/^ *"name": *"\([^"]*\)".*/\1/p; s/^{ *"name": *"\([^"]*\)".*/\1/p' "$f" | head -n 1)
   if printf '%s\n' "$rules" | grep -qxF "$name"; then echo "ok       ruleset $name"
-  else try "ruleset $name" gh api -X POST "$api/rulesets" --input "$f"; fi
+  elif said=$(gh api -X POST "$api/rulesets" --input "$f" 2>&1); then echo "ok       ruleset $name"
+  else case $said in
+    *'Upgrade to GitHub'*) echo "NOT HERE ruleset $name"; plan=1 lacks=1 ;;
+    *) echo "MISSING  ruleset $name"; bad=1 ;; esac
+  fi
 done
 active=$(gh api "$api/rules/branches/main" --jq '.[].type' 2> /dev/null || true)
 for r in pull_request required_status_checks non_fast_forward deletion; do
-  printf '%s\n' "$active" | grep -qx "$r" && echo "ok       main: $r" || { echo "MISSING  main: $r"; bad=1; }
+  if printf '%s\n' "$active" | grep -qx "$r"; then echo "ok       main: $r"
+  elif [ -n "$plan" ]; then echo "NOT HERE main: $r"; else echo "MISSING  main: $r"; bad=1; fi
 done
+[ -z "$lacks" ] || echo "NOT HERE: GitHub doesn't offer it for this private repository on its plan, so no setting of the owner's helps. Part 3.6 of the blueprint says how to go on."
 [ $bad = 0 ] || { page=$(gh api "$api" --jq .html_url)/settings
-  echo "Some settings need the owner's rights, or a public repository. Give the owner these links:"
-  echo "  $page/rules (New ruleset > Import a ruleset: $(ls tools/protect-*.json | tr '\n' ' '))"
-  echo "  $page/security_analysis (Secret Protection and Push protection, Private vulnerability reporting: enable)"
+  echo "Some settings need the owner's rights. Give the owner these links:"
+  [ -n "$plan" ] || echo "  $page/rules (New ruleset > Import a ruleset: $(ls tools/protect-*.json | tr '\n' ' '))"
+  [ "$private" = true ] || echo "  $page/security_analysis (Secret Protection and Push protection, Private vulnerability reporting: enable)"
   echo "  $page (Pull Requests: $merge_as only, delete head branches)"; exit 1; }
 ```
 
@@ -1419,7 +1433,9 @@ n=$(gh api "$api/pulls?state=open&per_page=100" --jq ".[]|select(.head.ref==\"$b
 if [ -n "$n" ]; then
   gh api -X PATCH "$api/pulls/$n" -f title="$title" -F body=@"$body" --jq .html_url
 else
-  gh api -X POST "$api/pulls" -f title="$title" -F body=@"$body" -f head="$branch" -f base=main --jq .html_url
+  n=$(gh api -X POST "$api/pulls" -f title="$title" -F body=@"$body" -f head="$branch" -f base=main --jq .number)
+  # Some agents' GitHub access adds a footer with a link to the session to a new description, and a plain one to an edited one.
+  gh api -X PATCH "$api/pulls/$n" -F body=@"$body" --jq .html_url
 fi
 ```
 
@@ -1439,6 +1455,7 @@ case $1 in
     from=$(git merge-base origin/main "$head") || fail "main and this pull request share no history here: run git fetch --unshallow origin"
     echo "Commit: $head"
     echo "Read:   git diff $from $head"
+    echo "Then:   gh api '$api/pulls/$2' --jq .body   (the description)"
     gh api "$api/pulls/$2/reviews?per_page=100" --jq ".[]|$trusted" | tr -d '\r' | sed -n 's/^Commit: /Reviewed before: /p'
     [ -z "$open" ] || { echo "Blocking findings since the last clean verdict. Check that each one is settled:"; printf '%s\n' "$open" | sed 's/^/  /'; } ;;
   post)
