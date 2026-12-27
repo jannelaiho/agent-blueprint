@@ -219,6 +219,26 @@ for v in 'blocking findings' 'no blocking findings'; do
 done
 grep -v '^Settled' "$t/review.md" > "$t/copy.md"; sh tools/review-pr.sh post 2 "$t/copy.md" > /dev/null || bad "a settled finding came back"
 ! sh tools/review-pr.sh show 2 | grep 'Blocking findings since' || bad "review-pr.sh shows settled findings"
+# A clean review that didn't go through review-pr.sh can't hide earlier findings either, nor can a second one.
+post() { gh api -X POST 'repos/{owner}/{repo}/pulls/2/reviews' -f event=COMMENT -F body=@"$1" > /dev/null; }
+sed 's/^Verdict: no /Verdict: /' "$t/copy.md" > "$t/block.md"; post "$t/block.md"; post "$t/copy.md"; post "$t/copy.md"
+refuses "nobody settled" sh tools/ship-pr.sh 2
+for how in '<finding>, <how>' '<finding>, fixed' 'the greeting, still open'; do
+  (cat "$t/copy.md"; echo "Settled: the greeting, fixed"; echo "Settled: $how") > "$t/settled.md"; post "$t/settled.md"
+  refuses "nobody settled" sh tools/ship-pr.sh 2
+done
+# Only the whole verdict line counts as clean.
+sed 's/^Verdict: .*/& except a leak/' "$t/copy.md" > "$t/almost.md"; post "$t/almost.md"
+[ "$(sh tools/review-pr.sh show 2 | grep -c 'except a leak')" = 1 ] || bad "a verdict with an exception counts as clean"
+sh tools/review-pr.sh show 2 | grep -q 'Verdict: blocking findings' || bad "a clean review without a 'Settled:' line hides the earlier findings"
+refuses "earlier reviews had blocking findings" sh tools/review-pr.sh post 2 "$t/copy.md"
+(cat "$t/copy.md"; echo "Settled: the greeting, fixed in the description") > "$t/settled.md"; sh tools/review-pr.sh post 2 "$t/settled.md" > /dev/null
+! sh tools/review-pr.sh show 2 | grep 'Verdict: blocking findings' || bad "review-pr.sh shows settled findings"
+# When GitHub doesn't answer, nobody knows whether a finding is open.
+for do in 'review-pr.sh show' ship-pr.sh; do refuses "could not read the earlier reviews" env FAKE_NO_REDUCE=1 sh tools/$do 2; ! grep -q MERGED: "$t/log" || bad "$do went on without the earlier reviews"; done
+# Reviews written in the browser have CR LF line ends.
+for f in block settled; do awk '{ printf "%s\r\n", $0 }' "$t/$f.md" > "$t/crlf.md"; post "$t/crlf.md"; done
+! sh tools/review-pr.sh show 2 | grep 'Verdict: blocking findings' || bad "a review with CR LF line ends settles nothing"
 # A review that blocks and quotes a clean verdict, before or after its own, still blocks, also when it was posted by hand.
 for v in 'blocking findings\nVerdict: no blocking findings' 'no blocking findings\nVerdict: blocking findings'; do
   printf "## Independent review\nCommit: %s\nVerdict: $v\n" "$seen" > "$t/quote.md"; refuses "indent it" sh tools/review-pr.sh post 2 "$t/quote.md"
@@ -428,10 +448,12 @@ mv tools/ship-pr.sh "$t/ship"; refuses "which sets it, is not here" sh tools/set
 sed -i.bak -e '/"context": "gate"/d' -e 's/\("integration_id": 15368 }\),/\1/' tools/protect-main.json; rm tools/protect-main.json.bak
 jq . tools/protect-main.json > /dev/null; save "chore: no gate status"; git push -q origin main
 cp "$t/gh2/state.json" "$t/state"; jq '.private = true' "$t/state" > "$t/gh2/state.json"
-sh tools/setup-github.sh > "$t/log" || { cat "$t/log"; bad "a private repository on a free plan can't be set up"; }
+FAKE_READS_RULES_ONLY=1 sh tools/setup-github.sh > "$t/log" || { cat "$t/log"; bad "a private repository on a free plan can't be set up"; }
 for w in 'NOT HERE ruleset Protect main' 'NOT HERE main: pull_request' 'NOT HERE private reports' 'no setting of the owner'; do grep -q "$w" "$t/log" || bad "setup-github.sh does not say '$w' in a private repository"; done
 ! grep -q 'MISSING' "$t/log" || bad "setup-github.sh sends the owner after what the plan lacks"
 cp "$t/state" "$t/gh2/state.json"
+if FAKE_READS_RULES_ONLY=1 sh tools/setup-github.sh > "$t/log"; then bad "a login that can't make the rules counts as done"; fi
+grep -q 'MISSING  ruleset Protect main' "$t/log" && grep -q '/settings/rules' "$t/log" || bad "setup-github.sh does not send the owner to the rules of a public repository"
 sh tools/setup-github.sh > "$t/log" || { cat "$t/log"; bad "setup-github.sh without gate"; }
 mv tools/ship-pr.sh "$t/ship"; sh tools/setup-github.sh > "$t/log" || bad "a project with its own merge tool can't be set up"; mv "$t/ship" tools/ship-pr.sh
 ! grep 'ruleset $' "$t/log" || bad "setup-github.sh reads the tag rules before they are there"
