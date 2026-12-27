@@ -6,7 +6,7 @@
 
 *From a test run on GitHub.*
 
-You answer up to three questions, look over a summary and press Start. Agents then plan the work, write the code, test it and review it, and come to you with the decisions that are yours.
+You answer up to three questions, look over a summary and press Start. Agents then plan the work, write the code and test it, have another agent review it, and come to you with the decisions that are yours.
 
 It is free and open source, and made for Claude Code and GitHub.
 
@@ -14,12 +14,12 @@ It is free and open source, and made for Claude Code and GitHub.
 
 **Use it** when you have an idea that you want to keep using and improving, and you would rather make decisions than review code. You don't need to have run a software project before.
 
-**Skip it** for quick experiments and throwaway scripts. Even a small change gets a written task, a pull request and checks. That takes longer, and uses more of your Claude plan, than asking Claude Code directly.
+**Skip it** for quick experiments and throwaway scripts. Even a small change gets a written task, a pull request (a proposed change on GitHub) and automatic checks. That takes longer, and uses more of your Claude plan, than asking Claude Code directly.
 
 **What it adds to plain Claude Code:**
 
 - **A second pair of eyes.** An agent that didn't write the code reviews it, and tries to find what is wrong.
-- **A script that says no.** The agents merge with a script that refuses code until the review, the tests and the checks have passed.
+- **A script that says no.** Changes go into the project through a script that refuses code until the review, the tests and the checks have passed.
 - **Your say on what matters.** The rules tell the agents to ask you before anything that costs money, reaches other people or can't be undone.
 - **Notes for the next session.** The goal, the decisions and the rules are kept in the project, so a new agent can carry on where the last one stopped.
 
