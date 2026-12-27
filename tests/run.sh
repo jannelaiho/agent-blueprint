@@ -174,6 +174,10 @@ for v in 'blocking findings' 'no blocking findings'; do
     sh tools/review-pr.sh show 2 > "$t/log"; [ "$(grep -c 'Verdict: blocking findings' "$t/log")" = 2 ] && grep -q 'a second finding' "$t/log" && [ "$(grep -c '^Commit: ' "$t/log")" = 1 ] || bad "review-pr.sh does not show all earlier findings"
     cp "$t/review.md" "$t/copy.md"; echo "Settled: <finding>, <how>" >> "$t/copy.md"
     refuses "earlier reviews had blocking findings" sh tools/review-pr.sh post 2 "$t/copy.md"
+    for how in '' 'the greeting, still open'; do
+      cp "$t/review.md" "$t/copy.md"; echo "Settled: $how" >> "$t/copy.md"
+      refuses "earlier reviews had blocking findings" sh tools/review-pr.sh post 2 "$t/copy.md"
+    done
     echo "Settled: the greeting, fixed in the description" >> "$t/review.md" ;; esac
   sh tools/review-pr.sh post 2 "$t/review.md" > /dev/null
   [ "$v" != 'blocking findings' ] || { echo "a second finding" >> "$t/review.md"; sh tools/review-pr.sh post 2 "$t/review.md" > /dev/null; }
@@ -181,6 +185,12 @@ for v in 'blocking findings' 'no blocking findings'; do
 done
 grep -v '^Settled' "$t/review.md" > "$t/copy.md"; sh tools/review-pr.sh post 2 "$t/copy.md" > /dev/null || bad "a settled finding came back"
 ! sh tools/review-pr.sh show 2 | grep 'Blocking findings since' || bad "review-pr.sh shows settled findings"
+# A review that blocks and quotes a clean verdict further down still blocks.
+printf '## Independent review\nVerdict: blocking findings\nCommit: %s\nThe script looks for this line:\nVerdict: no blocking findings\n' "$seen" > "$t/quote.md"
+sh tools/review-pr.sh post 2 "$t/quote.md" > /dev/null; refuses "fix the findings" sh tools/ship-pr.sh 2
+sh tools/review-pr.sh show 2 | grep -q 'Blocking findings since' || bad "a quoted verdict hides a blocking review"
+refuses "earlier reviews had blocking findings" sh tools/review-pr.sh post 2 "$t/copy.md"
+sh tools/review-pr.sh post 2 "$t/review.md" > /dev/null
 sh tools/test-pr.sh 2 > /dev/null
 sh tools/ship-pr.sh 2 > "$t/log" 2>&1 || { cat "$t/log"; bad ship-pr.sh; }
 grep -q 'MAIN IS GREEN' "$t/log" || bad "no green main"
@@ -409,6 +419,8 @@ sh tools/ship-pr.sh "$n" --owner-ok "$seen" > "$t/log" 2>&1 || { cat "$t/log"; b
 branch chore/tool; echo '# more' >> tools/claim.sh; save "chore: tool"; n=$(change "chore: tool")
 refuses "needs an independent review" sh tools/ship-pr.sh "$n"; pass "$n"
 sh tools/ship-pr.sh "$n" > "$t/log" 2>&1 || { cat "$t/log"; bad "the review should be enough for tools"; }
+branch chore/wide; sed -i.bak "s/^docs=.*/docs='.'/" tools/lib.sh; rm tools/lib.sh.bak; save "chore: wide"; n=$(change "chore: wide")
+refuses "needs an independent review" sh tools/ship-pr.sh "$n"; git checkout -q --detach origin/main
 branch docs/agents; mkdir -p .github; echo rules > .github/copilot-instructions.md; save "docs: agents"; n=$(change "docs: agents")
 refuses "needs an independent review" sh tools/ship-pr.sh "$n"
 branch feat/outside; echo out > out; save "feat: outside"; n=$(change "feat: outside"); pass "$n"

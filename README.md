@@ -4,6 +4,16 @@ How to run a software project where one person sets the direction and AI agents 
 
 Everything is in one file: [agent-blueprint.md](agent-blueprint.md). Tool names assume Claude and GitHub.
 
+## Before you start
+
+The prompts below have your agent fetch the newest blueprint and follow it, so read [agent-blueprint.md](agent-blueprint.md) first if you want to know exactly what it says. With your logins, the agent then:
+
+- creates a **public** repository, unless you say in your first message that it should be private
+- opens issues and pull requests, posts reviews and merges its own work after a review by another agent
+- protects the main branch and switches on GitHub's blocking of secrets
+
+It asks you before anything that costs money, reaches other people, publishes a release or can't be undone. Those are written rules, and an agent can still get one wrong, so give it only the access it needs. You need git 2.38 or newer and GitHub's `gh`, logged in.
+
 ## Start a new project
 
 Paste this to your agent and say what you want to build:
@@ -45,6 +55,8 @@ Read the file itself, from a clone or the raw file. Web tools often return a sum
 ## Change the blueprint
 
 Edit `agent-blueprint.md`. The scripts live inside it, each under a line that names its path, so there is no second copy to keep in step. Raise the version, run `sh tests/run.sh` (needs git, jq, Python with PyYAML) and open a pull request with the scripts themselves (`sh tests/own.sh`). [CLAUDE.md](CLAUDE.md) has the rules.
+
+Found a security fault? See [SECURITY.md](.github/SECURITY.md). Outside changes: [CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
 ## Licence
 
