@@ -4,7 +4,7 @@
 
 **Newest version:** <https://github.com/jannelaiho/agent-blueprint>. MIT licence, at the end of this file.
 
-Version 2.21 asks the owner, once the first release is live and works, whether later releases should be automatic. Until they choose that, they publish each one, and the setup wizard asks nothing new. If they choose it, automatic releases still start only when the list in part 4.7 is met. A running project takes this in with part 3.9. If it publishes by hand and has a release, ask its owner after the next one, unless `docs/project.md` says that the owner has chosen. A line from before 2.21 that says only that the owner publishes is the old default, not a choice. What older versions brought is in part 9.
+Version 2.21 asks the owner, once the first release is live and works, whether later releases should be automatic. Until they choose that, they publish each one, and the setup wizard asks nothing new. If they choose it, automatic releases still start only when the list in part 4.7 is met. A running project takes this in with part 3.9. If it publishes by hand and has a release, write in `docs/project.md` that the owner is asked after the next one, unless it says that they have chosen. A line from before 2.21 that says only that the owner publishes is the old default, not a choice. What older versions brought is in part 9.
 
 How to run a software project where one person sets the direction and AI agents do the building, testing, reviewing and shipping. It fits any codebase. Replace everything in `<angle brackets>` and drop what you don't need.
 
@@ -81,7 +81,7 @@ If the owner doesn't answer, park the task: label its issue `waiting-for-owner`,
 | **2. Plan** | Technology, a trial of the riskiest part, the first issues | The first version is a list of small issues in order | 3.4 |
 | **3. Setup** | Repository, rules, checks, protection | A small change has gone through the whole flow | 3.2, 3.5, 3.6, stage 1 |
 | **4. First version** | Issues are built one by one | The first version's list is empty and the product was tried as a user would | 4.1 to 4.6 |
-| **5. First release** | The owner publishes, agents check that it is live | It is live, going back has been tried, and the owner was asked how later ones go out | 4.7 |
+| **5. First release** | The owner publishes, agents check that it is live | It is live, going back has been tried, and the question about later ones was asked or doesn't apply | 4.7 |
 | **6. Growing** | Feedback becomes issues. More agents, previews, automatic releases | Never: this is the normal state | Stages 2 to 4 |
 | **7. Maintained** | Errors, updates and backups are looked after, with little new work | The weekly routine is quiet | 3.8 |
 | **8. Ended** | The product is closed in an orderly way | Users were told, data is handled, nothing costs money | 3.8 |
@@ -159,7 +159,7 @@ Set up the project in this order:
 7. Build the first version issue by issue, then prepare the first release as in part 4.7.
 8. Go on without a new prompt. From the first usable version, try the real product each working
    day with changes (template 7.10) and tell me the state as in part 4.12. Once the first release
-   is live and works, ask me whether later ones should be automatic, as in part 4.7. Then
+   is live and works, ask me whether later ones should be automatic, as part 4.7 says. Then
    turn feedback into issues, add a stage of part 3.7 when you feel the problem it solves, and
    follow part 3.8 when little is built.
 ```
@@ -196,7 +196,7 @@ Without a question tool, write numbered lists that can be answered in one line, 
 | Main devices | Those that fit the product |
 | We know it works when | Something to see or count, in one line |
 | What GitHub guards | Public: `main` is protected, and pushes with known secrets are blocked. Private: name what this plan lacks (part 3.5), and that the scripts and agents alone take care of it |
-| Releases and costs | The owner publishes each release. Once the first one works, they are asked whether later ones should be automatic. Nothing costs money without a yes |
+| Releases and costs | The owner publishes each release. Once the first one works, they are asked whether later ones should be automatic (not in YOLO). Nothing costs money without a yes |
 
 End the list with what the owner may be asked during the setup: any fact about their own situation that the product depends on, a look to pick from two or three sketches if there is something to see, and one list of GitHub settings that only they can switch on. Everything else goes on without them, unless something unexpected comes up.
 
@@ -559,13 +559,13 @@ A release is a numbered version of `main` that users get.
 3. `deploy.yml` builds that version, backs up, applies data changes, deploys, and checks the live version. A failure files one urgent issue.
 4. An agent uses the live version as a user would, then tells the owner that it is live.
 
-**Ask how later ones go out.** When the first release is live and an agent has used it, ask the owner once, as a choice with a notification: "Should later releases be automatic?" Give the link to the live version, and these options:
+**Ask how later ones go out.** When the first release is live and an agent has used it (or the next one, if `docs/project.md` says so), ask the owner once, as a choice with a notification: "Should later releases be automatic?" Give the link to the live version, and these options:
 
 1. **You publish each one** (recommended): nothing changes. Agents prepare each release, and you press Publish.
 2. **Automatic, and agents may go back alone:** each finished change goes live by itself once the checks pass. If the live check fails, agents put the last good version back without waiting for you.
 3. **Automatic, but ask before going back:** the same, but a broken version stays live until you answer.
 
-Say with options 2 and 3 that automatic releases start later, without another question, once a few things are done, and name those that are missing from the list below. Leave out what can't work: a library or a store app can't be put back, and without `deploy.yml` nothing goes live by itself. If only the first option is left, don't ask.
+Say with options 2 and 3 that automatic releases start later, without another question, once a few things are done, and name those that are missing from the list below. Leave out what can't work. Where a published version can't be put back, as with a library or a store app, offer one automatic option instead of two and say so in it. Going back then drops off the list below. Where `deploy.yml` can't run, don't ask, and write why in `docs/project.md`.
 
 Write the answer in `docs/project.md`, on the line about releases. No answer means that the owner publishes. Note there that they were asked, and don't ask again. After "You publish each one", don't ask again either. Tell them that they can say so whenever they want automatic ones. Don't ask in the YOLO way of working (part 3.10), because each release there waits for a review. Ask after the next release if the project leaves YOLO.
 
@@ -580,7 +580,7 @@ After the first release, publish a second small one and go back to the first, on
 
 After the choice, make an issue of what is still missing. Until the list is met, the owner publishes, and agents go back only after the owner's yes. Then switch them on:
 
-1. Let the owner publish what is already merged, so that nothing they haven't seen goes live at the moment of the switch.
+1. Let the owner publish what is already merged, so that nothing they haven't seen goes live at the moment of the switch. Just before you merge step 2, look again: if a change for users was merged since, repeat this step first.
 2. Copy `release.yml` alone, with the command in part 8 and `one=.github/workflows/release.yml`. Change the line in `docs/project.md` in the same pull request, and send it through the normal flow. The owner's choice is also their yes to this one pull request, for `ship-pr.sh` too, as long as `release.yml` is the blueprint's own and nothing else in the tools or CI changes. Other changes there, such as a new check in CI, need their own yes as always (part 4.6).
 3. Tell the owner when it is on, and how to pause it (below).
 
@@ -779,7 +779,7 @@ Fill in every line. The answers and defaults of the setup wizard (part 3.2) come
   and CI: <the owner gives a yes | the independent review is enough>.
 - **Releases:** <the owner publishes drafts that agents prepare | automatic after the checks on main | the owner
   publishes until this is done, then automatic: what is missing>. The owner <has chosen this | was asked and didn't
-  answer | is asked after the first release>.
+  answer | is asked after the <first | next> release | isn't asked, because of this: reason>.
   Going back a version: <only with the owner's yes | agents may do it when releases are automatic and the live check fails>.
 - **Reviews:** one independent review, and two for <risky areas>.
 - **Models:** <strongest> for design, hard faults and reviews, <cheaper> for searches and simple edits.

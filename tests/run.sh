@@ -52,7 +52,7 @@ ok "a new project begins with the setup wizard"
 part33=$(sed -n '/^### 3.3 /,/^### 3.4 /p' docs/blueprint.md)
 part47=$(sed -n '/^### 4.7 /,/^### 4.8 /p' docs/blueprint.md)
 for part in "$part32" "$part33"; do
-  printf '%s\n' "$part" | sed -n '/^```text/,/^```$/p' | tr '\n' ' ' | tr -s ' ' | grep -qF 'ask me whether later ones should be automatic, as in part 4.7' || bad "a prompt does not ask about automatic releases"
+  printf '%s\n' "$part" | sed -n '/^```text/,/^```$/p' | tr '\n' ' ' | tr -s ' ' | grep -qF 'ask me whether later ones should be automatic, as' || bad "a prompt does not ask about automatic releases"
 done
 for w in 'Should later releases be automatic?' '**You publish each one** (recommended)' 'No answer means that the owner publishes.' "The owner's choice is not enough to switch them on."; do
   printf '%s\n' "$part47" | grep -qF -e "$w" || bad "part 4.7 lacks '$w'"
