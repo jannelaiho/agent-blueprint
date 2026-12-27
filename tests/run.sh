@@ -204,6 +204,11 @@ grep -v '^Settled' "$t/review.md" > "$t/copy.md"; sh tools/review-pr.sh post 2 "
 post() { gh api -X POST 'repos/{owner}/{repo}/pulls/2/reviews' -f event=COMMENT -F body=@"$1" > /dev/null; }
 review 2 'blocking findings' "$seen" > /dev/null; post "$t/copy.md"; post "$t/copy.md"
 refuses "nobody settled" sh tools/ship-pr.sh 2
+(cat "$t/copy.md"; echo "Settled: <finding>, <how>") > "$t/settled.md"; post "$t/settled.md"
+refuses "nobody settled" sh tools/ship-pr.sh 2
+# Only the whole verdict line counts as clean.
+sed 's/^Verdict: .*/& except a leak/' "$t/copy.md" > "$t/almost.md"; post "$t/almost.md"
+[ "$(sh tools/review-pr.sh show 2 | grep -c 'except a leak')" = 1 ] || bad "a verdict with an exception counts as clean"
 sh tools/review-pr.sh show 2 | grep -q 'Verdict: blocking findings' || bad "a clean review without a 'Settled:' line hides the earlier findings"
 refuses "earlier reviews had blocking findings" sh tools/review-pr.sh post 2 "$t/copy.md"
 (cat "$t/copy.md"; echo "Settled: the greeting, fixed in the description") > "$t/settled.md"; sh tools/review-pr.sh post 2 "$t/settled.md" > /dev/null
