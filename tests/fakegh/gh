@@ -242,6 +242,7 @@ def main():
         elif x in('--paginate','--silent'): i+=1
         else: path=x;i+=1
     m=m or('POST' if f else 'GET')
+    if os.environ.get('FAKE_NO_REDUCE') and 'reduce' in (jq or ''): die(502,'Bad Gateway')
     sync(); out=api(m,path,f); save()
     if out is None: return
     if jq: sys.exit(subprocess.run(['jq','-r',jq],input=json.dumps(out),text=True).returncode)
