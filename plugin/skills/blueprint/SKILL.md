@@ -13,8 +13,8 @@ these copies. Wherever the blueprint tells you to clone its repository or to use
    - A repository just made from the blueprint's own template, which still has `apply.sh` and `agent-blueprint.md` in its
      top folder: part 3.2, with that repository's own files.
    - A project with `docs/blueprint.md` where the goal in `docs/project.md` is still a `<placeholder>`: the setup was never
-     finished. Go on with the prompt of part 3.2 from the first step that isn't done, or of 3.3 if the project is older
-     than that.
+     finished. Go on with the prompt of part 3.2 from the first step that isn't done, or of 3.3 if the project
+     had already started when it got the blueprint.
    - A project whose `docs/blueprint.md` is version 2 or later: part 3.9.
    - Any other project that has already started: part 3.3.
 
@@ -29,7 +29,8 @@ these copies. Wherever the blueprint tells you to clone its repository or to use
 5. For part 3.9, compare the versions before you file an issue:
    - This copy is newer: go on.
    - Both are the same: there is nothing to take in. Run `sh tools/doctor.sh` in the project, which only reads, and offer to
-     mend what it finds missing. Then say what step 4 says, not that the project is up to date, and stop.
+     mend what it finds missing. If that script is missing and `docs/blueprint-skip` doesn't name it, the files were never
+     copied: follow part 3.3 instead. Otherwise say what step 4 says, not that the project is up to date, and stop.
    - This copy is older than the project's: stop, and say what step 4 says.
 
 Ask the user every question as a choice they can pick, with your recommendation and room for their own answer, and

@@ -6,7 +6,7 @@ It has one skill, `blueprint`. It looks at the folder you are in and then does o
 
 - starts a new project, when you say what you want to build
 - brings in a project that has already started
-- updates a project that already uses version 2 or later
+- updates a project that already uses version 2 or later of the blueprint
 
 Install it in Claude Code:
 
@@ -22,6 +22,6 @@ The plugin holds the whole blueprint, `agent-blueprint.md`, and its script `appl
 
 You get a newer blueprint when you update the plugin: `claude plugin update agent-blueprint@jannelaiho`.
 
-It needs git, and for the work on GitHub the `gh` command, logged in. The plugin sends nothing anywhere else.
+It needs git 2.38 or newer, and for the work on GitHub the `gh` command, logged in. The plugin sends nothing anywhere else.
 
 MIT licence.

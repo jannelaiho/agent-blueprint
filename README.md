@@ -30,9 +30,9 @@ Then run it in the folder of your project:
 /agent-blueprint:blueprint <what you want to build>
 ```
 
-It starts a new project. In a project that has already started, leave the text out: it then brings that project in, or updates it if it already uses version 2 or later.
+It starts a new project. In a project that has already started, leave the text out: it then brings that project in, or updates it if it already uses version 2 or later of the blueprint.
 
-In Codex, Cursor and other agents, `npx skills add -g jannelaiho/agent-blueprint` installs the same skill for all your projects, under the name `blueprint`. Without `-g` it adds files to the project you are in, and `sh apply.sh here` below then refuses to run.
+In Codex, Cursor and other agents, `npx skills add -g jannelaiho/agent-blueprint` installs the same skill for all your projects, under the name `blueprint`. Keep the `-g`: without it, the skill's files land in the project you are in.
 
 The skill holds its own copy of the blueprint. For a newer one, run `claude plugin update agent-blueprint@jannelaiho`, or `npx skills update -g blueprint`. You can also use the prompts below, with nothing to install. They always fetch the newest one.
 
