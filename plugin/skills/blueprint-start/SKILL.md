@@ -11,7 +11,7 @@ build. If they wrote nothing, ask that first.
 2. Read `agent-blueprint.md` there in full, in parts if it doesn't fit in one read, and not a summary of it.
 3. Follow the prompt in its part 3.2 as if the user had written it here, with what they want to build in its first line.
    You already have the clone it asks for. If the working folder already holds a project of its own, ask whether they
-   want part 3.3 instead, which brings in a project that has started.
+   mean that one. If so, follow part 3.9 when its `docs/blueprint.md` is version 2 or later, otherwise part 3.3.
 
 Ask the user every question as a choice they can pick, with your recommendation and room for their own answer, and
 notify them at once when you need them.

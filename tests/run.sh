@@ -49,6 +49,10 @@ skill() { # name, part, how the heading of that part begins, the words that send
 skill blueprint-start 3.2 "Prompt for a new project" "ollow the prompt in its part"
 skill blueprint-adopt 3.3 "Prompt for a project that already started" "ollow the prompt in its part"
 skill blueprint-update 3.9 "Update to the newest blueprint" "^3. Follow part"
+leads() { tr '\n' ' ' < "$root/plugin/skills/$1/SKILL.md" | tr -s ' ' | grep -qF "$2" || bad "$1 does not say '$2'"; }
+leads blueprint-start 'follow part 3.9 when its `docs/blueprint.md` is version 2 or later, otherwise part 3.3'
+leads blueprint-adopt 'it already uses the blueprint: follow part 3.9'
+leads blueprint-update 'follow part 3.3 of the blueprint below instead of part 3.9'
 [ "$(ls "$root/plugin/skills" | wc -l)" -eq 3 ] || bad "a skill is not tested"
 ok "the plugin leads to the right parts"
 
