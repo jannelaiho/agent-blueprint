@@ -15,7 +15,7 @@ You answer up to three questions, look over a summary and press Start. Agents th
 
 *From a test run on GitHub.*
 
-It is free and open source, and made for Claude Code and GitHub.
+It is free and open source, and made for Claude Code and GitHub. It is also set up for [Codex](#use-it-in-codex), where it has been tried less.
 
 ## Is it for you?
 
@@ -84,13 +84,33 @@ The prompts below have your agent fetch the newest blueprint and follow it. The 
 
 It asks you before anything that costs money, reaches other people or can't be undone, and before each release. Once the first release works, it asks whether later ones should go out by themselves. Those are written rules, and an agent can still get one wrong, so give it only the access it needs.
 
+## Use it in Codex
+
+1. Install the plugin from a terminal:
+
+   ```text
+   codex plugin marketplace add jannelaiho/agent-blueprint
+   codex plugin add agent-blueprint@jannelaiho
+   ```
+
+2. Run `codex` in an empty folder, or in your project's folder, and say what you want:
+
+   ```text
+   $agent-blueprint:blueprint A web page that splits a restaurant bill between friends
+   ```
+
+3. Once the agent has set up the files, it asks you to start a new session in that folder, trust the folder and approve one hook. Until you do, Codex skips the project's rules, its reviewer and the protection of secret files.
+
+Codex works in a sandbox, so it asks you, or its automatic reviewer, before commits and anything on GitHub. The parts have been tried in Codex, but no whole project has been built with it yet. If something goes wrong, [open an issue](https://github.com/jannelaiho/agent-blueprint/issues).
+
 ## Other ways to install it
 
 - **Claude Code before version 2.1.275** takes two commands: `/plugin marketplace add jannelaiho/agent-blueprint`, then `/plugin install agent-blueprint@jannelaiho`.
-- **Codex, Cursor and other agents:** `npx skills add -g jannelaiho/agent-blueprint` installs the same skill for all your projects, under the name `blueprint`. Keep the `-g`: without it, the skill's files land in the project you are in.
+- **Codex:** see [Use it in Codex](#use-it-in-codex).
+- **Cursor and other agents:** `npx skills add -g jannelaiho/agent-blueprint` installs the same skill for all your projects, under the name `blueprint`. Keep the `-g`: without it, the skill's files land in the project you are in.
 - **Nothing to install:** paste one of the prompts below. They always fetch the newest blueprint.
 
-The skill holds its own copy of the blueprint. For a newer one, run `claude plugin update agent-blueprint@jannelaiho`, or `npx skills update -g blueprint`.
+The skill holds its own copy of the blueprint. For a newer one, run `claude plugin update agent-blueprint@jannelaiho`. In Codex, run `codex plugin marketplace upgrade jannelaiho`. With `npx skills`, run `npx skills update -g blueprint`.
 
 ## Start a new project with a prompt
 

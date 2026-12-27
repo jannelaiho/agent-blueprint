@@ -1,10 +1,10 @@
 # Agent blueprint
 
-**Version 2.22 (2026-12-27)**
+**Version 2.23 (2026-12-27)**
 
 **Newest version:** <https://github.com/jannelaiho/agent-blueprint>. MIT licence, at the end of this file.
 
-Version 2.22 makes reviews cheaper and shortens the wait for them. **One reviewer to the end:** the agent that found a fault also looks at the fix, continued and not started anew. **A fixed reviewer:** `.claude/agents/reviewer.md` holds its brief, tools, model and thinking level. A cheaper model reviews only simple changes, and part 4.5 says which those are. **No waiting:** the review starts while CI runs. Part 4.14 on cost follows today's prices. A running project takes this in with part 3.9 and merges the new steps 4 and 5 (in light only 4) into its `CLAUDE.md`. `model` in the reviewer's file must be the one that its `docs/project.md` names for reviews. If it has a `reviewer` agent of its own, it compares the two. What older versions brought is in part 9.
+Version 2.23 makes the blueprint work in Codex too. **The reviewer:** `.codex/agents/reviewer.toml` starts it there with the same brief. **File protection:** `.codex/hooks.json` runs the hook that guards secrets and lock files, and the hook now understands Codex's patches. If the project added its own lines to `.claude/hooks/protect-files.sh`, move them into the `case` inside the loop: after the loop they block nothing. **The merge gate:** changes to `.codex/` and `.agents/` need the owner's yes like those to `.claude/`, and `AGENTS.override.md`, which replaces the rules in Codex, needs a review. **Part 4.15** says what is different there, and part 4.12 how Codex notifies the owner. A running project takes this in with part 3.9. If `docs/blueprint-skip` names `.claude`, add `.codex`, unless the project's own hook and reviewer are to work in Codex too. If anyone uses Codex, follow part 4.15 once. What older versions brought is in part 9.
 
 How to run a software project where one person sets the direction and AI agents do the building, testing, reviewing and shipping. It fits any codebase. Replace everything in `<angle brackets>` and drop what you don't need.
 
@@ -12,7 +12,7 @@ How to run a software project where one person sets the direction and AI agents 
 
 **Agents read only what the prompt names,** because whatever is read is paid for again in every later call. One part: `sed -n '/^### 3.10/,/^## 4/p' agent-blueprint.md`. Part 8 is the longest one and holds the scripts, which `apply.sh` copies.
 
-**Where it comes from:** three weeks of running one project this way, with well over a thousand merged pull requests. Numbers in this file were measured there, so read them as one project's experience and not as targets. Tool names assume Claude and GitHub, but the ideas carry over.
+**Where it comes from:** three weeks of running one project this way, with well over a thousand merged pull requests. Numbers in this file were measured there, so read them as one project's experience and not as targets. Tool names assume Claude and GitHub. Part 4.15 says what is different in Codex.
 
 **How to use it**
 
@@ -100,11 +100,13 @@ Before you do anything else, get the agent blueprint: run
 parts 1, 2, 3.2, 3.4 and 3.10 of agent-blueprint.md there, not a web tool's summary of it. Only if you
 can't reach it, use the file I attached. Once I have confirmed the summary, read the parts that 3.10
 lists for the way of working I chose. Never read part 8 through: apply.sh copies its scripts.
+If you are Codex, read part 4.15 too, now.
 
 These rules apply from your first message:
 - Every question to me is a choice I can pick: two to four options, what each one leads to, your
   recommendation first, and always room to write my own answer. Use your question tool with
-  buttons if you have one (in Claude Code, AskUserQuestion). If not, write a numbered list that
+  buttons if you have one (AskUserQuestion in Claude Code, request_user_input_async in Codex). If
+  not, write a numbered list that
   ends with "Other: write your own". Never ask in running text, not even a small yes or no.
 - Ask only what you can't find out or safely decide yourself, at most four questions at once, the
   most important first. When mostly sure, take the option you recommend and tell me afterwards.
@@ -147,7 +149,7 @@ Set up the project in this order. For light and YOLO, part 3.10 says what is dif
    runs it on the first commit too. "slow" may call the same until there are slow tests. Start the shared memory (part 4.13): an index, and a first note with
    what you learned so far, in your private project memory. If you have none, docs/notes/README.md
    is the index, and only what anyone may read goes there. Leave no placeholder behind, except in the
-   pull request template, in .claude/agents/reviewer.md, where only the model may change, and in the production commands (build, migrate, deploy, live, backup and
+   pull request template, in .claude/agents/reviewer.md, where only the model may change (leave .codex/ as it is), and in the production commands (build, migrate, deploy, live, backup and
    errors), which wait for the first release. Run "sh tools/project.sh check" and see it pass.
 4. Set the commit author from the summary, not your machine's default. Make one first commit on main, see with
    "git log --format='%an %ae %cn %ce'" that the author and committer are right, create
@@ -225,12 +227,14 @@ with the newest one. Before you do anything else, get it: run
 "git clone --depth 1 https://github.com/jannelaiho/agent-blueprint" in a temporary folder. Read
 parts 1, 2, 3.3, 3.5 to 3.7, 4.1, 4.4 to 4.6, 4.12, 4.13 and 7.6 of agent-blueprint.md there, not a web
 tool's summary of it, and another part when a step names it. Never read part 8 through: apply.sh
-copies its scripts. Only if you can't reach it, use the file I attached.
+copies its scripts. Only if you can't reach it, use the file I attached. If you are Codex, read
+part 4.15 too, now.
 
 These rules apply from your first message:
 - Every question to me is a choice I can pick: two to four options, what each one leads to, your
   recommendation first, and always room to write my own answer. Use your question tool with
-  buttons if you have one (in Claude Code, AskUserQuestion). If not, write a numbered list that
+  buttons if you have one (AskUserQuestion in Claude Code, request_user_input_async in Codex). If
+  not, write a numbered list that
   ends with "Other: write your own". Never ask in running text, not even a small yes or no.
 - Ask only what you can't find out or safely decide yourself, at most four questions at once, the
   most important first. When mostly sure, take the option you recommend and tell me afterwards.
@@ -426,7 +430,7 @@ new=$(mktemp -d) && git clone -q --depth 1 https://github.com/jannelaiho/agent-b
 1. The script compares the saved version, the newest one and the project's own files. It takes in what is new and keeps what the project changed. It never edits a ruleset on GitHub, never commits, and never adds the files for releases or of stages 2 and 3 unasked (`apply.sh release` and `apply.sh 2` do). A project that already has the files for releases does get new ones that belong to them.
 2. Merge each `.new` file it names into the project's own one, then delete it. Look at `git diff`: a merge without a conflict can still be wrong. The project's decisions win over the blueprint. Then read the top of the new blueprint and its part 9 down to the version you came from, and do what they ask of a running project.
 3. If `tools/setup-github.sh` changed, run it again on `main` after the merge. If the check names or protection rules changed, `setup-github.sh` won't change a ruleset that already exists. Compare it with `tools/protect-main.json`, and ask the owner before loosening anything.
-4. Run `sh tools/doctor.sh` and `sh tools/project.sh check`, and send the update through the normal flow in a pull request of its own. If it changes `tools/`, `.claude/` or `.github/`, the owner gives a yes, unless they have left such changes to the review (part 4.6).
+4. Run `sh tools/doctor.sh` and `sh tools/project.sh check`, and send the update through the normal flow in a pull request of its own. If it changes `tools/`, `.claude/`, `.codex/`, `.agents/` or `.github/`, the owner gives a yes, unless they have left such changes to the review (part 4.6).
 5. After the merge, every open branch merges the newest `main` before its next step. Until then it runs the old scripts, and their records may not count.
 6. Tell the owner in a few lines what is new for them.
 
@@ -473,7 +477,7 @@ Work on one change at a time. Two agents that build at once need the claims of t
 
 **The review before a release in YOLO.** `release.sh` refuses to release code that went in without a review, so do this first, also before a draft:
 
-1. An agent that wrote none of the code (in Claude Code, `reviewer`, never as a simple review) runs `sh tools/review-release.sh show`. It names the commit and prints how to read everything since the last release.
+1. An agent that wrote none of the code (`reviewer`, never as a simple review) runs `sh tools/review-release.sh show`. It names the commit and prints how to read everything since the last release.
 2. It reviews that as in part 4.5, with the owner's case, and posts the verdict in the form of template 7.6: `sh tools/review-release.sh post <file>`. It lands in an issue made for that release.
 3. Fix blocking findings as normal changes. The same reviewer, continued and not started anew, then looks at what is new and posts a new verdict with a `Settled:` line for each, as in template 7.6. When it is clean, run `release.sh`.
 
@@ -580,10 +584,10 @@ sh tools/ship-pr.sh 13
 - **Would it work in the owner's real situation?** The reviewer takes the facts in `docs/project.md`, follows one such case through the change, and says what happens. A rule that rests on a fact nobody checked with the owner is a finding.
 - **Each round of fixes can make a rule stricter until it does nothing.** After safety fixes, check again that the product still does its job.
 - No findings about style. A formatter does that.
-- **Who reviews.** In Claude Code, start the agent `reviewer` with the number of the pull request and nothing about what to find. `.claude/agents/reviewer.md` (template 7.6) gives it the brief, only the tools it needs, a strong model and a fixed thinking level. In another tool, or if that agent isn't offered, give a fresh agent the file as its brief, on the strongest model.
-- **A simple review may use a cheaper model** (in Claude Code, start `reviewer` with the model `sonnet`), and the task then says "This is a simple review". A change is simple only if all of this holds: it is not risky (see the next line), it touches none of the agents' rules, tools or CI, it adds or changes no rule, limit or calculation, and it has fewer than about 100 changed lines, tests left out. Examples are a wording, a colour, or an obvious fix in one place. When in doubt, it is not simple. The reviewer checks this first. If it doesn't hold, it posts nothing and says so, and the strong model reviews.
+- **Who reviews.** In Claude Code and Codex, start the agent `reviewer` (part 4.15 says how in Codex) with the number of the pull request and nothing about what to find. `.claude/agents/reviewer.md` (template 7.6) gives it the brief, only the tools it needs, a strong model and a fixed thinking level. In another tool, or if that agent isn't offered, give a fresh agent the file as its brief, on the strongest model.
+- **A simple review may use a cheaper model** (in Claude Code, start `reviewer` with the model `sonnet`; in Codex, name a cheaper one that `list_agent_models` shows), and the task then says "This is a simple review". A change is simple only if all of this holds: it is not risky (see the next line), it touches none of the agents' rules, tools or CI, it adds or changes no rule, limit or calculation, and it has fewer than about 100 changed lines, tests left out. Examples are a wording, a colour, or an obvious fix in one place. When in doubt, it is not simple. The reviewer checks this first. If it doesn't hold, it posts nothing and says so, and the strong model reviews.
 - One review is normal. A risky change (security, saved data, payments, how versions talk to each other, CI and release tools) gets two. **Start both at the same moment,** on the same commit, each a fresh agent in its own copy that doesn't know what the other found. Wait for both verdicts, also when the first is clean: the merge script can't know that a second one is on its way.
-- **After fixes one verdict is enough,** on what changed. The reviewer who found the fault gives it. **Continue that same agent** instead of starting a new one, because it has read the change already (in Claude Code, `SendMessage` to the id it returned, so keep that id): "Fixed in <commit>: look at what changed, and post a new verdict." Start a new one only if it is gone or your tool can't continue it, or if the fixes made a simple change into one that isn't. If both found some, one of them may confirm the fixes for both. Collect all fixes before you ask again: in a small project that we measured, three reviewers used 30% of all tokens and almost half of the cost.
+- **After fixes one verdict is enough,** on what changed. The reviewer who found the fault gives it. **Continue that same agent** instead of starting a new one, because it has read the change already (in Claude Code, `SendMessage` to the id it returned, so keep that id; in Codex, `followup_task` to its task name): "Fixed in <commit>: look at what changed, and post a new verdict." Start a new one only if it is gone or your tool can't continue it, or if the fixes made a simple change into one that isn't. If both found some, one of them may confirm the fixes for both. Collect all fixes before you ask again: in a small project that we measured, three reviewers used 30% of all tokens and almost half of the cost.
 - Changes to documents alone need green CI but no review. A document is a Markdown file under `docs/` or in the top folder. Anything else under `docs/`, such as a site or a script, is code, and so is Markdown elsewhere, such as a prompt. The pattern is `docs` in `tools/lib.sh`. Documents get no slow tests either, unless a line in `tools/affected-tests.map` names some. Changes to the agents' own rules do need a review.
 - A reviewer that can post does so itself with `review-pr.sh post`. A reviewer without access hands its file over, and it is posted unchanged.
 - **The review runs while CI does.** If CI fails first, don't push a fix yet: the script refuses a verdict on an older commit. Wait for the verdict, fix everything together, and let the same reviewer look at what changed.
@@ -603,7 +607,7 @@ sh tools/ship-pr.sh 13
 4. A record shows that the slow tests passed on this change.
 5. The branch contains the newest `main`, and every required check passed on exactly that commit.
 6. `main` itself is not broken, unless this change mends it.
-7. Changes to `.github/`, `.claude/` and `tools/` (apart from the test map), and all outside pull requests, have the owner's yes. During the first setup the owner's first message is that yes, so use the printed command. Ask for it as soon as the pull request is reviewed and green, with a link. After a yes, the thread runs the command that the script printed, with `--owner-ok`, and notes the yes in the pull request. A later edit needs a new yes. Put such changes in a pull request of their own, so that code can go on. The first time you ask, offer a third choice: from now on the independent review is enough for the project's own changes to these files. If the owner picks it, set `tool_changes=review` in `tools/lib.sh` and write it in `docs/project.md`. That change itself still needs the yes. Outside pull requests always do.
+7. Changes to `.github/`, `.claude/`, `.codex/`, `.agents/` and `tools/` (apart from the test map), and all outside pull requests, have the owner's yes. During the first setup the owner's first message is that yes, so use the printed command. Ask for it as soon as the pull request is reviewed and green, with a link. After a yes, the thread runs the command that the script printed, with `--owner-ok`, and notes the yes in the pull request. A later edit needs a new yes. Put such changes in a pull request of their own, so that code can go on. The first time you ask, offer a third choice: from now on the independent review is enough for the project's own changes to these files. If the owner picks it, set `tool_changes=review` in `tools/lib.sh` and write it in `docs/project.md`. That change itself still needs the yes. Outside pull requests always do.
 
 **It compares the change, not the commit.** A review, a test record and the owner's yes each name a commit. The gate merges the pull request's `main` into that commit again and compares all files. If they are the same as in the newest commit, only a newer `main` came in, and the record stays valid. Don't compare the text of the change without its line numbers: that misses code moved to a similar place. In our early days 60% of 40 pull requests were reviewed again and 35% were refused at the gate, mostly because this was missing.
 
@@ -726,6 +730,8 @@ To pause without going back: `gh api -X PUT 'repos/{owner}/{repo}/actions/workfl
 | Claude Code on their computer, with the phone | Install the Claude app, sign in with the same account and allow notifications. In Claude Code, start Remote Control (`/remote-control`), then in `/config` turn on **Push when actions required** (questions and approvals) and **Push when Claude decides**. It works only while Remote Control is connected, and not while they type in that terminal |
 | Claude Code in a terminal, without the phone | A desktop notification in some terminals. In the others, set `"preferredNotifChannel": "terminal_bell"` in `~/.claude/settings.json`. It comes only after a few seconds without typing |
 | A project chat or cloud session | Allow notifications for the Claude app or the browser. If the agent's message tool has a choice between silent and notifying, use notifying for whatever needs the owner |
+| Codex in the ChatGPT desktop app | In **Settings**, turn on the notifications for permissions and for questions. For the phone, install the ChatGPT app there, sign in with the same account and allow notifications. Then on the computer: **Settings** > **Connections** > **Control this Mac or PC** > **Set up**, and scan the code. It works while that computer is awake and online with the app open |
+| Codex in a terminal | Under `[tui]` in `~/.codex/config.toml`, set `notifications = true` and `notification_condition = "always"`. It covers questions, approvals and the end of a turn, as a desktop notification in some terminals and a sound in the others. It doesn't reach the phone |
 | Another tool | Look up its notification setting. If it has none, tell the owner on the first day, so that they know to look |
 
 - Say what was not tried. "Not tested on a real phone" is useful, and silence is misleading.
@@ -763,6 +769,18 @@ So:
 If the service limits how often you may ask, ask less often instead of trying again at once.
 
 Threads message the coordinator only with a result, a blocker or a question, because every message makes it read its whole context again.
+
+### 4.15 Working in Codex
+
+The rules, scripts and checks are the same as in Claude Code. This is what differs, tried in December 2026 with Codex CLI 0.180 and a stand-in for the model. No whole project has been run in it yet, so tell the owner what turns out awkward.
+
+- **The owner's part, once on each computer.** Codex skips the project's rules, its reviewer and its file guard until the owner trusts the folder, and the guard until they approve it too. It loads all three when a session starts. So when the setup or the update has copied the files, put this on the next list for the owner: start a new Codex session in the project's folder, say yes when it asks about trusting the folder, and look at the hook and trust it (in the terminal also with `/hooks`). It asks again when `.codex/hooks.json` changes.
+- **Rules.** Codex reads `AGENTS.md`, the link to `CLAUDE.md`, and cuts off what goes beyond 32 KiB. An `AGENTS.override.md` would replace it, so don't make one.
+- **Questions.** `request_user_input_async` shows the choices, the recommended one first. It adds room for an own answer itself, so leave out "Other". It doesn't wait: the answer comes later as a message. Go on with what doesn't depend on it, and end your turn when nothing is left. The first choice is marked from the start, but that is no answer. A helper agent has no such tool, so it returns its question to you.
+- **Review.** Start it with `spawn_agent`, `agent_type="reviewer"` and `fork_turns="none"`. Without the last one the reviewer inherits your whole session, and is no longer independent. If that agent isn't offered, because the session is older than the files, start one without a type, also with `fork_turns="none"`, and tell it to follow `.claude/agents/reviewer.md`. After fixes, continue it with `followup_task`. It uses the model of your session: if `docs/project.md` names a stronger one for reviews, name that when you start it. Name one for each tool that the project uses there, because `model` in `.claude/agents/reviewer.md` counts only in Claude Code.
+- **The sandbox.** By default a command can't write to `.git`, `.codex` or `.agents`, and has no network. So `git commit`, `git push`, `git worktree`, `gh` and most scripts in `tools/` fail with "Read-only file system" or "Operation not permitted", and `gh` may say that the login is wrong. That is not a refusal by the owner or by a rule. Ask for that one command to run outside the sandbox, with a reason. Run it as a plain command of its own, such as `sh tools/ship-pr.sh 12`, because Codex can't remember a yes for one with `$(...)` or `>` in it. Run `git init` and `apply.sh` outside it from the start: inside, `apply.sh` stops halfway at `.codex`. If that happened in an update, it says "commit your work first" the next time, because of its own leftovers. It only starts on a clean copy, so they are all its own: put them away with `git stash -u` and run it again outside. Never switch the sandbox off, and never recommend full access. If the owner or the automatic review says no, that is a refusal: report it and wait.
+- **The file guard** sees edits made with `apply_patch`, not files that a shell command writes. The rule to leave secrets and lock files alone holds for both.
+- **Memory.** Codex keeps no private project memory unless the owner turned it on, and then it is not this project's own. Use `docs/notes/`, with only what anyone may read.
 
 ---
 
@@ -884,6 +902,7 @@ This file loads on every call, so it is short. Read a part of the blueprint when
 | When you | Read |
 |---|---|
 | start any task | docs/project.md: goal, priorities, decisions |
+| are Codex and start any task | blueprint 4.15 |
 | take, file or split an issue, or run several agents | blueprint 4.1 to 4.3 |
 | choose or write tests | blueprint 4.4 |
 | review, or get a review | blueprint 4.5 and 7.6 |
@@ -910,8 +929,8 @@ This file loads on every call, so it is short. Read a part of the blueprint when
 
 ## Talking to the owner
 - Every question is a choice to pick: two to four options, what each leads to, a recommendation, and room for
-  the owner's own answer. Use the question tool (in Claude Code, AskUserQuestion), or a numbered list ending
-  with "Other: write your own". Never ask in running text, also not from a thread or a later session.
+  the owner's own answer. Use the question tool (AskUserQuestion in Claude Code, request_user_input_async
+  in Codex), or a numbered list ending with "Other: write your own". Never ask in running text, also not from a thread or a later session.
 - Ask only what you can't find out yourself, at most four questions at once, the most important first.
 - When mostly sure, decide and say so afterwards. Ask first about what can't be undone, costs money, reaches
   other people, changes the goal, or changes CI, release or permission settings (docs/project.md may leave
@@ -944,9 +963,9 @@ The owner chooses whether a new repository is public or private. Making a privat
 2. Branch from the newest `main`. Unfinished features stay behind a flag. A finished one ships switched on.
 3. Break each new rule once and see a test fail. Run `sh tools/project.sh check`, then try the change in the real product:
    a web page with `node tools/try-page.mjs`. `sh tools/pictures.sh` puts its pictures into the pull request.
-4. `tools/open-pr.sh`, then start the review at once, while CI runs: an agent that didn't write the change (in Claude Code,
-   `reviewer`) reviews it and posts the verdict. Fix every fault your change causes, all together, and have the same
-   agent look again: continue it, don't start a new one.
+4. `tools/open-pr.sh`, then start the review at once, while CI runs: an agent that didn't write the change (`reviewer`,
+   in Codex with `fork_turns="none"`, or it inherits your whole session) reviews it and posts the verdict. Fix every fault
+   your change causes, all together, and have the same agent look again: continue it, don't start a new one.
 5. When the review and CI are clean, `tools/test-pr.sh` once, then `tools/ship-pr.sh`. Never end your turn while tests run, and never run two heavy
    runs at once.
 6. File leftovers as issues before merging. A task is done when its change is merged. An open pull request
@@ -977,7 +996,7 @@ This project works in one of two light ways: `mode` in `tools/lib.sh` says `ligh
 `yolo` (code is reviewed only before a release, so tell the owner when they start to rely on code nobody has reviewed). Start with docs/project.md, which holds
 the goal, the decisions and the facts, and docs/todo.md. Read a part of docs/blueprint.md when you need it, for example with
 `sed -n '/^### 3.10/,/^## 4/p' docs/blueprint.md`: 3.10 for how we work and how to switch, 4.5 and 7.6 for a review, 4.6
-for merging, 4.7 for a release, 3.9 for an update. On issues, claims, slow tests and when code is reviewed, 3.10 wins.
+for merging, 4.7 for a release, 3.9 for an update. If you are Codex, read 4.15 first. On issues, claims, slow tests and when code is reviewed, 3.10 wins.
 Notes for later agents are in <your private project memory, or docs/notes/README.md>.
 
 ## Map
@@ -985,8 +1004,8 @@ Notes for later agents are in <your private project memory, or docs/notes/README
 
 ## Talking to the owner
 - Every question is a choice to pick: two to four options, what each leads to, a recommendation, and room for
-  the owner's own answer. Use the question tool (in Claude Code, AskUserQuestion), or a numbered list ending
-  with "Other: write your own". Never ask in running text.
+  the owner's own answer. Use the question tool (AskUserQuestion in Claude Code, request_user_input_async
+  in Codex), or a numbered list ending with "Other: write your own". Never ask in running text.
 - Ask only what you can't find out yourself. When mostly sure, decide and say so afterwards. Ask first about what can't
   be undone, costs money, reaches other people, changes the goal, or changes CI, release or permission settings
   (docs/project.md may leave changes to files to the review), and about a fact only the owner knows that a rule rests on.
@@ -1015,8 +1034,8 @@ The owner chooses whether a new repository is public or private. Making a privat
    a web page with `node tools/try-page.mjs`. `sh tools/pictures.sh` puts its pictures into the pull request.
 3. `sh tools/open-pr.sh - "fix: say what changed" body.md`, with body.md in a new folder from `mktemp -d`: what changed, how it
    was checked, what was not tried.
-4. In light, start the review at once, while CI runs: an agent that didn't write the change (in Claude Code, `reviewer`)
-   reviews it and posts the verdict. Fix every fault your change causes, all together, and have the same agent look
+4. In light, start the review at once, while CI runs: an agent that didn't write the change (`reviewer`,
+   in Codex with `fork_turns="none"`, or it inherits your whole session) reviews it and posts the verdict. Fix every fault your change causes, all together, and have the same agent look
    again: continue it, don't start a new one. In YOLO, only changes to rules, tools and CI get this, and all other code is reviewed before a release.
 5. `sh tools/ship-pr.sh <number>`, and stay until it says `MAIN IS GREEN`. Leftovers go in docs/todo.md in the same change.
 6. When a change affects how agents work, update this file in it. Then report.
@@ -1132,7 +1151,22 @@ Checked: <one sentence>
 Not checked: <one sentence>
 ```
 
-The block at the top is for Claude Code. Another tool ignores it, and gets the rest as the brief. `model` is the one that `docs/project.md` names for reviews: if that is not `opus`, change it here too. The thinking level is set so that a session on a high one doesn't make every review expensive: raise it if reviews miss faults.
+The block at the top is for Claude Code. In Codex the file below starts the same reviewer, and any other tool gets the rest as the brief. `model` is the one that `docs/project.md` names for reviews in Claude Code: if that is not `opus`, change it here too. A model for Codex never goes here (part 4.15). The thinking level is set so that a session on a high one doesn't make every review expensive: raise it if reviews miss faults, in both files.
+
+<!-- file: .codex/agents/reviewer.toml stage: 1 -->
+
+```toml
+# The reviewer in Codex. Its brief is .claude/agents/reviewer.md: change it there, so that both tools have the same one.
+name = "reviewer"
+description = "Reviews one pull request, or everything before a release, that it had no part in writing, and posts the verdict. Always start it with fork_turns=\"none\", or it inherits the author's session. Give it the number, and say if it is a simple review. To have fixes confirmed, continue the same agent with followup_task."
+model_reasoning_effort = "medium"
+developer_instructions = """
+You are the independent reviewer. Before anything else, read .claude/agents/reviewer.md in the top folder of the project.
+All of it below the block at the top is your brief: follow it as if it stood here. Don't edit any file of the project.
+Where the sandbox stops git, gh or a script in tools/, ask for that one command to run outside it.
+If you were given the author's session, you are not independent: post nothing, and answer "Start me with fork_turns none".
+"""
+```
 
 The other verdict is `Verdict: blocking findings`. The script refuses a review of an older commit, unless only a newer `main` came in since. A clean verdict settles only the reviews that its `Settled:` lines name. The script refuses one without such a line when findings of an earlier commit are open, but not when they are on the same commit, because then two reviewers work side by side. `ship-pr.sh` refuses to merge until every review with blocking findings is settled, however the verdicts were posted. It can't count the findings in one review, so the reviewer sees to it that each has its line.
 
@@ -1483,19 +1517,41 @@ exit $hidden
 }
 ```
 
+<!-- file: .codex/hooks.json stage: 1 -->
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      { "matcher": "Edit|Write",
+        "hooks": [ { "type": "command", "command": "sh \"$(git rev-parse --show-toplevel)/.claude/hooks/protect-files.sh\"" } ] }
+    ]
+  }
+}
+```
+
 <!-- file: .claude/hooks/protect-files.sh stage: 1 -->
 
 ```sh
 #!/bin/sh
 # Refuses hand edits to secrets, lock files and generated files. Exit code 2 blocks the edit and tells the agent why.
-path=$(sed -n 's/.*"file_path"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
-case $path in
-  *.example) ;;
-  */.env|*/.env.*|*.pem|*.key) echo "Blocked: this is a secret file. Never edit or commit it." >&2; exit 2 ;;
-  */package-lock.json|*/yarn.lock|*/pnpm-lock.yaml|*/uv.lock|*/poetry.lock|*/Cargo.lock)
-    echo "Blocked: lock files change only through the package manager." >&2; exit 2 ;;
-esac
-# Add a line for each folder of generated files, and name the tool that writes it.
+# Claude Code names the one file it edits. Codex sends a patch, which can name several, relative to its folder.
+input=$(cat)
+if printf '%s\n' "$input" | grep -q '"tool_name"[[:space:]]*:[[:space:]]*"apply_patch"'; then
+  paths=$(printf '%s\n' "$input" | awk '{ gsub(/\\\\/, "\001"); gsub(/\\r/, ""); gsub(/\\n/, "\n"); print }' |
+    sed -nE 's/^[[:space:]]*\*\*\* ((Add|Update|Delete) File|Move to):[[:space:]]*(.*[^[:space:]])[[:space:]]*$/\/\3/p')
+else
+  paths=$(printf '%s\n' "$input" | sed -n 's/.*"file_path"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
+fi
+printf '%s\n' "$paths" | while IFS= read -r path; do
+  case $path in
+    *.example) ;;
+    */.env|*/.env.*|*.pem|*.key) echo "Blocked: this is a secret file. Never edit or commit it." >&2; exit 2 ;;
+    */package-lock.json|*/yarn.lock|*/pnpm-lock.yaml|*/uv.lock|*/poetry.lock|*/Cargo.lock)
+      echo "Blocked: lock files change only through the package manager." >&2; exit 2 ;;
+    # Add a line for each folder of generated files, and name the tool that writes it.
+  esac
+done || exit $?
 ```
 
 **Issues, pull requests and merging**
@@ -1552,7 +1608,7 @@ no_ai_credit() { # reads a text
     ! grep -qiE '^(co-authored-by:.*(claude|copilot|codex|chatgpt|gemini)|claude-session:)|generated (with|by) .*(claude|copilot|codex|chatgpt|gemini)|claude\.ai/(code|chat|share|project|public|artifacts?)/|claude-projects-attribution' ||
     fail "remove the lines that credit an AI or link to a session from $1"
 }
-# Who approves changes to .github/, .claude/ and tools/: owner, or review if the owner said that a review is enough.
+# Who approves changes to .github/, .claude/, .codex/, .agents/ and tools/: owner, or review if the owner said that a review is enough.
 tool_changes=owner
 # Some agents' GitHub access adds this last line to every description. Nobody can take it out, so it doesn't count.
 without_footer() {
@@ -2144,11 +2200,11 @@ while [ $((i += 1)) -le 90 ]; do
   [ -n "$docs" ] || docs='^$'
   own=$(pull "$pr" '.head.repo.full_name == .base.repo.full_name')
   if [ "$own" != true ] ||
-    { [ $by = owner ] && LC_ALL=C grep -vx tools/affected-tests.map "$tmp/files" | LC_ALL=C grep -qE '^(\.github|\.claude|tools)/'; }; then
+    { [ $by = owner ] && LC_ALL=C grep -vx tools/affected-tests.map "$tmp/files" | LC_ALL=C grep -qE '^(\.github|\.claude|\.codex|\.agents|tools)/'; }; then
     covers "$ok" "$sha" || no "the owner decides this one. After a yes: ship-pr.sh $pr --owner-ok $sha"
   fi
   # Documents need no review or slow tests, but the agents' own rules do. lib.sh says what a document is.
-  needs=; if LC_ALL=C grep -qE '(CLAUDE|AGENTS|blueprint)\.md$|^docs/project\.md$|^(\.github|\.claude|tools)/' "$tmp/files"; then needs=rules
+  needs=; if LC_ALL=C grep -qE '(CLAUDE|AGENTS(\.override)?|blueprint)\.md$|^docs/project\.md$|^(\.github|\.claude|\.codex|\.agents|tools)/' "$tmp/files"; then needs=rules
   elif LC_ALL=C grep -qvE "$docs" "$tmp/files"; then needs=code; fi
   # In yolo mode the code of the project itself waits for the review before the release. Findings that somebody posted still count.
   [ "$way $own $needs" != "yolo true code" ] || needs=later
@@ -2243,7 +2299,7 @@ if [ -n "$last" ]; then
   git rev-parse -q --verify "refs/tags/$last" > /dev/null || fail "tag $last is missing here"
   if ! git merge-base --is-ancestor "$last" "$commit"; then echo "$last is newer than $commit: nothing to do"; exit 0; fi
   files=$(changed "$last" "$commit")
-  if [ -z "${NEXT:-}" ] && ! printf '%s\n' "$files" | LC_ALL=C grep -qvE "^\$|$docs|^(tests|tools|\.github|\.claude)/"; then
+  if [ -z "${NEXT:-}" ] && ! printf '%s\n' "$files" | LC_ALL=C grep -qvE "^\$|$docs|^(tests|tools|\.github|\.claude|\.codex|\.agents)/"; then
     echo "nothing for users since $last. If $last is not live, start deploy.yml with it"; exit 0
   fi
   next=${NEXT:-${last%.*}.$((${last##*.} + 1))}
@@ -2389,6 +2445,11 @@ skipped() { # is this path in docs/blueprint-skip?
 }
 [ -f docs/blueprint.md ] && note "blueprint: $(sed -n 's/^\*\*Version \([^*]*\)\*\*.*/version \1/p' docs/blueprint.md | head -n 1)" || note "MISSING: docs/blueprint.md"
 [ -f CLAUDE.md ] || note "MISSING: CLAUDE.md"
+if [ -f CLAUDE.md ] && [ -f AGENTS.md ]; then
+  cmp -s CLAUDE.md AGENTS.md || note "CHECK: AGENTS.md, which Codex reads, differs from CLAUDE.md: merge the two, then make AGENTS.md a link to CLAUDE.md"
+  [ "$(wc -c < AGENTS.md)" -le 32768 ] || note "CHECK: AGENTS.md is over 32 KiB, and Codex cuts off the rest"
+fi
+[ ! -e AGENTS.override.md ] || note "CHECK: AGENTS.override.md replaces the project's rules in Codex"
 for w in 'Every question is a choice' 'The owner chooses whether a new repository' 'Push to `main`' 'Never delete, weaken, skip or retry a test' 'docs/project.md' 'ask and send a notification'; do
   grep -qF "$w" CLAUDE.md 2> /dev/null || note "MISSING in CLAUDE.md: \"$w\""
 done
@@ -2642,6 +2703,7 @@ updates:
 
 What each version brought, newest first. A project that updates reads from the top down to its own version, and does what the entries ask of it.
 
+- **2.22** makes reviews cheaper and shortens the wait for them. **One reviewer to the end:** the agent that found a fault also looks at the fix, continued and not started anew. **A fixed reviewer:** `.claude/agents/reviewer.md` holds its brief, tools, model and thinking level. A cheaper model reviews only simple changes, and part 4.5 says which those are. **No waiting:** the review starts while CI runs. Part 4.14 on cost follows today's prices. A running project takes this in with part 3.9 and merges the new steps 4 and 5 (in light only 4) into its `CLAUDE.md`. `model` in the reviewer's file must be the one that its `docs/project.md` names for reviews in Claude Code. If it has a `reviewer` agent of its own, it compares the two.
 - **2.21** asks the owner, once the first release is live and works, whether later releases should be automatic. Until they choose that, they publish each one, and the setup wizard asks nothing new. If they choose it, automatic releases still start only when the list in part 4.7 is met. A running project takes this in with part 3.9. If it publishes by hand, has a release and doesn't work in YOLO, write in `docs/project.md` that the owner is asked after the next one, unless it says that they have chosen. A line from before 2.21 that says only that the owner publishes is the old default, not a choice. Leave for agents to go back a version alone now holds only while releases are automatic.
 - **2.20** mends what the first real test found. **Less to read:** for a setup an agent reads about a third of this file, and no scripts. **No needless question:** `setup-github.sh` looks whether the owner's address is hidden, and the owner is asked only if it isn't, or if nothing shows it. **Two reviews at once:** a risky change gets both at the same time, because each `Settled:` line now names the review it settles. **Two new scripts:** `tools/pictures.sh` puts pictures into a pull request, and `tools/try-page.mjs` tries a web page without a screen. A running project takes it in with part 3.9. An open pull request that was once rejected needs one more review, with the new form of those lines. If the product is no web page, delete `tools/try-page.mjs`, and updates leave it out.
 - **2.19** adds two lighter ways of working for small projects. In **light**, a change needs no issue, no claim and no separate run of slow tests. **YOLO** is a switch inside light that also merges code without a review, and has everything reviewed at once before each release. The wizard's summary suggests light or full, and the owner can change it. A running project stays as it is and takes the new scripts in with part 3.9. To switch, see part 3.10.
