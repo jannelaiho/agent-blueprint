@@ -1,10 +1,10 @@
 # Agent blueprint
 
-**Version 2.24 (2026-12-27)**
+**Version 2.25 (2026-12-27)**
 
 **Newest version:** <https://github.com/jannelaiho/agent-blueprint>. MIT licence, at the end of this file.
 
-Version 2.24 closes two gaps in the merge gate and says what the gate can't do. **Every review counts:** the scripts read all reviews of a pull request, where they used to stop at the first hundred, so a later rejection went unseen. **A rejected document waits:** a review with blocking findings now stops a change to documents alone too, until it is settled. **Honest limits:** part 3.6 says which files the gate reads from your checkout and not from `main`. A running project takes this in with part 3.9, and merges `tools/lib.sh.new` first if there is one. What older versions brought is in part 9.
+Version 2.25 names the actions in the workflows by their commit, so that a moved tag can't change what runs with a project's secrets. `tools/try-page.mjs` no longer leaves a file of Chrome's behind in the temporary folder now and then. A running project takes this in with part 3.9. In workflows of its own, it names the actions in the same way. What older versions brought is in part 9.
 
 How to run a software project where one person sets the direction and AI agents do the building, testing, reviewing and shipping. It fits any codebase. Replace everything in `<angle brackets>` and drop what you don't need.
 
@@ -1270,7 +1270,7 @@ case ${1:-} in
 esac
 ```
 
-Also make `tools/allowed-authors` yourself: one commit address per line, and the line `no AI mention` if the owner chose that. Set the language version in the workflows where a comment says so.
+Also make `tools/allowed-authors` yourself: one commit address per line, and the line `no AI mention` if the owner chose that. Set the language version in the workflows where a comment says so. The workflows name each action by its full commit, with the version as a remark, because a tag can be moved to other code. Name the ones you add in the same way. `dependabot.yml` (stage 3) proposes newer ones, and until then an update of the blueprint brings them.
 
 **Checks and deployment**
 
@@ -1293,7 +1293,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Set the language version here, for example with actions/setup-node.
       - run: sh tools/project.sh install
       - run: sh tools/project.sh check
@@ -1304,7 +1304,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions: { contents: read, issues: write }
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: sh tools/report-run.sh "$NAME" "$RESULT"
         env:
           GH_TOKEN: ${{ github.token }}
@@ -1343,7 +1343,7 @@ jobs:
       VERSION: ${{ inputs.version || github.event.release.tag_name }}
       DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/tags/${{ inputs.version || github.event.release.tag_name }}
       # Set the language version here, as in ci.yml.
@@ -1359,7 +1359,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions: { contents: read, issues: write }
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: sh tools/report-run.sh "$NAME" "$RESULT"
         env:
           GH_TOKEN: ${{ github.token }}
@@ -1936,8 +1936,8 @@ const out = picturesTo ? resolve(picturesTo) : mkdtempSync(join(tmpdir(), 'pictu
 mkdirSync(out, { recursive: true })
 const profile = mkdtempSync(join(tmpdir(), 'try-page-'))
 const browser = spawn(chrome, ['--headless', '--remote-debugging-pipe', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
-  '--disable-background-networking', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-dev-shm-usage', '--hide-scrollbars', '--mute-audio', ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), 'about:blank'],
-{ stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] })
+  '--disable-background-networking', '--disable-component-update', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-dev-shm-usage', '--hide-scrollbars', '--mute-audio', ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), 'about:blank'],
+{ stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'], env: { ...process.env, TMPDIR: profile, TMP: profile, TEMP: profile } }) // what Chrome leaves in its temporary folder goes with the profile
 let said = ''; browser.stderr.on('data', d => { said = (said + d).slice(-2000) })
 let ended = false
 const gone = new Promise(done => browser.on('close', done))
@@ -2525,7 +2525,7 @@ jobs:
     env:
       DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Set the language version here, as in ci.yml.
       - run: sh tools/project.sh install
       - run: sh tools/project.sh build "$GITHUB_SHA"
@@ -2538,7 +2538,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions: { contents: read, issues: write }
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: sh tools/report-run.sh "$NAME" "$RESULT"
         env:
           GH_TOKEN: ${{ github.token }}
@@ -2572,7 +2572,7 @@ jobs:
     timeout-minutes: 10
     permissions: { contents: write, actions: write, checks: read, issues: read }
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - run: sh tools/release.sh "$COMMIT"
@@ -2585,7 +2585,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions: { contents: read, issues: write }
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: sh tools/report-run.sh "$NAME" "$RESULT"
         env:
           GH_TOKEN: ${{ github.token }}
@@ -2614,7 +2614,7 @@ jobs:
     env:
       DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Set the language version here, as in ci.yml.
       - run: sh tools/project.sh install
       - run: sh tools/project.sh backup
@@ -2624,7 +2624,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions: { contents: read, issues: write }
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: sh tools/report-run.sh "$NAME" "$RESULT"
         env:
           GH_TOKEN: ${{ github.token }}
@@ -2655,7 +2655,7 @@ jobs:
       DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Set the language version here, as in ci.yml.
       - run: sh tools/project.sh install
       - run: sh tools/project.sh errors > errors.tsv
@@ -2666,7 +2666,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions: { contents: read, issues: write }
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: sh tools/report-run.sh "$NAME" "$RESULT"
         env:
           GH_TOKEN: ${{ github.token }}
@@ -2725,6 +2725,7 @@ updates:
 
 What each version brought, newest first. A project that updates reads from the top down to its own version, and does what the entries ask of it.
 
+- **2.24** closes two gaps in the merge gate and says what the gate can't do. **Every review counts:** the scripts read all reviews of a pull request, where they used to stop at the first hundred, so a later rejection went unseen. **A rejected document waits:** a review with blocking findings now stops a change to documents alone too, until it is settled. **Honest limits:** part 3.6 says which files the gate reads from your checkout and not from `main`. A running project takes this in with part 3.9, and merges `tools/lib.sh.new` first if there is one.
 - **2.23** makes the blueprint work in Codex too. **The reviewer:** `.codex/agents/reviewer.toml` starts it there with the same brief. **File protection:** `.codex/hooks.json` runs the hook that guards secrets and lock files, and the hook now understands Codex's patches. If the project added its own lines to `.claude/hooks/protect-files.sh`, move them into the `case` inside the loop: after the loop they block nothing. **The merge gate:** changes to `.codex/` and `.agents/` need the owner's yes like those to `.claude/`, and `AGENTS.override.md`, which replaces the rules in Codex, needs a review. **Part 4.15** says what is different there, and part 4.12 how Codex notifies the owner. A running project takes this in with part 3.9. If `docs/blueprint-skip` names `.claude`, add `.codex`, unless the project's own hook and reviewer are to work in Codex too. If anyone uses Codex, follow part 4.15 once.
 - **2.22** makes reviews cheaper and shortens the wait for them. **One reviewer to the end:** the agent that found a fault also looks at the fix, continued and not started anew. **A fixed reviewer:** `.claude/agents/reviewer.md` holds its brief, tools, model and thinking level. A cheaper model reviews only simple changes, and part 4.5 says which those are. **No waiting:** the review starts while CI runs. Part 4.14 on cost follows today's prices. A running project takes this in with part 3.9 and merges the new steps 4 and 5 (in light only 4) into its `CLAUDE.md`. `model` in the reviewer's file must be the one that its `docs/project.md` names for reviews in Claude Code. If it has a `reviewer` agent of its own, it compares the two.
 - **2.21** asks the owner, once the first release is live and works, whether later releases should be automatic. Until they choose that, they publish each one, and the setup wizard asks nothing new. If they choose it, automatic releases still start only when the list in part 4.7 is met. A running project takes this in with part 3.9. If it publishes by hand, has a release and doesn't work in YOLO, write in `docs/project.md` that the owner is asked after the next one, unless it says that they have chosen. A line from before 2.21 that says only that the owner publishes is the old default, not a choice. Leave for agents to go back a version alone now holds only while releases are automatic.
