@@ -20,9 +20,9 @@ these copies. Wherever the blueprint tells you to clone its repository or to use
 
    If what the user wrote and what you see don't fit together, ask which project they mean.
 2. For part 3.2, read parts 1, 2, 3.2, 3.4 and 3.10 of `agent-blueprint.md` first, and after the summary is confirmed the parts
-   that 3.10 lists for light or YOLO, or everything for the full way. For part 3.3, read `agent-blueprint.md` in full, in
-   parts if it doesn't fit in one read. Then follow the prompt in
-   that part as if the user had written it here. For part 3.2, start
+   that 3.10 lists for the chosen way of working. For part 3.3, read that part first, and then the parts that its prompt
+   names. Never read part 8 through: it is the longest part and holds the scripts, which `apply.sh` copies. Then follow
+   the prompt in that part as if the user had written it here. For part 3.2, start
    with its setup wizard, and create nothing on GitHub before they have confirmed the summary. For part 3.9, follow that part.
 3. Run `apply.sh` from the top folder of the project, by its full path in this folder. Only in a repository just made from
    the template, run `sh apply.sh here` there instead. Add `light` or `yolo` if the summary says so (part 3.10). To switch a
