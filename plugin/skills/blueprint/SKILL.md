@@ -11,6 +11,8 @@ these copies. Wherever the blueprint tells you to clone its repository or to use
      they didn't say, ask that first.
    - A repository just made from the blueprint's own template, which still has `apply.sh` and `agent-blueprint.md` in its
      top folder: part 3.2, with that repository's own files.
+   - A project where `apply.sh` has run but `docs/project.md` still has its `<placeholders>`: the setup was never finished.
+     Go on with the prompt of part 3.2 from the first step that isn't done, or of 3.3 if the project is older than that.
    - A project whose `docs/blueprint.md` is version 2 or later: part 3.9.
    - Any other project that has already started: part 3.3.
 
@@ -19,10 +21,12 @@ these copies. Wherever the blueprint tells you to clone its repository or to use
    that part as if the user had written it here. For part 3.9, follow that part.
 3. Run `apply.sh` from the top folder of the project, by its full path in this folder. Only in a repository just made from
    the template, run `sh apply.sh here` there instead.
-4. This copy may not be the newest. Before an update, tell the user which version it has (the third line of
-   `agent-blueprint.md`), and that a newer one comes with `claude plugin update agent-blueprint@jannelaiho` or
-   `npx skills update -g blueprint`. Do the same when `apply.sh` says "Already at version", instead of calling the project
-   up to date. If it says that this copy is older than the project's, stop there.
+4. This copy may not be the newest. Tell the user which version it has (the third line of `agent-blueprint.md`), and how to
+   get a newer one: `claude plugin update agent-blueprint@jannelaiho` in Claude Code, or `npx skills update -g blueprint` in
+   other agents, and then a new session. This is information, so don't wait for an answer.
+5. For part 3.9, compare the versions before you file an issue. If the project has the same one as this copy, there is
+   nothing to take in: say so with the words of step 4, not that the project is up to date, and stop. If this copy is
+   older than the project's, stop too.
 
 Ask the user every question as a choice they can pick, with your recommendation and room for their own answer, and
 notify them at once when you need them.
