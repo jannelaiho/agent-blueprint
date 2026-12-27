@@ -93,7 +93,7 @@ Paste this to your agent and say what you want to build:
 I want to build: <one or two sentences>.
 
 Run "git clone --depth 1 https://github.com/jannelaiho/agent-blueprint" in a temporary folder, read
-parts 1, 2, 3.2 and 3.10 of agent-blueprint.md there, and follow the prompt in its part 3.2 as if I
+parts 1, 2, 3.2, 3.4 and 3.10 of agent-blueprint.md there, and follow the prompt in its part 3.2 as if I
 had written it here.
 Start with its setup wizard, and create nothing on GitHub before I have confirmed the summary.
 Ask me every question as a choice I can pick, with room for my own answer, and notify me at once

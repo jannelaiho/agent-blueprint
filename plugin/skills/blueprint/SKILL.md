@@ -19,7 +19,7 @@ these copies. Wherever the blueprint tells you to clone its repository or to use
    - Any other project that has already started: part 3.3.
 
    If what the user wrote and what you see don't fit together, ask which project they mean.
-2. For part 3.2, read parts 1, 2, 3.2 and 3.10 of `agent-blueprint.md` first, and after the summary is confirmed the parts
+2. For part 3.2, read parts 1, 2, 3.2, 3.4 and 3.10 of `agent-blueprint.md` first, and after the summary is confirmed the parts
    that 3.10 lists for light or YOLO, or everything for the full way. For part 3.3, read `agent-blueprint.md` in full, in
    parts if it doesn't fit in one read. Then follow the prompt in
    that part as if the user had written it here. For part 3.2, start

@@ -28,6 +28,7 @@ n=$(grep '^<!-- file: ' docs/blueprint.md | grep -vc ' stage: light '); [ "$(git
 for f in $(git ls-files '*.sh') "$root/apply.sh" "$root/tests/fakegh/new.sh"; do sh -n "$f" || bad "$f"; done
 for f in $(git ls-files '*.json') "$root/.github/protect-main.json" "$root/.claude-plugin/marketplace.json" "$root/plugin/.claude-plugin/plugin.json"; do jq . "$f" > /dev/null || bad "$f"; done
 python3 -c 'import sys, yaml; [yaml.safe_load(open(f)) for f in sys.argv[1:]]' $(git ls-files '*.yml')
+cp -R "$t/awk" "$t/one"; cd "$t/one"; [ "$(sed '1s/one=/one=CLAUDE.md/' "$t/part8.sh" | sh)" = CLAUDE.md.new ] && cmp -s CLAUDE.md CLAUDE.md.new || bad "one= gives another CLAUDE.md"; cd "$t/apply"
 ok "$n files come out whole"
 
 # The two prompts hold the same rules, and doctor.sh finds its phrases in the rules template.
@@ -139,7 +140,7 @@ ok "a project with its own tools gets only the files it wants"
 repo light; sh "$root/apply.sh" light > /dev/null; save setup
 left='tools/create-issue.sh tools/claim.sh tools/affected-tests.sh tools/affected-tests.map tools/test-pr.sh .github/pull_request_template.md'
 none() { for f in $left; do [ ! -e "$f" ] || bad "a light project has $f"; done; }
-none; grep -q '^mode=light ' tools/lib.sh && grep -q 'works in a light way' CLAUDE.md || bad "apply.sh light"
+none; grep -q '^mode=light ' tools/lib.sh && grep -q 'works in one of two light ways' CLAUDE.md || bad "apply.sh light"
 [ "$(git ls-files | grep -c .)" -eq 15 ] || bad "a light project should have 14 files and the blueprint"
 echo '- ours' >> CLAUDE.md; save ours; sh "$t/next/apply.sh" > /dev/null; none
 grep -q '^mode=light ' tools/lib.sh && grep -q NEWER tools/lib.sh && grep -q '^- ours' CLAUDE.md && [ ! -e CLAUDE.md.new ] || bad "an update changed the way of working"
@@ -148,6 +149,12 @@ save yolo; sh "$t/next/apply.sh" full > /dev/null; for f in $left; do [ -f "$f" 
 grep -q '^mode=full ' tools/lib.sh && [ -f CLAUDE.md.new ] && grep -q '^- ours' CLAUDE.md || bad "from yolo to full"
 rm CLAUDE.md.new; save full; sh "$t/next/apply.sh" light | grep -q 'dropped  tools/claim.sh' || bad "from full to light: the files that go are not named"
 refuses "second word" sh "$root/apply.sh" light yolo; refuses "usage" sh "$root/apply.sh" small
+# A project that has the files for releases from before review-release.sh gets that one too.
+awk '/^<!-- file: tools\/review-release.sh/ { skip = 1 } /^<!-- file: tools\/go-back.sh/ { skip = 0 } !skip' "$root/agent-blueprint.md" > "$t/before-light.md"
+mkdir "$t/norelease"; cp "$root/apply.sh" "$t/norelease/"; cp "$t/before-light.md" "$t/norelease/agent-blueprint.md"
+repo hasrelease; sh "$t/norelease/apply.sh" > /dev/null; save setup; sh "$t/next/apply.sh" > /dev/null; [ ! -e tools/review-release.sh ] || bad "a file for releases came unasked"
+git checkout -q .; git clean -fdq; sh "$t/norelease/apply.sh" release > /dev/null; save release; [ ! -e tools/review-release.sh ] || bad "the test is wrong"
+sh "$t/next/apply.sh" > /dev/null; [ -f tools/review-release.sh ] || bad "release.sh names a script that the update left out"
 ok "a light project gets fewer files, stays light and can switch"
 
 # Saving the blueprint before the first run does no harm, and somebody else's file stays.
@@ -560,6 +567,7 @@ branch release; rev() { # verdict, commit, more
 at() { sh tools/review-release.sh show | sed -n 's/^Commit: //p'; }
 refuses "without a review since the start" sh tools/release.sh --draft
 rev 'blocking findings' "$(at)" > /dev/null; refuses "has blocking findings" sh tools/release.sh --draft
+n=$(now '.issues | keys[0]'); fake ".issues[\"$n\"].state = \"closed\""; refuses "earlier reviews had blocking findings" rev 'no blocking findings' "$(at)"
 fake '.issues["99"] = {title: "Review of everything since the start", body: "", labels: [], state: "open", comments: [], by: "NONE"}'
 refuses "earlier reviews had blocking findings" rev 'no blocking findings' "$(at)"
 fake 'del(.issues["99"])'; issue=$(now '.issues | keys[0]')
@@ -573,8 +581,24 @@ refuses "without a review since v0.1.0" sh tools/release.sh
 # What went in without a review needs one also after switching back.
 sed -i.bak 's/^mode=yolo/mode=light/' tools/lib.sh; rm tools/lib.sh.bak; save "chore: light"; FAKE_SERVER=1 git push -q origin HEAD:main
 refuses "without a review since v0.1.0" sh tools/release.sh
-rev 'no blocking findings' "$(at)" > /dev/null; [ "$(now ".issues[\"$issue\"].state")" = closed ] || bad "the reviews of an earlier release stay open"
+rev 'no blocking findings' "$(at)" > /dev/null; [ "$(now '[.issues[] | select(.state == "open")] | length')" = 1 ] || bad "the reviews of an earlier release stay open"
 sh tools/release.sh > "$t/log" || { cat "$t/log"; bad "a reviewed version was not released"; }
+# Leaving the tools to the review doesn't cover a switch, and a project can go back to the full way without an issue.
+sed -i.bak 's/^tool_changes=owner/tool_changes=review/' tools/lib.sh; rm tools/lib.sh.bak; save "chore: leave tools"; FAKE_SERVER=1 git push -q origin HEAD:main
+new tools/other.sh "chore: another tool"; clean; ship "$n"
+for m in yolo full; do
+  branch "go-$m"; sed -i.bak "s/^mode=[a-z]*/mode=$m/" tools/lib.sh; rm tools/lib.sh.bak; save "chore: $m"; n=$(sh tools/open-pr.sh - "chore: $m" "$t/spec.md" | sed 's/.*\///'); clean
+  refuses "the owner decides" sh tools/ship-pr.sh "$n"
+done
+ship "$n" --owner-ok "$(git rev-parse HEAD)"; new nine.txt "feat: nine" > "$t/log" 2>&1 || true
+refuses "name the issue" sh tools/open-pr.sh - "feat: nine" "$t/spec.md"
+git switch -q --detach origin/main; sed -i.bak 's/^mode=full/mode=light/' tools/lib.sh; rm tools/lib.sh.bak; save "chore: light"; FAKE_SERVER=1 git push -q origin HEAD:main
+# With merge commits, a branch from before yolo can't hide that main was in it.
+(
+cd "$t"; git init -q side; cd side; mkdir tools; echo mode=light > tools/lib.sh; save one; git switch -qc old; echo 1 > x; save x; git switch -q main
+echo mode=yolo > tools/lib.sh; save two; echo code > y; save y; git switch -q old; git merge -q -s ours --no-edit main; git switch -q main; git merge -q --no-ff --no-edit old
+. "$FAKE_GH/work/tools/lib.sh"; unreviewed '' HEAD || bad "a merge commit hides code without a review"
+)
 new eight.txt "feat: eight"; refuses "needs an independent review" sh tools/ship-pr.sh "$n"; clean; ship "$n"
 sh tools/release.sh > "$t/log" || { cat "$t/log"; bad "light needs no second review before a release"; }
 ok "light needs a review for each change, and yolo one before each release"

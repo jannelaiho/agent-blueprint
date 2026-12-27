@@ -95,7 +95,7 @@ I want to build: <one or two sentences>.
 
 Before you do anything else, get the agent blueprint: run
 "git clone --depth 1 https://github.com/jannelaiho/agent-blueprint" in a temporary folder. Read
-parts 1, 2, 3.2 and 3.10 of agent-blueprint.md there, not a web tool's summary of it. Only if you
+parts 1, 2, 3.2, 3.4 and 3.10 of agent-blueprint.md there, not a web tool's summary of it. Only if you
 can't reach it, use the file I attached. Once I have confirmed the summary, read the rest before you
 go on: all of it for the full way of working, or the parts that 3.10 lists for light and YOLO.
 
@@ -138,7 +138,8 @@ Set up the project in this order. For light and YOLO, part 3.10 says what is dif
    repository made from the blueprint's template, run "sh apply.sh here" instead, with the same word
    after it. Both commit nothing. If you only have this file, save it as
    docs/blueprint.md and use the command in part 8. If docs/project.md exists already, merge the two.
-   Fill in CLAUDE.md, docs/project.md, tools/project.sh and tools/allowed-authors. Add a README, the
+   Fill in CLAUDE.md, docs/project.md and tools/project.sh. Make tools/allowed-authors: the commit
+   author's address, and under it the line "no AI mention" if commits don't mention AI. Add a README, the
    licence, short SECURITY.md and CONTRIBUTING.md (part 3.5), an ignore file, AGENTS.md as a link to
    CLAUDE.md, and one real test. Start the shared memory (part 4.13): an index, and a first note with
    what you learned so far, in your private project memory. If you have none, docs/notes/README.md
@@ -440,11 +441,11 @@ Full is made for several agents and many users. These two leave out the steps th
 
 **What never changes:** the owner's yes before anything that costs money, reaches other people, can't be undone or publishes a release. Every question is a choice, with a notification. `main` is protected where the plan allows it, and only `ship-pr.sh` merges, when the checks have passed. Secrets and private details stay out. Changes to the agents' rules, the tools and CI are reviewed one by one also in YOLO, and so are outside pull requests.
 
-**Read for light and YOLO:** parts 1, 2, 3.2, 3.4, 3.5, 3.6, this one, 4.5, 4.6, 4.12, 7.1 and 7.6, and part 4.7 before the first release. Where they speak of issues, claims, slow tests, the coordinator or the daily try-out, this part wins. Nowhere else.
+**Read for light and YOLO:** parts 1, 2, 3.2, 3.4, 3.5, 3.6, this one, 4.5, 4.6, 4.12, 7.1 and 7.6, and part 4.7 before the first release. This part wins over every other one, also over the rules in part 1, on issues, claims, slow tests, the coordinator, the daily try-out and when code is reviewed. On everything else the other parts hold.
 
 **The setup is the one in part 3.2, with these differences:**
 
-- Step 3: run `apply.sh light` or `apply.sh yolo`. It leaves out the scripts for issues, claims and slow tests, and brings a shorter `CLAUDE.md`. In `tools/project.sh`, write `:` for `slow`. `SECURITY.md` and `CONTRIBUTING.md` can wait until others use a public repository. Notes for later agents go in your private project memory, or in `docs/notes.md` if you have none.
+- Step 3: run `apply.sh light` or `apply.sh yolo`. It leaves out the scripts for issues, claims and slow tests, and brings a shorter `CLAUDE.md`. In `tools/project.sh`, write `:` for `slow`. `SECURITY.md` and `CONTRIBUTING.md` can wait until others use a public repository. Notes for later agents go in your private project memory, or in `docs/notes/README.md` if you have none. In `docs/project.md`, make the lines on merging, reviews and the backlog fit this way of working.
 - Step 6: write the first version as a list in `docs/todo.md`, in order, and take the first line through the flow below.
 - Step 8: try the real product in every change, not once a day.
 
@@ -467,13 +468,13 @@ Work on one change at a time. Two agents that build at once need the claims of t
 2. It reviews that as in part 4.5, with the owner's case, and posts the verdict in the form of template 7.6: `sh tools/review-release.sh post <file>`. It lands in an issue made for that release.
 3. Fix blocking findings as normal changes. The same reviewer then looks at what is new and posts a new verdict with a `Settled:` line for each. When it is clean, run `release.sh`.
 
-If you never release, nobody reviews the code: tell the owner so when they start to rely on it, and offer that review. The script for it comes with `apply.sh release`. Don't combine YOLO with automatic releases, because each one would stop and wait for a review.
+If you never release, nobody reviews the code: tell the owner so when they start to rely on it, and offer that review. The script for it comes with `apply.sh release`. Don't combine YOLO with automatic releases, because each one would stop and wait for a review. And if the host puts every change of `main` live by itself, unreviewed code goes live at once: switch that off and deploy with a release, or stay with light.
 
 **Switching is the owner's decision.** Suggest full when a second agent starts to build, when strangers use the product, when it stores other people's data or takes payments, or when `docs/todo.md` is too long to read in a minute. On a new branch, with everything committed:
 
-1. Run `apply.sh full`, `apply.sh light` or `apply.sh yolo` from a fresh clone of the blueprint. Merge `CLAUDE.md.new` by hand, and write the choice in `docs/project.md`.
-2. Send it through the flow you have now. It changes `tools/`, so it needs the owner's yes, and it counts from the merge on.
-3. Going to full: make an issue of each line in `docs/todo.md`, and fill in `slow` in `tools/project.sh` and `tools/affected-tests.map`. Going to light or YOLO: delete the files that `apply.sh` names as dropped.
+1. Run `apply.sh full`, `apply.sh light` or `apply.sh yolo` from a fresh clone of the blueprint. Merge `CLAUDE.md.new` by hand if there is one, and write the choice in `docs/project.md`, also in its lines on merging, reviews and the backlog.
+2. Send it through the flow you have now. It needs the owner's yes, also where the review is enough for other changes to the tools, and it counts from the merge on.
+3. Going to full: make an issue of each line in `docs/todo.md`, and fill in `slow` in `tools/project.sh` and `tools/affected-tests.map`. Going to light or YOLO: keep the files that `apply.sh` names as dropped until this change has merged, because it still needs them. After that they do nothing, so delete them with a later change to the tools.
 4. After YOLO, the next release still needs the review above, because older code went in without one.
 
 
@@ -931,11 +932,12 @@ lines, "generated with" lines and links to sessions.
 # <Project>: rules for agents
 
 <Two sentences: what it is, and who uses it.>
-This project works in a light way: `mode` in `tools/lib.sh` says `light` or `yolo`. Start with docs/project.md, which holds
+This project works in one of two light ways: `mode` in `tools/lib.sh` says `light` (code is reviewed before every merge) or
+`yolo` (code is reviewed only before a release, so tell the owner when they start to rely on code nobody has reviewed). Start with docs/project.md, which holds
 the goal, the decisions and the facts, and docs/todo.md. Read a part of docs/blueprint.md when you need it, for example with
 `sed -n '/^### 3.10/,/^## 4/p' docs/blueprint.md`: 3.10 for how we work and how to switch, 4.5 and 7.6 for a review, 4.6
-for merging, 4.7 for a release, 3.9 for an update. Where they speak of issues, claims or slow tests, 3.10 wins.
-Notes for later agents are in <your private project memory, or docs/notes.md>.
+for merging, 4.7 for a release, 3.9 for an update. On issues, claims, slow tests and when code is reviewed, 3.10 wins.
+Notes for later agents are in <your private project memory, or docs/notes/README.md>.
 
 ## Map
 `<folder>`: <what lives there>. Never edit <generated files> by hand: change <the tool that writes them>.
@@ -1126,7 +1128,7 @@ awk -v stage=1 -v one= '
   /^<!-- file: / { f = $3; s = $5; next }
   f && /^```/ {
     if (on) { close(out); on = 0; f = ""; next }
-    if (one ? f != one : s != stage) { f = ""; next }
+    if (s == "light" || (one ? f != one : s != stage)) { f = ""; next }
     out = f; if ((getline line < f) >= 0) { close(f); out = f ".new" }
     dir = out; if (sub("/[^/]*$", "", dir)) system("mkdir -p \"" dir "\"")
     printf "" > out; print out; on = 1; next
@@ -1459,8 +1461,8 @@ authors_ok() {
   done
   git log --format=%B "origin/main..$1" | no_ai_credit "the commit messages"
 }
-mode_on_main() { # anything but one clear value counts as full
-  case $(git show origin/main:tools/lib.sh 2> /dev/null | grep '^mode=') in
+mode_at() { # the way of working at commit $1: anything but one clear value counts as full
+  case $(git show "$1:tools/lib.sh" 2> /dev/null | grep '^mode=') in
     mode=light|'mode=light #'*) echo light ;; mode=yolo|'mode=yolo #'*) echo yolo ;; *) echo full ;; esac
 }
 last_version() {
@@ -1468,12 +1470,12 @@ last_version() {
 }
 # Did main take code without a review at any time after version $1 (or ever, if empty) and up to commit $2?
 unreviewed() {
-  seen=$({ [ -z "$1" ] || echo "$1"; git rev-list "${1:+$1..}$2" -- tools/lib.sh; }) || fail "could not read the history of main"
+  seen=$({ [ -z "$1" ] || echo "$1"; git rev-list --first-parent "${1:+$1..}$2" -- tools/lib.sh; }) || fail "could not read the history of main"
   for c in $seen; do ! git show "$c:tools/lib.sh" 2> /dev/null | grep -q '^mode=yolo' || return 0; done; return 1
 }
-# The open issue with the reviews of everything since version $1. One by an outsider doesn't count: it could hide earlier findings.
+# The issue with the reviews of everything since version $1, also when a merge closed it: its findings still count. Outsiders can't set the label.
 release_issue() {
-  gh api "$api/issues?state=open&per_page=100" --jq "[.[]|select(.title==\"Review of everything since ${1:-the start}\" and (.author_association|IN(\"OWNER\",\"MEMBER\",\"COLLABORATOR\"))).number]|last // \"\""
+  gh api "$api/issues?state=all&labels=release%20review&per_page=100" --jq "[.[]|select(.title==\"Review of everything since ${1:-the start}\" and (.author_association|IN(\"OWNER\",\"MEMBER\",\"COLLABORATOR\"))).number]|last // \"\""
 }
 # Can review file $1 count for commit $2, when $3 are the findings still open? Stops if not.
 review_ok() {
@@ -1575,13 +1577,13 @@ echo "issue $n is yours"
 # In a light project (part 3.10) "-" stands for no issue.
 set -eu; . tools/lib.sh
 [ $# = 3 ] && [ -s "$3" ] || fail "usage: open-pr.sh <issue> \"fix: title\" body.md"
-[ "$1" != - ] || [ "${mode:-full}" != full ] || fail "name the issue: only a light project works without one"
 issue=$1; title=$2; body=$(mktemp); trap 'rm -f "$body"' EXIT
 branch=$(git branch --show-current)
 [ -n "$branch" ] && [ "$branch" != main ] || fail "work on a branch, not on main"
 [ -z "$(git status --porcelain)" ] || fail "commit your work first"
 title_ok "$title"
 git fetch -q origin +refs/heads/main:refs/remotes/origin/main
+[ "$issue" != - ] || [ "$(mode_at origin/main)" != full ] || fail "name the issue: only a light project works without one"
 authors_ok HEAD
 no_ai_credit "the description" < "$3"
 [ "$issue" = - ] || grep -qiE "(close[sd]?|fix(e[sd])?|resolve[sd]?|related to):? +#$issue([^0-9]|\$)" "$3" || printf 'Closes #%s\n\n' "$issue" > "$body"
@@ -1676,7 +1678,7 @@ Ran: $(echo ${tests:-none needed})"
 # ship-pr.sh <pr> [--owner-ok <commit>]: merge when every rule holds, or say what is missing.
 set -eu; . tools/lib.sh
 pr=$1; ok=; [ "${2:-}" != --owner-ok ] || ok=$3
-command -v has_gate > /dev/null && command -v state_of > /dev/null && command -v without_footer > /dev/null && command -v changed > /dev/null && command -v verdict_of > /dev/null && command -v unsettled > /dev/null && command -v mode_on_main > /dev/null || fail "tools/lib.sh is older than this script: merge tools/lib.sh.new into it"
+command -v has_gate > /dev/null && command -v state_of > /dev/null && command -v without_footer > /dev/null && command -v changed > /dev/null && command -v verdict_of > /dev/null && command -v unsettled > /dev/null && command -v mode_at > /dev/null || fail "tools/lib.sh is older than this script: merge tools/lib.sh.new into it"
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 no() { echo "NOT MERGED: $*" >&2; exit 1; }
 [ "$(pull "$pr" .state)" = open ] || no "it is not open"
@@ -1690,13 +1692,15 @@ done
 i=0; refused=0
 while [ $((i += 1)) -le 90 ]; do
   [ $i = 1 ] || sleep "${WAIT:-20}"
-  fetch_pull "$pr"; sha=$(git rev-parse "refs/ship/$pr"); way=$(mode_on_main)
+  fetch_pull "$pr"; sha=$(git rev-parse "refs/ship/$pr"); way=$(mode_at origin/main)
   [ -n "$issues" ] || [ "$bot" = true ] || [ "$way" != full ] || no "add 'Closes #<issue>' to the description"
   changed "origin/main...$sha" > "$tmp/files"
   [ -s "$tmp/files" ] || no "it changes nothing"
   [ "$bot" = true ] || { authors_ok "$sha"; pull "$pr" '.body // ""' | without_footer | no_ai_credit "the description"; }
   # This setting counts as it is on main, so switching it needs the owner's yes too.
   git show origin/main:tools/lib.sh 2> /dev/null | grep -qE '^tool_changes=review( |$)' && by=review || by=owner
+  # Switching the way of working is the owner's decision in any case.
+  ! grep -qx tools/lib.sh "$tmp/files" || [ "$(mode_at "$sha")" = "$way" ] || by=owner
   # So does the pattern for documents. Otherwise a branch could widen it and skip its own review. Not
   # exactly one line docs='...' there: no document is let through.
   docs=$(git show origin/main:tools/lib.sh 2> /dev/null | sed -n '/^[[:space:]]*#/d; /docs=/p')
@@ -1735,7 +1739,7 @@ while [ $((i += 1)) -le 90 ]; do
   fi
   state=$(state_of "$sha")
   case $state in red*) no "check '${state#red }' failed" ;; gone*) no "check '${state#gone }' was cancelled: start it again" ;; wait*) continue ;; esac
-  ! has_gate || gh api -X POST "$api/statuses/$sha" -f state=success -f context=gate -f description="review, tests and rules hold" > /dev/null ||
+  ! has_gate || gh api -X POST "$api/statuses/$sha" -f state=success -f context=gate -f description="the rules of the $way way of working hold" > /dev/null ||
     no "could not set the 'gate' status: GitHub's answer is above. If this login lacks the right, see the limits in part 3.6 of the blueprint"
   merged=$(gh api -X PUT "$api/pulls/$pr/merge" -f merge_method="$merge_as" -f sha="$sha" -f commit_title="$title (#$pr)" -f commit_message= --jq .sha) ||
     { [ $((refused += 1)) -lt 3 ] || no "GitHub refused the merge three times: its answer is above"; continue; }
@@ -1854,11 +1858,11 @@ case ${1:-} in
     [ $# = 2 ] && [ -s "$2" ] || fail "usage: review-release.sh post review.md"
     grep -qxF "Commit: $head" "$2" || fail "main is now at $head: review what is new, then name it as 'Commit: $head'"
     review_ok "$2" "$head" "$open"
-    [ -n "$n" ] || n=$(gh api -X POST "$api/issues" -f title="Review of everything since ${last:-the start}" \
+    [ -n "$n" ] || n=$(gh api -X POST "$api/issues" -f title="Review of everything since ${last:-the start}" -f 'labels[]=release review' \
       -f body="Reviews of the code that was merged without one. release.sh reads the newest." --jq .number)
     gh api -X POST "$api/issues/$n/comments" -F body=@"$2" --jq .html_url
     # Those of earlier releases are done.
-    for old in $(gh api "$api/issues?state=open&per_page=100" --jq ".[]|select((.title|startswith(\"Review of everything since \")) and .number != $n).number"); do
+    for old in $(gh api "$api/issues?state=open&labels=release%20review&per_page=100" --jq ".[]|select(.number != $n).number"); do
       gh api -X PATCH "$api/issues/$old" -f state=closed > /dev/null
     done ;;
   *) fail "usage: review-release.sh show|post [review.md]" ;;
@@ -1950,7 +1954,8 @@ skipped() { # is this path in docs/blueprint-skip?
 for w in 'Every question is a choice' 'The owner chooses whether a new repository' 'Push to `main`' 'Never delete, weaken, skip or retry a test' 'docs/project.md' 'ask and send a notification'; do
   grep -qF "$w" CLAUDE.md 2> /dev/null || note "MISSING in CLAUDE.md: \"$w\""
 done
-case ${mode:-full} in light|yolo) extra=; note "way of working: $mode" ;; *) extra="SECURITY.md CONTRIBUTING.md"
+case ${mode:-full} in light|yolo) extra=; note "way of working: $mode"
+    [ "$mode" != yolo ] || note "CHECK: code on main is reviewed only before a release (part 3.10 of the blueprint)" ;; *) extra="SECURITY.md CONTRIBUTING.md"
   [ -e .github/pull_request_template.md ] || skipped .github/pull_request_template.md || note "MISSING: .github/pull_request_template.md" ;; esac
 for f in AGENTS.md LICENSE README.md .gitignore docs/project.md tools/project.sh tools/ship-pr.sh tools/allowed-authors tools/protect-main.json .github/workflows/ci.yml; do
   [ -e "$f" ] || skipped "$f" || note "MISSING: $f"

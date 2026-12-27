@@ -104,7 +104,8 @@ done < "$tmp/new.list"
 while read -r stage f; do
   new=$tmp/new/$f; old=$tmp/old/$f
   if [ ! -e "$f" ]; then
-    if [ "$stage" = "${want:-0}" ] || [ "$want $stage" = "3 release" ] || { [ "$stage" = 1 ] && [ ! -f "$old" ]; }; then
+    if [ "$stage" = "${want:-0}" ] || [ "$want $stage" = "3 release" ] || { [ "$stage" = 1 ] && [ ! -f "$old" ]; } ||
+      { [ "$stage" = release ] && [ -n "$known" ] && [ ! -f "$old" ] && [ -f tools/release.sh ]; }; then # new, and the project has the others
       mkdir -p "$(dirname "$f")"; cp "$new" "$f"; echo "added    $f"
     elif [ "$stage" = 1 ]; then echo "not here $f (the project left it out)"
     elif [ -n "$known" ] && [ ! -f "$old" ]; then echo "new      $f, for stage $stage: not copied"; fi
