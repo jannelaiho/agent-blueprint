@@ -193,6 +193,10 @@ for v in 'blocking findings' 'no blocking findings'; do
     sh tools/review-pr.sh show 2 > "$t/log"; [ "$(grep -c 'Verdict: blocking findings' "$t/log")" = 2 ] && grep -q 'a second finding' "$t/log" && [ "$(grep -c '^Commit: ' "$t/log")" = 1 ] || bad "review-pr.sh does not show all earlier findings"
     cp "$t/review.md" "$t/copy.md"; echo "Settled: <finding>, <how>" >> "$t/copy.md"
     refuses "earlier reviews had blocking findings" sh tools/review-pr.sh post 2 "$t/copy.md"
+    for how in '' '<finding>, fixed' 'the greeting, fixed-width still open' 'the greeting, still open' 'the greeting, not fixed' 'the fixed greeting, still open'; do
+      cp "$t/review.md" "$t/copy.md"; echo "Settled: $how" >> "$t/copy.md"; [ -z "$how" ] || echo "Settled: the rest, fixed" >> "$t/copy.md"
+      refuses "earlier reviews had blocking findings" sh tools/review-pr.sh post 2 "$t/copy.md"
+    done
     echo "Settled: the greeting, fixed in the description" >> "$t/review.md" ;; esac
   sh tools/review-pr.sh post 2 "$t/review.md" > /dev/null
   [ "$v" != 'blocking findings' ] || { echo "a second finding" >> "$t/review.md"; sh tools/review-pr.sh post 2 "$t/review.md" > /dev/null; }
@@ -202,10 +206,12 @@ grep -v '^Settled' "$t/review.md" > "$t/copy.md"; sh tools/review-pr.sh post 2 "
 ! sh tools/review-pr.sh show 2 | grep 'Blocking findings since' || bad "review-pr.sh shows settled findings"
 # A clean review that didn't go through review-pr.sh can't hide earlier findings either, nor can a second one.
 post() { gh api -X POST 'repos/{owner}/{repo}/pulls/2/reviews' -f event=COMMENT -F body=@"$1" > /dev/null; }
-review 2 'blocking findings' "$seen" > /dev/null; post "$t/copy.md"; post "$t/copy.md"
+sed 's/^Verdict: no /Verdict: /' "$t/copy.md" > "$t/block.md"; post "$t/block.md"; post "$t/copy.md"; post "$t/copy.md"
 refuses "nobody settled" sh tools/ship-pr.sh 2
-(cat "$t/copy.md"; echo "Settled: <finding>, <how>") > "$t/settled.md"; post "$t/settled.md"
-refuses "nobody settled" sh tools/ship-pr.sh 2
+for how in '<finding>, <how>' '<finding>, fixed' 'the greeting, still open'; do
+  (cat "$t/copy.md"; echo "Settled: the greeting, fixed"; echo "Settled: $how") > "$t/settled.md"; post "$t/settled.md"
+  refuses "nobody settled" sh tools/ship-pr.sh 2
+done
 # Only the whole verdict line counts as clean.
 sed 's/^Verdict: .*/& except a leak/' "$t/copy.md" > "$t/almost.md"; post "$t/almost.md"
 [ "$(sh tools/review-pr.sh show 2 | grep -c 'except a leak')" = 1 ] || bad "a verdict with an exception counts as clean"
@@ -213,6 +219,15 @@ sh tools/review-pr.sh show 2 | grep -q 'Verdict: blocking findings' || bad "a cl
 refuses "earlier reviews had blocking findings" sh tools/review-pr.sh post 2 "$t/copy.md"
 (cat "$t/copy.md"; echo "Settled: the greeting, fixed in the description") > "$t/settled.md"; sh tools/review-pr.sh post 2 "$t/settled.md" > /dev/null
 ! sh tools/review-pr.sh show 2 | grep 'Verdict: blocking findings' || bad "review-pr.sh shows settled findings"
+# A review that blocks and quotes a clean verdict, before or after its own, still blocks, also when it was posted by hand.
+for v in 'blocking findings\nVerdict: no blocking findings' 'no blocking findings\nVerdict: blocking findings'; do
+  printf "## Independent review\nCommit: %s\nVerdict: $v\n" "$seen" > "$t/quote.md"; refuses "indent it" sh tools/review-pr.sh post 2 "$t/quote.md"
+  gh api -X POST 'repos/{owner}/{repo}/pulls/2/reviews' -f event=COMMENT -f commit_id="$seen" -F body=@"$t/quote.md" > /dev/null; refuses "fix the findings" sh tools/ship-pr.sh 2
+done
+refuses "fix the findings" sh tools/ship-pr.sh 2
+sh tools/review-pr.sh show 2 | grep -q 'Blocking findings since' || bad "a quoted verdict hides a blocking review"
+refuses "earlier reviews had blocking findings" sh tools/review-pr.sh post 2 "$t/copy.md"
+sh tools/review-pr.sh post 2 "$t/review.md" > /dev/null
 sh tools/test-pr.sh 2 > /dev/null
 sh tools/ship-pr.sh 2 > "$t/log" 2>&1 || { cat "$t/log"; bad ship-pr.sh; }
 grep -q 'MAIN IS GREEN' "$t/log" || bad "no green main"
@@ -441,6 +456,8 @@ sh tools/ship-pr.sh "$n" --owner-ok "$seen" > "$t/log" 2>&1 || { cat "$t/log"; b
 branch chore/tool; echo '# more' >> tools/claim.sh; save "chore: tool"; n=$(change "chore: tool")
 refuses "needs an independent review" sh tools/ship-pr.sh "$n"; pass "$n"
 sh tools/ship-pr.sh "$n" > "$t/log" 2>&1 || { cat "$t/log"; bad "the review should be enough for tools"; }
+branch chore/wide; sed -i.bak "s/^docs=.*/docs='.'/" tools/lib.sh; rm tools/lib.sh.bak; save "chore: wide"; n=$(change "chore: wide")
+refuses "needs an independent review" sh tools/ship-pr.sh "$n"; git checkout -q --detach origin/main
 branch docs/agents; mkdir -p .github; echo rules > .github/copilot-instructions.md; save "docs: agents"; n=$(change "docs: agents")
 refuses "needs an independent review" sh tools/ship-pr.sh "$n"
 branch feat/outside; echo out > out; save "feat: outside"; n=$(change "feat: outside"); pass "$n"
@@ -448,6 +465,16 @@ jq --arg n "$n" '.pulls[$n].repo = "stranger/r"' "$FAKE_GH/state.json" > "$t/sta
 git push -q origin "HEAD:refs/pull/$n/head"; refuses "the owner decides" sh tools/ship-pr.sh "$n"
 branch chore/old-lib; sed -i.bak '/^has_gate()/d' tools/lib.sh; rm tools/lib.sh.bak
 refuses "older than this script" sh tools/ship-pr.sh "$n"; refuses "older than this script" sh tools/setup-github.sh; git checkout -q tools/lib.sh
+sed -i.bak '/^verdict_of()/d' tools/lib.sh; rm tools/lib.sh.bak
+refuses "older than this script" sh tools/ship-pr.sh "$n"; refuses "older than this script" sh tools/review-pr.sh show "$n"; git checkout -q tools/lib.sh
+# Without one clear pattern on main nothing counts as a document, whatever the branch says.
+branch docs/plain; echo text > PLAIN.md; save "docs: plain"; n=$(change "docs: plain")
+git show origin/main:tools/lib.sh > "$t/lib.sh"
+for how in '/^docs=/d' "s/^docs=.*/docs='^'\"P\"'LAIN'/" "s/^docs=.*/docs='.'; docs=x/" "s/^\(docs=.*\)/\1@docs=x/"; do
+  git switch -q --detach origin/main; sed "$how" "$t/lib.sh" | tr '@' '\n' > "$t/lib.new"; cp "$t/lib.new" tools/lib.sh
+  save "chore: another pattern"; FAKE_SERVER=1 git push -q origin HEAD:main; git switch -q docs/plain
+  refuses "needs an independent review" sh tools/ship-pr.sh "$n"
+done
 unset FAKE_NO_STATUS FAKE_FOOTER
 ok "the owner can leave changes to tools to the review, but no change can do that for itself"
 

@@ -4,6 +4,16 @@ How to run a software project where one person sets the direction and AI agents 
 
 Everything is in one file: [agent-blueprint.md](agent-blueprint.md). Tool names assume Claude and GitHub.
 
+## Before you start
+
+The plugin and the prompts below have your agent fetch the newest blueprint and follow it, so read [agent-blueprint.md](agent-blueprint.md) first if you want to know exactly what it says. With your logins, the agent then:
+
+- creates a **public** repository, unless you say in your first message that it should be private
+- opens issues and pull requests, posts reviews and merges its own work. Another agent reviews code first. Changes to most documents go in without a review
+- protects the main branch and switches on GitHub's blocking of secrets
+
+It asks you before anything that costs money, reaches other people or can't be undone, and before each release until you choose automatic ones. Those are written rules, and an agent can still get one wrong, so give it only the access it needs. You need git 2.38 or newer and GitHub's `gh`, logged in.
+
 ## Install it as a plugin
 
 In Claude Code, run this in a session:
@@ -64,7 +74,11 @@ Read the file itself, from a clone or the raw file. Web tools often return a sum
 
 ## Change the blueprint
 
+This is for the authors of this repository. Everybody else finds the way in [CONTRIBUTING.md](.github/CONTRIBUTING.md).
+
 Edit `agent-blueprint.md`. The scripts live inside it, each under a line that names its path, so there is no second copy to keep in step. Raise the version, run `sh tests/run.sh` (needs git, jq, Python with PyYAML) and open a pull request with the scripts themselves (`sh tests/own.sh`). [CLAUDE.md](CLAUDE.md) has the rules.
+
+Found a security fault? See [SECURITY.md](.github/SECURITY.md).
 
 ## Licence
 

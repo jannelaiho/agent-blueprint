@@ -4,6 +4,9 @@
 and the rules below are not for you. Follow part 3.2 of `agent-blueprint.md`. Its step 3 is `sh apply.sh here`, which
 replaces this file.
 
+**Do you want to propose a change to the blueprint, but are not one of this repository's authors?** Then the rules below are
+not for you either, in a fork or in a clone: follow [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md).
+
 One Markdown file that tells agents how to run a project, with the scripts inside it. This repository is the only
 place where it is edited. Projects hold copies as `docs/blueprint.md` and update them with `apply.sh`.
 
@@ -14,8 +17,8 @@ place where it is edited. Projects hold copies as `docs/blueprint.md` and update
   it. Then squash merge when the `check` job is green.
 - **Use the blueprint's own scripts here,** from the top folder: `sh tests/own.sh open-pr 12 "fix: ..." /tmp/fix/body.md`, then
   `review-pr show 13`, `review-pr post 13 /tmp/review/review.md`, `test-pr 13` and `ship-pr 13` in the same way. It writes them to
-  `tools/`, which git ignores in your copy. `ship-pr` lets a change to other documents through without a review, but
-  the rule above still holds for them.
+  `tools/`, which git ignores in your copy. `ship-pr` asks for a review of every change here, also
+  of documents, because `main` holds no `tools/lib.sh`.
 - **Every change to `agent-blueprint.md` or `apply.sh` raises the version** at the top of `agent-blueprint.md`, with a line on what is new for a project
   that updates.
 - **Scripts live only inside `agent-blueprint.md`,** under `<!-- file: PATH stage: N -->`. No line in them may start
