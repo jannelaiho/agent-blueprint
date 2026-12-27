@@ -2,10 +2,12 @@
 
 **Say what you want to build. AI agents build it, check each other's work and get it ready to release. You make the decisions.**
 
+<p>
 <picture>
-  <source media="(max-width: 600px)" srcset=".github/how-it-works-narrow.png">
+  <source media="(max-width: 600px), (min-width: 768px) and (max-width: 960px)" srcset=".github/how-it-works-narrow.png 2x">
   <img src=".github/how-it-works.png" alt="How it works: you say what you want, agents build and test it, another agent reviews the code and sends it back if it finds a fault, a script merges the change only if the review and all checks pass, and you approve the release.">
 </picture>
+</p>
 
 You answer up to three questions, look over a summary and press Start. Agents then plan the work, write the code and test it, have another agent review it, and come to you with the decisions that are yours.
 
