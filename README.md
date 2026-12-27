@@ -43,7 +43,7 @@ GitHub keeps your project's files and their history, and the agents do their wor
    | --- | --- |
    | `brew install git gh` | `winget install Git.Git GitHub.cli` |
 
-3. **Log in.** Open a new window and run `gh auth login`. Choose GitHub.com, then HTTPS, answer yes when it asks about Git, and log in with a web browser.
+3. **Log in.** Open a new window and run `gh auth login`. Choose GitHub.com, HTTPS and a web browser, and answer yes when it asks about Git.
 4. **Check that it worked.** `git --version` shows 2.38 or newer, and `gh auth status` shows your user name.
 
 If a step fails, paste the message to Claude Code and ask what to do. The blueprint itself has not been tried on Windows yet.
