@@ -147,7 +147,7 @@ Set up the project in this order. For light and YOLO, part 3.10 says what is dif
    runs it on the first commit too. "slow" may call the same until there are slow tests. Start the shared memory (part 4.13): an index, and a first note with
    what you learned so far, in your private project memory. If you have none, docs/notes/README.md
    is the index, and only what anyone may read goes there. Leave no placeholder behind, except in the
-   pull request template, in .claude/agents/reviewer.md, which stays as it is, and in the production commands (build, migrate, deploy, live, backup and
+   pull request template, in .claude/agents/reviewer.md, where only the model may change, and in the production commands (build, migrate, deploy, live, backup and
    errors), which wait for the first release. Run "sh tools/project.sh check" and see it pass.
 4. Set the commit author from the summary, not your machine's default. Make one first commit on main, see with
    "git log --format='%an %ae %cn %ce'" that the author and committer are right, create
