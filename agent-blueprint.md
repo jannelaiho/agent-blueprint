@@ -1,10 +1,10 @@
 # Agent blueprint
 
-**Version 2.12 (2026-12-27)**
+**Version 2.13 (2026-12-27)**
 
 **Newest version:** <https://github.com/jannelaiho/agent-blueprint>. MIT licence, at the end of this file.
 
-Version 2.12 mends faults found in a first run on real GitHub and in a read-through. `setup-github.sh` waits for the project's own first commit, `ship-pr.sh` follows a newer `main` when its own check there was replaced, checks count by their newest run, `claim.sh` reads every comment, and `go-back.sh` explains what it refuses. The prompts now also ask for security and contributing notes and for the shared memory. A running project takes it in with part 3.9, and `doctor.sh` then says if the two notes are missing. Version 2.11 makes stage 1 smaller: the files for releases come with `apply.sh release` when the first release is near, and a project that has its own tools lists the files it doesn't want in `docs/blueprint-skip`. Projects that already have the release files keep getting updates to them. Version 2.10 makes agents check the facts a design rests on with the owner, asks reviewers whether the change works in the owner's real situation, says how a disputed finding is settled, and gives the owner all settings as one list. When a running project takes it in, list the facts its rules already rest on in `docs/project.md`, and ask the owner about those that only they can know and nobody checked with them. Version 2.9 lets the merge script work with a login that can't set a commit status or that adds its own footer to descriptions, and lets the owner leave changes to tools and CI to the review (`tool_changes` in `tools/lib.sh`). A running project takes it in with part 3.9, and merges `tools/lib.sh.new` first if there is one. Version 2.8 closes a hole in the merge gate: code moved to a similar place after the review still counted as reviewed. A running project takes it in with part 3.9. Its open branches then merge the newest `main` before anything else, and get one more review and test record, because those now name a commit. The scripts need git 2.38 or newer. Version 2.7 keeps the texts that are handed to the scripts out of the checkout. The example in part 4.1 had `spec.md` and `body.md` in the top folder, where `open-pr.sh` and `test-pr.sh` stop at them with "commit your work first". No script changes, so a running project only takes in the new text with part 3.9. Version 2.6 makes the check for AI credits also refuse links to a project thread or a chat, and the hidden attribution line that some tools put first in a pull request. It knew only one form of session link, so the others reached public pull requests. A running project takes it in with part 3.9. Version 2.5 lets only Markdown under `docs/` or in the top folder merge without a review. A site or a script under `docs/` and Markdown elsewhere, such as a prompt, counted as documents too, and merged unreviewed and unreleased. A running project takes it in with part 3.9. If its product is itself Markdown in those places, it narrows `docs` in `tools/lib.sh`. Version 2.4 makes the scripts fetch missing history themselves: in a shallow copy every change got the same id, slow tests were skipped without a word and a release could be called "nothing to do". The prompts and the rules file now also say what goes on after the first release. A running project takes it in with part 3.9. Version 2.3 lets the setup script switch on the blocking of secrets. A running project takes it in with part 3.9 and then runs `sh tools/setup-github.sh` once more. Version 2.2 works from that link, and part 3.9 updates a running project. Version 2.1 added that the owner is notified the moment an agent needs them. Older versions asked questions in running text, had no steps for releases, and only described the scripts. The first ones also lacked public repositories, a protected `main`, a safe commit author and saved decisions. Part 3.3 repairs projects started with them.
+Version 2.13 mends what a review of versions 2.5 to 2.7 found. A product file that moves into `docs/` now makes a release, a file under `tools/` with a letter such as "ä" in its name needs the owner's yes like any other, and Markdown that is not a document gets slow tests. The check for AI credits knows more kinds of links, and issues and reviews go through it too. A running project takes it in with part 3.9. If its own `tools/affected-tests.map` still says `*.md none` afterwards, it takes that line out, unless no Markdown outside `docs/` and the top folder is part of the product. Where it changed `merge_as` or `docs` in `tools/lib.sh`, it may have to merge `tools/lib.sh.new` by hand, and keeps its own values. Version 2.12 mends faults found in a first run on real GitHub and in a read-through. `setup-github.sh` waits for the project's own first commit, `ship-pr.sh` follows a newer `main` when its own check there was replaced, checks count by their newest run, `claim.sh` reads every comment, and `go-back.sh` explains what it refuses. The prompts now also ask for security and contributing notes and for the shared memory. A running project takes it in with part 3.9, and `doctor.sh` then says if the two notes are missing. Version 2.11 makes stage 1 smaller: the files for releases come with `apply.sh release` when the first release is near, and a project that has its own tools lists the files it doesn't want in `docs/blueprint-skip`. Projects that already have the release files keep getting updates to them. Version 2.10 makes agents check the facts a design rests on with the owner, asks reviewers whether the change works in the owner's real situation, says how a disputed finding is settled, and gives the owner all settings as one list. When a running project takes it in, list the facts its rules already rest on in `docs/project.md`, and ask the owner about those that only they can know and nobody checked with them. Version 2.9 lets the merge script work with a login that can't set a commit status or that adds its own footer to descriptions, and lets the owner leave changes to tools and CI to the review (`tool_changes` in `tools/lib.sh`). A running project takes it in with part 3.9, and merges `tools/lib.sh.new` first if there is one. Version 2.8 closes a hole in the merge gate: code moved to a similar place after the review still counted as reviewed. A running project takes it in with part 3.9. Its open branches then merge the newest `main` before anything else, and get one more review and test record, because those now name a commit. The scripts need git 2.38 or newer. Version 2.7 keeps the texts that are handed to the scripts out of the checkout. The example in part 4.1 had `spec.md` and `body.md` in the top folder, where `open-pr.sh` and `test-pr.sh` stop at them with "commit your work first". No script changes, so a running project only takes in the new text with part 3.9. Version 2.6 makes the check for AI credits also refuse links to a project thread or a chat, and the hidden attribution line that some tools put first in a pull request. It knew only one form of session link, so the others reached public pull requests. A running project takes it in with part 3.9. Version 2.5 lets only Markdown under `docs/` or in the top folder merge without a review. A site or a script under `docs/` and Markdown elsewhere, such as a prompt, counted as documents too, and merged unreviewed and unreleased. A running project takes it in with part 3.9. If its product is itself Markdown in those places, it narrows `docs` in `tools/lib.sh`. Version 2.4 makes the scripts fetch missing history themselves: in a shallow copy every change got the same id, slow tests were skipped without a word and a release could be called "nothing to do". The prompts and the rules file now also say what goes on after the first release. A running project takes it in with part 3.9. Version 2.3 lets the setup script switch on the blocking of secrets. A running project takes it in with part 3.9 and then runs `sh tools/setup-github.sh` once more. Version 2.2 works from that link, and part 3.9 updates a running project. Version 2.1 added that the owner is notified the moment an agent needs them. Older versions asked questions in running text, had no steps for releases, and only described the scripts. The first ones also lacked public repositories, a protected `main`, a safe commit author and saved decisions. Part 3.3 repairs projects started with them.
 
 How to run a software project where one person sets the direction and AI agents do the building, testing, reviewing and shipping. It fits any codebase. Replace everything in `<angle brackets>` and drop what you don't need.
 
@@ -399,18 +399,18 @@ The order of 5, 6 and 7 matters. Reviewing code that doesn't build wastes a revi
 **The commands, from start to end:**
 
 ```sh
-mkdir /tmp/booking   # for spec.md, body.md and other texts for the scripts: never in the checkout
-sh tools/create-issue.sh feature medium "Book a time slot" /tmp/booking/spec.md
+mktemp -d   # prints a new folder, here /tmp/tmp.Kx3v: write spec.md, body.md and other texts for the scripts there
+sh tools/create-issue.sh feature medium "Book a time slot" /tmp/tmp.Kx3v/spec.md
 sh tools/claim.sh 12 feat/booking && git fetch origin && git switch -c feat/booking origin/main
 # build, commit, try it in the real product
 sh tools/project.sh check
-sh tools/open-pr.sh 12 "feat: book a time slot" /tmp/booking/body.md   # run it again to push more or change the text
+sh tools/open-pr.sh 12 "feat: book a time slot" /tmp/tmp.Kx3v/body.md   # run it again to push more or change the text
 # another agent reviews: review-pr.sh show 13, then review-pr.sh post 13 with a review.md in a folder of its own
 sh tools/test-pr.sh 13
 sh tools/ship-pr.sh 13
 ```
 
-**Keep the texts you hand to a script out of the checkout,** in a fresh folder for each task. `open-pr.sh` and `test-pr.sh` stop with "commit your work first" at every uncommitted file, a new `body.md` included, and committing it would put it into the product.
+**Keep the texts you hand to a script out of the checkout,** in a fresh folder for each task. Let `mktemp -d` make it: a folder with a fixed name may still hold the texts of an earlier task. `open-pr.sh` and `test-pr.sh` stop with "commit your work first" at every uncommitted file, a new `body.md` included, and committing it would put it into the product.
 
 **When a session ends early,** push the work, write in the pull request what it waits for, and give the claim back if you stop: `claim.sh 12 feat/booking release`. If the work is given up for good, write why, close the pull request and delete its branch.
 
@@ -466,7 +466,7 @@ sh tools/ship-pr.sh 13
 - **Each round of fixes can make a rule stricter until it does nothing.** After safety fixes, check again that the product still does its job.
 - No findings about style. A formatter does that.
 - One review is normal. Add a second for risky changes (security, saved data, payments, how versions talk to each other, CI and release tools), or when the first found blocking faults that needed real changes.
-- Changes to documents alone need green CI but no review. A document is a Markdown file under `docs/` or in the top folder. Anything else under `docs/`, such as a site or a script, is code, and so is Markdown elsewhere, such as a prompt. The pattern is `docs` in `tools/lib.sh`. Changes to the agents' own rules do need a review.
+- Changes to documents alone need green CI but no review. A document is a Markdown file under `docs/` or in the top folder. Anything else under `docs/`, such as a site or a script, is code, and so is Markdown elsewhere, such as a prompt. The pattern is `docs` in `tools/lib.sh`. Documents get no slow tests either, unless a line in `tools/affected-tests.map` names some. Changes to the agents' own rules do need a review.
 - A reviewer that can post does so itself with `review-pr.sh post`. A reviewer without access hands its file over, and it is posted unchanged.
 - After solving a conflict by hand, compare the result with both sides, because a lost line can pass every check. A solution that changes code gets a review of that part.
 - After fixes, the reviewer reads only what changed and posts a new verdict. The author never writes or carries over a verdict.
@@ -503,7 +503,7 @@ A release is a numbered version of `main` that users get.
 
 **At first the owner publishes**
 
-1. An agent runs `sh tools/release.sh --draft`. It checks that CI passed on the newest `main`, picks the next number and collects the titles of what was merged. Try that version, and rewrite the notes in plain words if needed: `gh api -X PATCH 'repos/{owner}/{repo}/releases/<the id it printed>' -F body=@/tmp/release/notes.md`.
+1. An agent runs `sh tools/release.sh --draft`. It checks that CI passed on the newest `main`, picks the next number and collects the titles of what was merged. Try that version, and rewrite the notes in plain words if needed, in a `notes.md` in a new folder from `mktemp -d`: `gh api -X PATCH 'repos/{owner}/{repo}/releases/<the id it printed>' -F body=@<that folder>/notes.md`.
 2. The owner gets the link, with one line on what changes and what was not tried, and presses **Publish release**.
 3. `deploy.yml` builds that version, backs up, applies data changes, deploys, and checks the live version. A failure files one urgent issue.
 4. An agent uses the live version as a user would, then tells the owner that it is live.
@@ -1228,9 +1228,6 @@ esac
 # Shared by the other scripts. Uses only GitHub's REST API, because some agent machines allow nothing else.
 api='repos/{owner}/{repo}'
 merge_as=squash # or merge, if the project keeps every commit. After a change run setup-github.sh again
-# Documents: they merge without a review or slow tests, and make no release. Other files under docs/ are code, and
-# so is Markdown elsewhere. Narrow this if the product itself is Markdown under docs/ or in the top folder.
-docs='^docs/.*\.md$|^[^/]*\.md$'
 trusted='select(.author_association|IN("OWNER","MEMBER","COLLABORATOR"))|.body'
 fail() { echo "STOPPED: $*" >&2; exit 1; }
 comments() { # all trusted comments on issue or pull request $1. GitHub gives at most 100 at a time
@@ -1245,10 +1242,19 @@ title_ok() {
   printf '%s\n' "$1" | grep -qE '^(feat|fix|refactor|perf|test|docs|chore|build|ci|revert)!?: [^ ]' ||
     fail "the title must look like 'fix: say what changed'"
 }
+# Documents: they merge without a review or slow tests, and make no release. Other files under docs/ are code, and
+# so is Markdown elsewhere. Narrow this if the product itself is Markdown under docs/ or in the top folder.
+docs='^docs/.*\.md$|^[^/]*\.md$'
+# The files that differ, one a line. git would put names with letters such as "ä" in quotes, and name only the new place of a moved file.
+# Read the list with LC_ALL=C: grep leaves out names in another encoding otherwise.
+changed() {
+  list=$(mktemp); git diff -z --name-only --no-renames "$@" > "$list" || { rm -f "$list"; fail "could not compare $*"; }
+  LC_ALL=C tr '\0' '\n' < "$list"; rm -f "$list"
+}
 # tools/allowed-authors: one commit email per line. The line "no AI mention" also refuses AI credits.
 no_ai_credit() { # reads a text
   ! grep -qx 'no AI mention' tools/allowed-authors ||
-    ! grep -qiE '^(co-authored-by:.*(claude|copilot|codex|chatgpt|gemini)|claude-session:)|generated (with|by) .*(claude|copilot|codex|chatgpt|gemini)|claude\.ai/(code|chat|share)/|claude-projects-attribution' ||
+    ! grep -qiE '^(co-authored-by:.*(claude|copilot|codex|chatgpt|gemini)|claude-session:)|generated (with|by) .*(claude|copilot|codex|chatgpt|gemini)|claude\.ai/(code|chat|share|project|public|artifacts?)/|claude-projects-attribution' ||
     fail "remove the lines that credit an AI or link to a session from $1"
 }
 # Who approves changes to .github/, .claude/ and tools/: owner, or review if the owner said that a review is enough.
@@ -1311,6 +1317,7 @@ set -eu; . tools/lib.sh
 [ $# = 4 ] && [ -s "$4" ] || fail "usage: create-issue.sh bug|feature|task urgent|high|medium|low \"title\" body.md"
 case $1 in bug|feature|task) ;; *) fail "type must be bug, feature or task" ;; esac
 case $2 in urgent|high|medium|low) ;; *) fail "priority must be urgent, high, medium or low" ;; esac
+no_ai_credit "the issue" < "$4"
 gh api -X POST "$api/issues" -f title="$3" -F body=@"$4" -f 'labels[]='"$1" -f 'labels[]=priority: '"$2" --jq .html_url
 ```
 
@@ -1389,6 +1396,7 @@ case $1 in
     [ "$(head -n 1 "$3")" = "## Independent review" ] || fail "the first line must be '## Independent review'"
     grep -qxE 'Verdict: (no )?blocking findings' "$3" || fail "add 'Verdict: no blocking findings' or 'Verdict: blocking findings'"
     covers "$(sed -n 's/^Commit: //p' "$3" | head -n 1)" "$head" || fail "the change is now at $head: review what is new, then name it as 'Commit: $head'"
+    no_ai_credit "the review" < "$3"
     if [ -n "$open" ] && grep -qx 'Verdict: no blocking findings' "$3"; then
       grep '^Settled: ' "$3" | grep -qvE '<(finding|an earlier|how|fixed)' || fail "earlier reviews had blocking findings. Add a line 'Settled: <finding>, <how>' for each: fixed, withdrawn by its reviewer, or decided by the owner. Another opinion doesn't settle one"
     fi
@@ -1402,27 +1410,28 @@ esac
 ```sh
 #!/bin/sh
 # Prints the slow tests for the files that changed since main. tools/affected-tests.map has one pattern a line:
-#   src/booking/* booking calendar      docs/*.md none
-# "*" also matches subfolders. A file that no line covers gets "smoke".
-set -eu
+#   src/booking/* booking calendar      docs/help/*.md links
+# "*" also matches subfolders. A file that no line covers gets "smoke", and a document (see lib.sh) gets none.
+set -eu; . tools/lib.sh
+[ -n "${docs:-}" ] && command -v changed > /dev/null || fail "tools/lib.sh is older than this script: merge tools/lib.sh.new into it first"
 from=$(git merge-base origin/main "${1:-HEAD}") ||
   { echo "STOPPED: main and ${1:-HEAD} share no history here. In a shallow copy run git fetch --unshallow origin" >&2; exit 1; }
-git diff --name-only --no-renames "$from" "${1:-HEAD}" | while IFS= read -r file; do
+files=$(changed "$from" "${1:-HEAD}")
+printf '%s\n' "$files" | while IFS= read -r file; do
+  [ -n "$file" ] || continue
   hit=
   while read -r pattern tests; do
     case $pattern in ''|'#'*) continue ;; esac
     case $file in $pattern) hit=1; printf '%s\n' $tests ;; esac
   done < tools/affected-tests.map
-  [ -n "$hit" ] || echo smoke
+  [ -n "$hit" ] || printf '%s\n' "$file" | LC_ALL=C grep -qE "$docs" || echo smoke
 done | grep -vx none | sort -u || true
 ```
 
 <!-- file: tools/affected-tests.map stage: 1 -->
 
 ```text
-# pattern, then slow tests, or none
-*.md none
-docs/*.md none
+# pattern, then slow tests, or none. Documents need no line. Don't write "*.md none": it also covers prompts in subfolders.
 .github/* none
 ```
 
@@ -1450,7 +1459,7 @@ Ran: $(echo ${tests:-none needed})"
 # ship-pr.sh <pr> [--owner-ok <commit>]: merge when every rule holds, or say what is missing.
 set -eu; . tools/lib.sh
 pr=$1; ok=; [ "${2:-}" != --owner-ok ] || ok=$3
-command -v has_gate > /dev/null && command -v state_of > /dev/null && command -v without_footer > /dev/null || fail "tools/lib.sh is older than this script: merge tools/lib.sh.new into it"
+command -v has_gate > /dev/null && command -v state_of > /dev/null && command -v without_footer > /dev/null && command -v changed > /dev/null || fail "tools/lib.sh is older than this script: merge tools/lib.sh.new into it"
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 no() { echo "NOT MERGED: $*" >&2; exit 1; }
 [ "$(pull "$pr" .state)" = open ] || no "it is not open"
@@ -1466,17 +1475,17 @@ i=0; refused=0
 while [ $((i += 1)) -le 90 ]; do
   [ $i = 1 ] || sleep "${WAIT:-20}"
   fetch_pull "$pr"; sha=$(git rev-parse "refs/ship/$pr")
-  git diff --name-only --no-renames "origin/main...$sha" > "$tmp/files"
+  changed "origin/main...$sha" > "$tmp/files"
   [ -s "$tmp/files" ] || no "it changes nothing"
   [ "$bot" = true ] || { authors_ok "$sha"; pull "$pr" '.body // ""' | without_footer | no_ai_credit "the description"; }
   # This setting counts as it is on main, so switching it needs the owner's yes too.
   git show origin/main:tools/lib.sh 2> /dev/null | grep -qE '^tool_changes=review( |$)' && by=review || by=owner
   if [ "$(pull "$pr" '.head.repo.full_name == .base.repo.full_name')" != true ] ||
-    { [ $by = owner ] && grep -vx tools/affected-tests.map "$tmp/files" | grep -qE '^(\.github|\.claude|tools)/'; }; then
+    { [ $by = owner ] && LC_ALL=C grep -vx tools/affected-tests.map "$tmp/files" | LC_ALL=C grep -qE '^(\.github|\.claude|tools)/'; }; then
     covers "$ok" "$sha" || no "the owner decides this one. After a yes: ship-pr.sh $pr --owner-ok $sha"
   fi
   # Documents need no review or slow tests, but the agents' own rules do. lib.sh says what a document is.
-  if grep -qvE "$docs" "$tmp/files" || grep -qE '(CLAUDE|AGENTS|blueprint)\.md$|^\.claude/|^docs/project\.md$' "$tmp/files"; then
+  if LC_ALL=C grep -qvE "$docs" "$tmp/files" || LC_ALL=C grep -qE '(CLAUDE|AGENTS|blueprint)\.md$|^\.claude/|^docs/project\.md$' "$tmp/files"; then
     gh api "$api/pulls/$pr/reviews?per_page=100" --jq "[.[]|$trusted|select(startswith(\"## Independent review\"))]|last // \"\"" | tr -d '\r' > "$tmp/review"
     covers "$(sed -n 's/^Commit: //p' "$tmp/review" | head -n 1)" "$sha" || no "it needs an independent review of commit $sha"
     grep -qx 'Verdict: no blocking findings' "$tmp/review" || no "fix the findings, then get a new verdict"
@@ -1548,6 +1557,7 @@ esac
 # release.sh [commit] [--draft]: turn a checked commit of main into the next version. Without --draft it also goes live.
 # NEXT=v1.0.0 chooses the number. Otherwise the last number of the newest version goes up by one.
 set -eu; . tools/lib.sh
+[ -n "${docs:-}" ] && command -v changed > /dev/null && command -v state_of > /dev/null || fail "tools/lib.sh is older than this script: merge tools/lib.sh.new into it first"
 draft=; commit=
 for a in "$@"; do case $a in --draft) draft=1 ;; *) commit=$a ;; esac; done
 whole; git fetch -q --tags origin +refs/heads/main:refs/remotes/origin/main
@@ -1559,7 +1569,8 @@ last=$(gh api "$api/releases?per_page=100" --jq '[.[]|select(.draft|not)|.tag_na
 if [ -n "$last" ]; then
   git rev-parse -q --verify "refs/tags/$last" > /dev/null || fail "tag $last is missing here"
   if ! git merge-base --is-ancestor "$last" "$commit"; then echo "$last is newer than $commit: nothing to do"; exit 0; fi
-  if [ -z "${NEXT:-}" ] && ! git diff --name-only "$last" "$commit" | grep -qvE "$docs|^(tests|tools|\.github|\.claude)/"; then
+  files=$(changed "$last" "$commit")
+  if [ -z "${NEXT:-}" ] && ! printf '%s\n' "$files" | LC_ALL=C grep -qvE "^\$|$docs|^(tests|tools|\.github|\.claude)/"; then
     echo "nothing for users since $last. If $last is not live, start deploy.yml with it"; exit 0
   fi
   next=${NEXT:-${last%.*}.$((${last##*.} + 1))}
