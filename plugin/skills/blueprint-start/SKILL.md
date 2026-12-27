@@ -7,8 +7,11 @@ The user wants to start a new project with the agent blueprint. What they wrote 
 build. If they wrote nothing, ask that first.
 
 1. Run `git clone --depth 1 https://github.com/jannelaiho/agent-blueprint` in a new temporary folder, not in the project.
-2. Read `agent-blueprint.md` there in full, not a summary of it.
-3. Follow the prompt in its part 3.2 as if the user had written it here.
+   Keep the clone: later steps run its `apply.sh`.
+2. Read `agent-blueprint.md` there in full, in parts if it doesn't fit in one read, and not a summary of it.
+3. Follow the prompt in its part 3.2 as if the user had written it here, with what they want to build in its first line.
+   You already have the clone it asks for. If the working folder already holds a project of its own, ask whether they
+   want part 3.3 instead, which brings in a project that has started.
 
 Ask the user every question as a choice they can pick, with your recommendation and room for their own answer, and
 notify them at once when you need them.

@@ -20,7 +20,9 @@ Then start with one of these:
 - `/agent-blueprint:blueprint-adopt` brings in a project that has already started.
 - `/agent-blueprint:blueprint-update` updates a project that already uses version 2 or later.
 
-In Codex, Cursor and other agents, `npx skills add jannelaiho/agent-blueprint` installs the same three skills. They always fetch the newest blueprint. You can also use the prompts below, with nothing to install.
+In Codex, Cursor and other agents, `npx skills add -g jannelaiho/agent-blueprint` installs the same three skills for all your projects, under the names `blueprint-start`, `blueprint-adopt` and `blueprint-update`. Without `-g` it adds files to the project you are in, and `sh apply.sh here` below then refuses to run.
+
+The skills always fetch the newest blueprint. You can also use the prompts below, with nothing to install.
 
 ## Start a new project
 
